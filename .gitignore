@@ -1,0 +1,25 @@
+# .NET build & publish outputs
+bin/
+obj/
+artifacts/
+publish/
+TestResults/
+*.user
+*.suo
+*.cache
+*.nupkg
+*.snupkg
+
+# Release archives
+*.zip
+
+# Python / editor caches
+__pycache__/
+*.pyc
+.vs/
+.vscode/
+.idea/
+
+# Windows metadata
+Thumbs.db
+Desktop.ini

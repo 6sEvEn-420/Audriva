@@ -1,0 +1,2384 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using Microsoft.Win32;
+using Windows.Devices.Enumeration;
+using Windows.Foundation;
+using Windows.Media.Audio;
+
+namespace Audriva;
+
+/// <summary>
+/// A deliberately simple, native WinForms interface. The original layout and
+/// standard Windows controls are retained; theme and audio controls are small
+/// additions rather than a redesigned dashboard.
+/// </summary>
+internal sealed class MainForm : Form
+{
+    private const string AppTitle = "Audriva";
+    private const string ThemeRegistryPath = @"Software\Audriva";
+    private const string RunRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const int DwmwaUseImmersiveDarkMode = 20;
+    private const int DwmwaUseImmersiveDarkModeLegacy = 19;
+    private const int DwmwaCaptionColor = 35;
+    private const int DwmwaTextColor = 36;
+    private const int DwmwaColorDefault = unchecked((int)0xFFFFFFFF);
+    private const int AudioSessionUnavailableRefreshMs = 5000;
+    private const int AudioSessionAvailableRefreshMs = 1500;
+    private const int DevModeClickThreshold = 13;
+    private const long DevModeClickWindowMs = 650;
+
+    private const int WmSetRedraw = 0x000B;
+
+    [DllImport("dwmapi.dll", PreserveSig = true)]
+    private static extern int DwmSetWindowAttribute(
+        IntPtr hwnd, int attribute, ref int attributeValue, int attributeSize);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam);
+
+    private readonly StudioDeviceListBox _deviceList = new();
+    private readonly Label _emptyDevicesLabel = new();
+    private readonly StudioButton _connectButton = new();
+    private readonly StudioButton _disconnectButton = new();
+    private readonly StudioButton _refreshButton = new();
+    private readonly PlanetToggle _themeButton = new();
+    private readonly StudioButton _phoneMuteButton = new();
+    private readonly FlatVolumeSlider _phoneVolumeTrackBar = new();
+    private readonly Label _phoneVolumeValueLabel = new();
+    private readonly Label _statusLabel = new();
+    private readonly StatusIndicatorLabel _audioStatusLabel = new();
+    private readonly ToolTip _toolTip = new();
+    private readonly NotifyIcon _trayIcon;
+    private readonly ContextMenuStrip _trayMenu = new();
+    private readonly ToolStripMenuItem _trayConnectItem;
+    private readonly ToolStripMenuItem _trayDisconnectItem;
+    private readonly ToolStripMenuItem _trayAutoConnectItem;
+    private readonly ToolStripMenuItem _trayStartupItem;
+    private readonly ToolStripSeparator _trayHeadsetSeparator = new() { Visible = false };
+    private readonly ToolStripMenuItem _trayHeadsetStatusItem = new("Headset") { Enabled = false, Visible = false };
+    private readonly ToolStripMenuItem _trayHeadsetAncMenu = new("Noise Control") { Visible = false };
+    private readonly ToolStripMenuItem _trayOpenTuneItem = new("Open Audriva Eclipse") { Visible = false };
+    private readonly AudioSessionVolumeController _audioSessionVolume = new();
+    private readonly System.Windows.Forms.Timer _audioSessionTimer = new() { Interval = AudioSessionUnavailableRefreshMs };
+    private readonly System.Windows.Forms.Timer _themeTransitionTimer = new() { Interval = 16 };
+    private readonly Stopwatch _themeTransitionClock = new();
+    private const double ThemeTransitionDurationMs = 220;
+    private ThemePalette _currentPalette;
+    private ThemePalette _transitionStartPalette;
+    private ThemePalette _transitionTargetPalette;
+    private double _toggleStartValue;
+    private double _toggleTargetValue;
+    private float _currentUniverseOpacity;
+    private float _startUniverseOpacity;
+    private float _targetUniverseOpacity;
+    private int _lastDwmDarkFlag = -1;
+    private int _lastCaptionColorRef = int.MinValue;
+    private int _lastTextColorRef = int.MinValue;
+    private ConstellationHeaderPanel? _headerPanel;
+    private UniverseBodyPanel? _bodyPanel;
+    private CelestialEventController? _events;
+    private SeamFreeGroupBox? _deviceGroup;
+    private BufferedFlowLayoutPanel? _buttonsPanel;
+    private BufferedTableLayoutPanel? _lowerPanel;
+    private BufferedFlowLayoutPanel? _volumePanel;
+    private Label? _volumeTitle;
+    private BufferedLinkLabel? _settingsButton;
+    private ThemeCrossfadeOverlay? _crossfadeOverlay;
+    private bool _initialSizeApplied;
+    private string? _lastDeviceId;
+    private bool _autoConnectEnabled;
+    private bool _initialAutoConnectDone;
+
+    // Hidden Dev Mode: click Scan 13 times rapidly.
+    // Confirmed ONLY via the Alien mascot flipping the middle finger (zero text/popups).
+    private readonly Stopwatch _devClickClock = new();
+    private int _devClickCount;
+    private bool _devMode;
+
+    private DeviceWatcher? _watcher;
+    private TypedEventHandler<DeviceWatcher, DeviceInformation>? _watcherAddedHandler;
+    private TypedEventHandler<DeviceWatcher, DeviceInformationUpdate>? _watcherRemovedHandler;
+    private TypedEventHandler<DeviceWatcher, DeviceInformationUpdate>? _watcherUpdatedHandler;
+    private TypedEventHandler<DeviceWatcher, object>? _watcherEnumerationCompletedHandler;
+    private TypedEventHandler<DeviceWatcher, object>? _watcherStoppedHandler;
+    private AudioPlaybackConnection? _activeConnection;
+    private string? _activeDeviceId;
+    private string? _connectionAttemptDeviceId;
+    private int _watcherGeneration;
+    private int _openedStateSeen;
+    private TaskCompletionSource<bool>? _openedSignal;
+    private bool _connecting;
+    private bool _isLive;
+    private bool _allowExit;
+    private bool _isExiting;
+    private bool _darkMode;
+    private bool _audioSessionAvailable;
+    private bool _phoneMuted;
+    private bool _suppressVolumeEvents;
+    private int _lastAppliedGainPercent = -1;
+    private string? _lastAudioStatusTip;
+    private string? _lastVolumeTip;
+    private bool _trayNoticeShown;
+    private bool _autoReconnectRunning;
+    private CancellationTokenSource? _reconnectCancellation;
+    private StatusTone _statusTone = StatusTone.Neutral;
+    private Icon? _applicationIcon;
+    private readonly Font _bodyFont;
+    private readonly Font _semiBoldFont;
+    private readonly Font _smallFont;
+    private readonly Font _listFont;
+    private readonly Font _readoutFont;
+
+    public MainForm()
+    {
+        _darkMode = LoadDarkModePreference();
+        _lastDeviceId = LoadLastDeviceId();
+        _autoConnectEnabled = LoadAutoConnectPreference();
+        _currentPalette = CreateThemePalette(_darkMode);
+        _transitionStartPalette = _currentPalette;
+        _transitionTargetPalette = _currentPalette;
+        _currentUniverseOpacity = _darkMode ? 1f : 0f;
+        _startUniverseOpacity = _currentUniverseOpacity;
+        _targetUniverseOpacity = _currentUniverseOpacity;
+        _toggleStartValue = _darkMode ? 1d : 0d;
+        _toggleTargetValue = _toggleStartValue;
+        _applicationIcon = LoadApplicationIcon();
+        _bodyFont = StudioFonts.CreateBody(9F);
+        _semiBoldFont = StudioFonts.CreateSemiBold(9F);
+        _smallFont = StudioFonts.CreateSmall(8.5F);
+        _listFont = StudioFonts.CreateBody(9.5F);
+        _readoutFont = StudioFonts.CreateBody(8.75F);
+
+        Text = AppTitle;
+        StartPosition = FormStartPosition.CenterScreen;
+        MinimumSize = new System.Drawing.Size(560, 430);
+        Size = new System.Drawing.Size(660, 500);
+        Font = _bodyFont;
+        AutoScaleMode = AutoScaleMode.None;
+        KeyPreview = true;
+        BackColor = SystemColors.Control;
+        Icon = (Icon)_applicationIcon.Clone();
+
+        _events = new CelestialEventController(
+            CanRunCelestialEvents,
+            dirtyRect => _headerPanel?.InvalidateEventRegion(dirtyRect),
+            CanRunForcedDevEvent);
+        BuildInterface();
+        ApplyDpiScale(applyInitialSize: true);
+
+        var showItem = new ToolStripMenuItem("Open", null, (_, _) => RestoreFromTray());
+        _trayConnectItem = new ToolStripMenuItem("Connect", null, async (_, _) => await QuickConnectFromTrayAsync());
+        _trayDisconnectItem = new ToolStripMenuItem("Disconnect", null, (_, _) => DisconnectByUser());
+        _trayAutoConnectItem = new ToolStripMenuItem("Auto-connect on launch", null, (_, _) => ToggleAutoConnect())
+        {
+            Checked = _autoConnectEnabled
+        };
+        _trayStartupItem = new ToolStripMenuItem("Start with Windows", null, (_, _) => ToggleStartWithWindows())
+        {
+            Checked = IsStartWithWindowsEnabled()
+        };
+        var exitItem = new ToolStripMenuItem("Quit", null, (_, _) => ExitApplication());
+        _trayMenu.Items.Add(showItem);
+        _trayMenu.Items.Add(_trayConnectItem);
+        _trayMenu.Items.Add(_trayDisconnectItem);
+        _trayMenu.Items.Add(_trayHeadsetSeparator);
+        _trayMenu.Items.Add(_trayHeadsetStatusItem);
+        _trayMenu.Items.Add(_trayHeadsetAncMenu);
+        _trayMenu.Items.Add(_trayOpenTuneItem);
+        _trayMenu.Items.Add(new ToolStripSeparator());
+        _trayMenu.Items.Add(_trayAutoConnectItem);
+        _trayMenu.Items.Add(_trayStartupItem);
+        _trayMenu.Items.Add(new ToolStripSeparator());
+        _trayMenu.Items.Add(exitItem);
+        BuildHeadsetAncSubmenu();
+        _trayOpenTuneItem.Click += (_, _) => TuneBridgeClient.TryShowWindow();
+        _trayMenu.Opening += (_, _) =>
+        {
+            SyncTrayMenuState();
+            SyncHeadsetTrayState();
+            _trayStartupItem.Checked = IsStartWithWindowsEnabled();
+        };
+
+        _trayIcon = new NotifyIcon
+        {
+            Text = "Audriva — Standby",
+            Icon = (Icon)_applicationIcon.Clone(),
+            ContextMenuStrip = _trayMenu,
+            Visible = true
+        };
+        _trayIcon.DoubleClick += (_, _) => RestoreFromTray();
+
+        _audioSessionTimer.Tick += (_, _) => RefreshPhoneAudioSession();
+        _themeTransitionTimer.Tick += (_, _) => AdvanceThemeTransition();
+        Shown += (_, _) =>
+        {
+            StartDeviceWatcher();
+            _events.SyncLifecycle();
+        };
+        // Minimize remains a normal taskbar operation. Only the Close button
+        // hides the window to the notification area (see OnFormClosing).
+        FormClosing += OnFormClosing;
+
+        ApplyTheme(_currentPalette, transitionComplete: true);
+        SetStatus("Scanning audio devices…");
+        SetAudioStatus("Standby");
+        UpdateControls();
+    }
+
+    private bool CanRunCelestialEvents() =>
+        !_isExiting &&
+        !IsDisposed &&
+        !Disposing &&
+        Visible &&
+        WindowState != FormWindowState.Minimized &&
+        _darkMode &&
+        _currentUniverseOpacity >= 0.99f &&
+        SystemInformation.UIEffectsEnabled;
+
+    private bool CanRunForcedDevEvent() =>
+        !_isExiting &&
+        !IsDisposed &&
+        !Disposing &&
+        Visible &&
+        WindowState != FormWindowState.Minimized;
+
+    private void OnRefreshButtonClicked()
+    {
+        RegisterDevModeClick();
+        RestartDeviceWatcher();
+    }
+
+    private void RegisterDevModeClick()
+    {
+        long elapsed = _devClickClock.ElapsedMilliseconds;
+        if (!_devClickClock.IsRunning || elapsed > DevModeClickWindowMs)
+            _devClickCount = 1;
+        else
+            _devClickCount++;
+
+        _devClickClock.Restart();
+
+        if (_devClickCount >= DevModeClickThreshold)
+        {
+            _devClickCount = 0;
+            _devMode = !_devMode;
+            if (_devMode)
+            {
+                // Silent confirmation: ONLY the alien mascot showing the middle finger.
+                _events?.TriggerPreview(CelestialEventKind.AlienPeek, forceVisible: true);
+            }
+            else
+            {
+                _events?.CancelActiveEvent();
+                _events?.SyncLifecycle();
+            }
+        }
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+
+        if (e.KeyCode == Keys.F5 || (e.Control && e.KeyCode == Keys.R))
+        {
+            if (!_connecting)
+            {
+                RestartDeviceWatcher();
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+            }
+            return;
+        }
+
+        if (e.Control && e.KeyCode == Keys.M)
+        {
+            if (_activeConnection is not null && _audioSessionAvailable)
+            {
+                TogglePhoneMute();
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+            }
+            return;
+        }
+
+        if (!_devMode)
+            return;
+
+        switch (e.KeyCode)
+        {
+            case Keys.D1:
+            case Keys.NumPad1:
+                _events?.TriggerPreview(CelestialEventKind.ShootingStar, forceVisible: true);
+                e.Handled = true;
+                break;
+            case Keys.D2:
+            case Keys.NumPad2:
+                _events?.TriggerPreview(CelestialEventKind.MeteorShower, forceVisible: true);
+                e.Handled = true;
+                break;
+            case Keys.D3:
+            case Keys.NumPad3:
+                _events?.TriggerPreview(CelestialEventKind.UfoFlyby, forceVisible: true);
+                e.Handled = true;
+                break;
+            case Keys.D4:
+            case Keys.NumPad4:
+                _events?.TriggerPreview(CelestialEventKind.AlienPeek, forceVisible: true);
+                e.Handled = true;
+                break;
+            case Keys.Escape:
+                _events?.CancelActiveEvent();
+                e.Handled = true;
+                break;
+        }
+    }
+
+    private int GetSkyBandHeight()
+    {
+        float scale = DeviceDpi / 96f;
+        int minBand = _headerPanel is not null ? _headerPanel.Height : (int)Math.Round(116 * scale);
+        int targetBand = (int)Math.Round(ClientSize.Height * ConstellationHeaderRenderer.SkyHeightFraction);
+        return Math.Max(minBand, Math.Max(targetBand, (int)Math.Round(176 * scale)));
+    }
+
+    /// <summary>
+    /// Stops visual timers and frees the cached deep-universe bitmap ONLY when
+    /// hidden in the notification area / tray so gamers lose zero CPU/RAM.
+    /// </summary>
+    private void PauseAllWorkForTray()
+    {
+        _events?.SuspendImmediately();
+        _audioStatusLabel.IsPulsing = false;
+
+        if (_themeTransitionTimer.Enabled)
+        {
+            _themeTransitionTimer.Stop();
+            _themeTransitionClock.Stop();
+            _crossfadeOverlay?.EndAndDispose();
+            if (_headerPanel is not null) _headerPanel.Visible = true;
+            if (_bodyPanel is not null) _bodyPanel.Visible = true;
+            _currentUniverseOpacity = _targetUniverseOpacity;
+            _themeButton.SetValue(_toggleTargetValue);
+            ApplyTheme(_transitionTargetPalette, transitionComplete: true);
+        }
+
+        ConstellationHeaderRenderer.ReleaseCache();
+        _events?.ReleaseSprites();
+    }
+
+    protected override void OnVisibleChanged(EventArgs e)
+    {
+        base.OnVisibleChanged(e);
+        if (!Visible)
+            PauseAllWorkForTray();
+        else
+            _events?.SyncLifecycle();
+    }
+
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        // Freeze celestial animations and rarity cooldown immediately while minimized
+        // to the taskbar (without releasing cached sky bitmap unless hidden to tray).
+        _events?.SyncLifecycle();
+        ApplyAudioStatusColor();
+    }
+
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        ApplyDpiScale(applyInitialSize: !_initialSizeApplied);
+        _initialSizeApplied = true;
+    }
+
+    protected override void OnDpiChanged(DpiChangedEventArgs e)
+    {
+        base.OnDpiChanged(e);
+        ApplyDpiScale(applyInitialSize: false);
+        _headerPanel?.Invalidate(true);
+        _bodyPanel?.Invalidate(true);
+    }
+
+    private void ApplyDpiScale(bool applyInitialSize)
+    {
+        float scale = DeviceDpi / 96f;
+        int S(float px) => (int)Math.Round(px * scale);
+
+        MinimumSize = new System.Drawing.Size(S(560), S(430));
+        if (applyInitialSize)
+            Size = new System.Drawing.Size(S(660), S(500));
+
+        if (_headerPanel is not null)
+            _headerPanel.Height = S(116);
+
+        if (_bodyPanel is not null)
+        {
+            _bodyPanel.Padding = new Padding(S(22), 0, S(22), S(22));
+            _bodyPanel.RowStyles[1].Height = S(54);
+            _bodyPanel.RowStyles[2].Height = S(38);
+            _bodyPanel.RowStyles[3].Height = S(52);
+        }
+
+        if (_deviceGroup is not null)
+            _deviceGroup.Padding = new Padding(S(8), S(10), S(8), S(8));
+
+        _deviceList.UpdateRowHeightForDpi();
+
+        if (_buttonsPanel is not null)
+            _buttonsPanel.Padding = new Padding(0, S(10), 0, 0);
+
+        _connectButton.Size = new System.Drawing.Size(S(106), S(34));
+        _connectButton.Margin = new Padding(0, 0, S(8), 0);
+        _disconnectButton.Size = new System.Drawing.Size(S(104), S(34));
+        _disconnectButton.Margin = new Padding(0, 0, S(8), 0);
+        _refreshButton.Size = new System.Drawing.Size(S(88), S(34));
+        _refreshButton.Margin = new Padding(0, 0, 0, 0);
+
+        if (_volumePanel is not null)
+            _volumePanel.Padding = new Padding(0, S(7), 0, 0);
+
+        if (_volumeTitle is not null)
+        {
+            _volumeTitle.Size = new System.Drawing.Size(S(74), S(30));
+            _volumeTitle.Margin = new Padding(0, 0, S(6), 0);
+        }
+
+        _phoneVolumeTrackBar.Size = new System.Drawing.Size(S(126), S(30));
+        _phoneVolumeTrackBar.Margin = new Padding(0, 0, S(4), 0);
+        _phoneVolumeValueLabel.Size = new System.Drawing.Size(S(40), S(30));
+        _phoneMuteButton.Size = new System.Drawing.Size(S(64), S(30));
+        _phoneMuteButton.Margin = new Padding(S(4), 0, 0, 0);
+
+        if (_settingsButton is not null)
+            _settingsButton.Margin = new Padding(S(12), S(14), 0, 0);
+    }
+
+    private void BuildInterface()
+    {
+        _themeButton.AccessibleName = _darkMode ? "Switch to light mode" : "Switch to dark mode";
+        _themeButton.Click += (_, _) => ToggleTheme();
+
+        _headerPanel = new ConstellationHeaderPanel(
+            background: _currentPalette.Background,
+            foreground: _currentPalette.Foreground,
+            muted: _currentPalette.Muted,
+            existingToggle: _themeButton,
+            bandHeightProvider: GetSkyBandHeight,
+            events: _events)
+        {
+            Dock = DockStyle.Top,
+            Height = 116
+        };
+
+        var root = new UniverseBodyPanel(
+            initialBackground: _currentPalette.Background,
+            sliceTopProvider: () => _headerPanel.Height,
+            bandHeightProvider: GetSkyBandHeight,
+            toggleBoundsProvider: () => _headerPanel.ToggleBounds,
+            titleBoundsProvider: g => _headerPanel.LastTitleBounds.IsEmpty
+                ? _headerPanel.GetTitleBounds(g)
+                : _headerPanel.LastTitleBounds)
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 4,
+            Padding = new Padding(22, 0, 22, 22),
+            AutoSize = false
+        };
+        _bodyPanel = root;
+        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+
+        var deviceGroup = new SeamFreeGroupBox
+        {
+            Text = "Audio devices",
+            Font = _smallFont,
+            Dock = DockStyle.Fill,
+            Padding = new Padding(8, 10, 8, 8),
+            BackColor = Color.Transparent
+        };
+        _deviceGroup = deviceGroup;
+        _deviceList.Dock = DockStyle.Fill;
+        _deviceList.Font = _listFont;
+        _deviceList.IntegralHeight = false;
+        _deviceList.AccessibleName = "Audio devices";
+        _deviceList.SelectedIndexChanged += (_, _) => UpdateControls();
+        _deviceList.KeyDown += async (_, e) =>
+        {
+            if (e.KeyCode == Keys.Enter && _deviceList.SelectedItem is not null && !_autoReconnectRunning)
+            {
+                e.SuppressKeyPress = true;
+                e.Handled = true;
+                await ConnectSelectedAsync();
+            }
+        };
+        _deviceList.MouseDoubleClick += async (_, e) =>
+        {
+            if (e.Button != MouseButtons.Left)
+                return;
+
+            // A double-click in the blank area must never trigger a connection.
+            var hitIndex = _deviceList.IndexFromPoint(e.Location);
+            if (hitIndex == ListBox.NoMatches)
+                return;
+
+            _deviceList.SelectedIndex = hitIndex;
+            await ConnectSelectedAsync();
+        };
+        _emptyDevicesLabel.Dock = DockStyle.Fill;
+        _emptyDevicesLabel.Font = _bodyFont;
+        _emptyDevicesLabel.Text = "No devices detected";
+        _emptyDevicesLabel.TextAlign = ContentAlignment.MiddleCenter;
+        _emptyDevicesLabel.Visible = true;
+        deviceGroup.Controls.Add(_deviceList);
+        deviceGroup.Controls.Add(_emptyDevicesLabel);
+        _emptyDevicesLabel.BringToFront();
+        root.Controls.Add(deviceGroup, 0, 0);
+
+        var buttons = new BufferedFlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            Padding = new Padding(0, 10, 0, 0)
+        };
+        _buttonsPanel = buttons;
+        ConfigureButton(_connectButton, "Connect", 106, isPrimary: true);
+        _connectButton.Click += async (_, _) =>
+        {
+            if (_autoReconnectRunning)
+                CancelAutoReconnect();
+            else
+                await ConnectSelectedAsync();
+        };
+        ConfigureButton(_disconnectButton, "Disconnect", 104);
+        _disconnectButton.Click += (_, _) => DisconnectByUser();
+        ConfigureButton(_refreshButton, "Scan", 88);
+        _refreshButton.Click += (_, _) => OnRefreshButtonClicked();
+        buttons.Controls.AddRange([_connectButton, _disconnectButton, _refreshButton]);
+        root.Controls.Add(buttons, 0, 1);
+
+        var statusRow = new BufferedTableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            Margin = Padding.Empty
+        };
+        statusRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 68));
+        statusRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32));
+        _statusLabel.Dock = DockStyle.Fill;
+        _statusLabel.Font = _semiBoldFont;
+        _statusLabel.TextAlign = ContentAlignment.MiddleLeft;
+        _statusLabel.AutoEllipsis = true;
+        _audioStatusLabel.Dock = DockStyle.Fill;
+        _audioStatusLabel.Font = _bodyFont;
+        _statusLabel.Text = "Scanning audio devices…";
+        _audioStatusLabel.Text = "Standby";
+        statusRow.Controls.Add(_statusLabel, 0, 0);
+        statusRow.Controls.Add(_audioStatusLabel, 1, 0);
+        root.Controls.Add(statusRow, 0, 2);
+
+        var lower = new BufferedTableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            Padding = new Padding(0, 1, 0, 0),
+            Margin = Padding.Empty
+        };
+        _lowerPanel = lower;
+        lower.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        lower.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+
+        var volumePanel = new BufferedFlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            Padding = new Padding(0, 7, 0, 0),
+            Margin = Padding.Empty
+        };
+        _volumePanel = volumePanel;
+        var volumeTitle = new Label
+        {
+            Text = "Input gain",
+            Font = _bodyFont,
+            Width = 74,
+            Height = 30,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Margin = new Padding(0, 0, 6, 0)
+        };
+        _volumeTitle = volumeTitle;
+        volumePanel.Controls.Add(volumeTitle);
+
+        _phoneVolumeTrackBar.Minimum = 0;
+        _phoneVolumeTrackBar.Maximum = 100;
+        _phoneVolumeTrackBar.Value = 100;
+        _phoneVolumeTrackBar.Width = 126;
+        _phoneVolumeTrackBar.Height = 30;
+        _phoneVolumeTrackBar.SmallChange = 1;
+        _phoneVolumeTrackBar.LargeChange = 10;
+        _phoneVolumeTrackBar.Margin = new Padding(0, 0, 4, 0);
+        _phoneVolumeTrackBar.Enabled = false;
+        _phoneVolumeTrackBar.ValueChanged += (_, _) => OnPhoneVolumeChanged();
+        volumePanel.Controls.Add(_phoneVolumeTrackBar);
+
+        _phoneVolumeValueLabel.Text = "—";
+        _phoneVolumeValueLabel.Font = _readoutFont;
+        _phoneVolumeValueLabel.Width = 40;
+        _phoneVolumeValueLabel.Height = 30;
+        _phoneVolumeValueLabel.TextAlign = ContentAlignment.MiddleCenter;
+        _phoneVolumeValueLabel.Margin = new Padding(0);
+        volumePanel.Controls.Add(_phoneVolumeValueLabel);
+
+        ConfigureButton(_phoneMuteButton, "Mute", 64);
+        _phoneMuteButton.Height = 30;
+        _phoneMuteButton.Margin = new Padding(4, 0, 0, 0);
+        _phoneMuteButton.Enabled = false;
+        _phoneMuteButton.Click += (_, _) => TogglePhoneMute();
+        volumePanel.Controls.Add(_phoneMuteButton);
+        lower.Controls.Add(volumePanel, 0, 0);
+
+        var settingsButton = new BufferedLinkLabel
+        {
+            Text = "Audio settings",
+            Font = _bodyFont,
+            LinkBehavior = LinkBehavior.HoverUnderline,
+            AutoSize = true,
+            Anchor = AnchorStyles.Right | AnchorStyles.Top,
+            Margin = new Padding(12, 14, 0, 0)
+        };
+        _settingsButton = settingsButton;
+        settingsButton.LinkClicked += (_, _) => OpenSoundSettings();
+        lower.Controls.Add(settingsButton, 1, 0);
+        root.Controls.Add(lower, 0, 3);
+
+        _toolTip.SetToolTip(_themeButton, _darkMode ? "Switch to light mode" : "Switch to dark mode");
+        _toolTip.SetToolTip(_phoneVolumeTrackBar,
+            "Controls only Audriva's audio session. Disabled when Windows does not expose a separate session.");
+        _toolTip.SetToolTip(_phoneMuteButton, "Mute or unmute device audio without changing system volume.");
+
+        _crossfadeOverlay = new ThemeCrossfadeOverlay();
+
+        // Dock z-order: Fill must be added BEFORE Top so Top sits flush at Y = 0.
+        Controls.Add(root);
+        Controls.Add(_headerPanel);
+        Controls.Add(_crossfadeOverlay);
+    }
+
+    private void ConfigureButton(Button button, string text, int width, bool isPrimary = false)
+    {
+        button.Text = text;
+        button.Font = isPrimary ? _semiBoldFont : _bodyFont;
+        button.Width = width;
+        button.Height = 34;
+        button.Margin = new Padding(0, 0, 8, 0);
+        button.FlatStyle = FlatStyle.Flat;
+        button.FlatAppearance.BorderSize = 1;
+    }
+
+    internal static Icon LoadApplicationIcon()
+    {
+        try
+        {
+            var executablePath = Environment.ProcessPath;
+            if (!string.IsNullOrWhiteSpace(executablePath))
+            {
+                var extracted = Icon.ExtractAssociatedIcon(executablePath);
+                if (extracted is not null)
+                    return extracted;
+            }
+        }
+        catch (Exception) { /* Fall back to the standard Windows icon if extraction fails. */ }
+
+        return (Icon)SystemIcons.Application.Clone();
+    }
+
+    private static bool LoadDarkModePreference()
+    {
+        try
+        {
+            var value = Registry.GetValue($@"HKEY_CURRENT_USER\{ThemeRegistryPath}", "DarkMode", 0);
+            return value is int setting && setting == 1;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private static void SaveDarkModePreference(bool enabled)
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(ThemeRegistryPath, writable: true);
+            key?.SetValue("DarkMode", enabled ? 1 : 0, RegistryValueKind.DWord);
+        }
+        catch (Exception)
+        {
+            // Theme persistence is optional; a registry issue must not affect audio bridging.
+        }
+    }
+
+    private static string? LoadLastDeviceId()
+    {
+        try
+        {
+            return Registry.GetValue($@"HKEY_CURRENT_USER\{ThemeRegistryPath}", "LastDeviceId", null) as string;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private static void SaveLastDeviceId(string deviceId)
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(ThemeRegistryPath, writable: true);
+            key?.SetValue("LastDeviceId", deviceId, RegistryValueKind.String);
+        }
+        catch (Exception)
+        {
+            // Last-device recall is optional; a registry issue must not affect audio bridging.
+        }
+    }
+
+    private static bool LoadAutoConnectPreference()
+    {
+        try
+        {
+            var value = Registry.GetValue($@"HKEY_CURRENT_USER\{ThemeRegistryPath}", "AutoConnect", 0);
+            return value is int setting && setting == 1;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private static void SaveAutoConnectPreference(bool enabled)
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(ThemeRegistryPath, writable: true);
+            key?.SetValue("AutoConnect", enabled ? 1 : 0, RegistryValueKind.DWord);
+        }
+        catch (Exception)
+        {
+            // Auto-connect persistence is optional; a registry issue must not affect audio bridging.
+        }
+    }
+
+    private static bool IsStartWithWindowsEnabled()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunRegistryPath, writable: false);
+            return key?.GetValue(AppTitle) is string value && !string.IsNullOrWhiteSpace(value);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private void ToggleAutoConnect()
+    {
+        _autoConnectEnabled = !_autoConnectEnabled;
+        SaveAutoConnectPreference(_autoConnectEnabled);
+        _trayAutoConnectItem.Checked = _autoConnectEnabled;
+    }
+
+    private void ToggleStartWithWindows()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(RunRegistryPath, writable: true);
+            if (key is null)
+                return;
+
+            var currentlyEnabled = key.GetValue(AppTitle) is string existing && !string.IsNullOrWhiteSpace(existing);
+            if (currentlyEnabled)
+            {
+                key.DeleteValue(AppTitle, throwOnMissingValue: false);
+                _trayStartupItem.Checked = false;
+            }
+            else
+            {
+                var executablePath = Environment.ProcessPath;
+                if (string.IsNullOrWhiteSpace(executablePath))
+                    return;
+                key.SetValue(AppTitle, $"\"{executablePath}\"", RegistryValueKind.String);
+                _trayStartupItem.Checked = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Could not update startup setting: {FriendlyError(ex)}", StatusTone.Warning);
+        }
+    }
+
+    private BluetoothSource? GetQuickConnectTarget()
+    {
+        if (!string.IsNullOrEmpty(_lastDeviceId))
+        {
+            var lastIndex = FindDeviceIndex(_lastDeviceId);
+            if (lastIndex >= 0 && _deviceList.Items[lastIndex] is BluetoothSource last)
+                return last;
+        }
+
+        if (_deviceList.SelectedItem is BluetoothSource selected)
+            return selected;
+
+        return _deviceList.Items.Count > 0 && _deviceList.Items[0] is BluetoothSource first
+            ? first
+            : null;
+    }
+
+    private void SyncTrayMenuState()
+    {
+        var canQuickConnect = _activeConnection is null && !_connecting && !_autoReconnectRunning;
+        var target = canQuickConnect ? GetQuickConnectTarget() : null;
+        if (target is not null)
+        {
+            var name = target.Name.Length > 34 ? target.Name[..33] + "…" : target.Name;
+            _trayConnectItem.Text = $"Connect {name}";
+            _trayConnectItem.Enabled = true;
+            _trayConnectItem.Visible = true;
+        }
+        else
+        {
+            _trayConnectItem.Text = "Connect";
+            _trayConnectItem.Enabled = false;
+            _trayConnectItem.Visible = false;
+        }
+
+        _trayDisconnectItem.Enabled = (_activeConnection is not null && !_connecting) || _autoReconnectRunning;
+        _trayAutoConnectItem.Checked = _autoConnectEnabled;
+    }
+
+    private void BuildHeadsetAncSubmenu()
+    {
+        foreach (var (label, mode, level) in new[]
+        {
+            ("Off", "Off", "None"),
+            ("Transparency", "Transparency", "None"),
+            ("ANC · Light", "NoiseCancellation", "Light"),
+            ("ANC · Medium", "NoiseCancellation", "Medium"),
+            ("ANC · Deep", "NoiseCancellation", "Deep"),
+            ("ANC · Smart", "NoiseCancellation", "Smart")
+        })
+        {
+            var item = new ToolStripMenuItem(label) { Tag = (mode, level) };
+            item.Click += (_, _) => _ = Task.Run(() => TuneBridgeClient.TrySetAnc(mode, level));
+            _trayHeadsetAncMenu.DropDownItems.Add(item);
+        }
+    }
+
+    private void SyncHeadsetTrayState()
+    {
+        var status = TuneBridgeClient.TryGetStatus();
+        bool show = status is not null && status.Connected;
+        _trayHeadsetSeparator.Visible = show;
+        _trayHeadsetStatusItem.Visible = show;
+        _trayHeadsetAncMenu.Visible = show;
+        _trayOpenTuneItem.Visible = status is not null;
+        if (!show || status is null)
+            return;
+
+        var bat = status.BatteryPercent.HasValue
+            ? $" · {status.BatteryPercent}%{(status.Charging ? " ⚡" : status.BatteryPercent <= 20 ? " (Low)" : "")}"
+            : string.Empty;
+        var name = status.DeviceName.Length > 28 ? status.DeviceName[..27] + "…" : status.DeviceName;
+        _trayHeadsetStatusItem.Text = $"Headset: {name}{bat}";
+
+        foreach (ToolStripItem sub in _trayHeadsetAncMenu.DropDownItems)
+        {
+            if (sub is ToolStripMenuItem mi && mi.Tag is ValueTuple<string, string> tag)
+            {
+                bool isMatch = string.Equals(status.AncMode, tag.Item1, StringComparison.OrdinalIgnoreCase) &&
+                               (tag.Item1 != "NoiseCancellation" || string.Equals(status.AncLevel, tag.Item2, StringComparison.OrdinalIgnoreCase));
+                mi.Checked = isMatch;
+            }
+        }
+    }
+
+    private async Task QuickConnectFromTrayAsync()
+    {
+        if (_connecting || _isExiting || _autoReconnectRunning || _activeConnection is not null)
+            return;
+
+        var target = GetQuickConnectTarget();
+        if (target is null)
+            return;
+
+        var index = FindDeviceIndex(target.Id);
+        if (index >= 0)
+            _deviceList.SelectedIndex = index;
+
+        await ConnectDeviceAsync(target, isReconnect: false, CancellationToken.None);
+    }
+
+    private Bitmap CaptureClientSnapshot(bool excludeToggle)
+    {
+        int w = Math.Max(1, ClientSize.Width);
+        int h = Math.Max(1, ClientSize.Height);
+        var bmp = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        using var g = Graphics.FromImage(bmp);
+
+        // Offscreen draw of the exact control tree (never flickers the live screen,
+        // and lets us exclude the toggle icon so neither snapshot has a ghost icon!).
+        if (_bodyPanel is not null && _bodyPanel.Width > 0 && _bodyPanel.Height > 0)
+        {
+            using var bodyBmp = new Bitmap(_bodyPanel.Width, _bodyPanel.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            _bodyPanel.DrawToBitmap(bodyBmp, new Rectangle(0, 0, _bodyPanel.Width, _bodyPanel.Height));
+            g.DrawImageUnscaled(bodyBmp, _bodyPanel.Left, _bodyPanel.Top);
+        }
+        if (_headerPanel is not null && _headerPanel.Width > 0 && _headerPanel.Height > 0)
+        {
+            bool prevVisible = _themeButton.Visible;
+            if (excludeToggle)
+                _themeButton.Visible = false;
+            try
+            {
+                using var headBmp = new Bitmap(_headerPanel.Width, _headerPanel.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+                _headerPanel.DrawToBitmap(headBmp, new Rectangle(0, 0, _headerPanel.Width, _headerPanel.Height));
+                g.DrawImageUnscaled(headBmp, _headerPanel.Left, _headerPanel.Top);
+            }
+            finally
+            {
+                if (excludeToggle)
+                    _themeButton.Visible = prevVisible;
+            }
+        }
+        return bmp;
+    }
+
+    private void ToggleTheme()
+    {
+        _darkMode = !_darkMode;
+        SaveDarkModePreference(_darkMode);
+
+        _themeButton.AccessibleName = _darkMode ? "Switch to light mode" : "Switch to dark mode";
+        _toolTip.SetToolTip(_themeButton, _themeButton.AccessibleName);
+
+        // Start from the last rendered colours, planet morph and sky opacity so
+        // rapid clicks reverse smoothly without snapping or blocky control flashes.
+        _themeTransitionTimer.Stop();
+        _transitionStartPalette = _currentPalette;
+        _transitionTargetPalette = CreateThemePalette(_darkMode);
+        _toggleStartValue = _themeButton.Value;
+        _toggleTargetValue = _darkMode ? 1d : 0d;
+        _startUniverseOpacity = _currentUniverseOpacity;
+        _targetUniverseOpacity = _darkMode ? 1f : 0f;
+
+        if (_crossfadeOverlay is not null && IsHandleCreated && Visible && ClientSize.Width > 10 && ClientSize.Height > 10)
+        {
+            bool wasOverlayActive = _crossfadeOverlay.IsActive;
+
+            // Suppress native Win32 redraws for the entire snapshot+swap so ZERO frame
+            // ever flashes the GroupBox, TrackBar, or Buttons live during transition setup.
+            SendMessage(Handle, WmSetRedraw, IntPtr.Zero, IntPtr.Zero);
+            try
+            {
+                var oldFrame = wasOverlayActive
+                    ? _crossfadeOverlay.CaptureCurrentBlendedFrame(ClientSize.Width, ClientSize.Height)
+                    : CaptureClientSnapshot(excludeToggle: true);
+
+                _currentUniverseOpacity = _targetUniverseOpacity;
+                _themeButton.SetValue(_toggleTargetValue);
+                if (_headerPanel is not null) _headerPanel.Visible = true;
+                if (_bodyPanel is not null) _bodyPanel.Visible = true;
+                ApplyTheme(_transitionTargetPalette, transitionComplete: false, skipTitleBar: true);
+
+                var newFrame = CaptureClientSnapshot(excludeToggle: true);
+
+                if (_headerPanel is not null) _headerPanel.Visible = false;
+                if (_bodyPanel is not null) _bodyPanel.Visible = false;
+
+                _crossfadeOverlay.BeginHold(
+                    oldFrame,
+                    new Rectangle(0, 0, ClientSize.Width, ClientSize.Height),
+                    _headerPanel?.ToggleBounds ?? RectangleF.Empty,
+                    _toggleStartValue,
+                    _darkMode);
+                _crossfadeOverlay.SetTargetFrame(newFrame);
+                _crossfadeOverlay.BringToFront();
+            }
+            finally
+            {
+                SendMessage(Handle, WmSetRedraw, new IntPtr(1), IntPtr.Zero);
+            }
+            _crossfadeOverlay.Invalidate();
+            _crossfadeOverlay.Update();
+        }
+
+        _themeTransitionClock.Restart();
+        _themeTransitionTimer.Start();
+        _events?.SyncLifecycle();
+    }
+
+    private void AdvanceThemeTransition()
+    {
+        if (IsDisposed || Disposing)
+        {
+            _themeTransitionTimer.Stop();
+            _crossfadeOverlay?.EndAndDispose();
+            return;
+        }
+
+        var progress = Math.Clamp(
+            _themeTransitionClock.Elapsed.TotalMilliseconds / ThemeTransitionDurationMs,
+            0d, 1d);
+        // Smoothstep easing avoids a sudden start or stop.
+        var eased = progress * progress * (3d - (2d * progress));
+        var finished = progress >= 1d;
+
+        var palette = finished
+            ? _transitionTargetPalette
+            : InterpolatePalette(_transitionStartPalette, _transitionTargetPalette, eased);
+        double toggleValue = finished
+            ? _toggleTargetValue
+            : _toggleStartValue + ((_toggleTargetValue - _toggleStartValue) * eased);
+
+        if (_crossfadeOverlay is not null && _crossfadeOverlay.IsActive)
+        {
+            _currentPalette = palette;
+            _currentUniverseOpacity = finished
+                ? _targetUniverseOpacity
+                : (float)(_startUniverseOpacity + ((_targetUniverseOpacity - _startUniverseOpacity) * eased));
+
+            // Flip DWM dark-mode glyph color cleanly at the 50% luminance midpoint
+            // and keep caption/text smoothly synced without redundant IPC calls.
+            ApplyTitleBarTheme(palette, transitionComplete: finished, darkModeFlagOverride: eased >= 0.5d ? _darkMode : !_darkMode);
+
+            if (finished)
+            {
+                SendMessage(Handle, WmSetRedraw, IntPtr.Zero, IntPtr.Zero);
+                try
+                {
+                    _themeButton.SetValue(_toggleTargetValue);
+                    if (_headerPanel is not null) _headerPanel.Visible = true;
+                    if (_bodyPanel is not null) _bodyPanel.Visible = true;
+                    ApplyTheme(_transitionTargetPalette, transitionComplete: true);
+                    _crossfadeOverlay.EndAndDispose();
+                }
+                finally
+                {
+                    SendMessage(Handle, WmSetRedraw, new IntPtr(1), IntPtr.Zero);
+                }
+                Invalidate(true);
+                Update();
+                _themeTransitionTimer.Stop();
+                _themeTransitionClock.Stop();
+                _events?.SyncLifecycle();
+            }
+            else
+            {
+                _crossfadeOverlay.UpdateFrame((float)eased, toggleValue, _darkMode);
+            }
+            return;
+        }
+
+        // Fallback if overlay unavailable.
+        _currentUniverseOpacity = finished
+            ? _targetUniverseOpacity
+            : (float)(_startUniverseOpacity + ((_targetUniverseOpacity - _startUniverseOpacity) * eased));
+        _themeButton.SetValue(toggleValue);
+        ApplyTheme(palette, transitionComplete: finished);
+
+        if (finished)
+        {
+            _themeTransitionTimer.Stop();
+            _themeTransitionClock.Stop();
+            _events?.SyncLifecycle();
+        }
+    }
+
+    private void ApplyTheme(ThemePalette palette, bool transitionComplete, bool skipTitleBar = false)
+    {
+        _currentPalette = palette;
+        if (BackColor != palette.Background)
+            BackColor = palette.Background;
+        if (ForeColor != palette.Foreground)
+            ForeColor = palette.Foreground;
+
+        _headerPanel?.UpdateVisualState(palette.Background, palette.Foreground, palette.Muted, _currentUniverseOpacity);
+        _bodyPanel?.UpdateVisualState(palette.Background, _currentUniverseOpacity);
+        if (_lowerPanel is not null)
+            _lowerPanel.TopBorderColor = _darkMode
+                ? Color.FromArgb(51, 55, 62)
+                : Color.FromArgb(212, 216, 223);
+
+        foreach (Control control in Controls)
+        {
+            if (control == _crossfadeOverlay)
+                continue;
+            if (control == _headerPanel)
+            {
+                _themeButton.SetPalette(_darkMode);
+                continue;
+            }
+            ApplyThemeToControl(control, palette);
+        }
+
+        _themeButton.AccessibleName = _darkMode ? "Switch to light mode" : "Switch to dark mode";
+        _toolTip.SetToolTip(_themeButton, _themeButton.AccessibleName);
+        if (transitionComplete)
+            _themeButton.SetValue(_darkMode ? 1d : 0d);
+        _toolTip.BackColor = palette.Surface;
+        _toolTip.ForeColor = palette.Foreground;
+        ApplyStatusTone();
+        ApplyAudioStatusColor();
+        ApplyVolumeReadoutColor();
+        if (!skipTitleBar)
+            ApplyTitleBarTheme(palette, transitionComplete);
+        if (_crossfadeOverlay is null || !_crossfadeOverlay.IsActive)
+            Invalidate(true);
+    }
+
+    private static ThemePalette CreateThemePalette(bool darkMode)
+    {
+        return new ThemePalette(
+            Background: darkMode ? Color.FromArgb(30, 30, 30) : SystemColors.Control,
+            Surface: darkMode ? Color.FromArgb(38, 38, 38) : SystemColors.Control,
+            Input: darkMode ? Color.FromArgb(26, 26, 26) : SystemColors.Window,
+            Foreground: darkMode ? Color.FromArgb(238, 238, 238) : SystemColors.ControlText,
+            Muted: darkMode ? Color.FromArgb(170, 170, 170) : SystemColors.GrayText,
+            Border: darkMode ? Color.FromArgb(82, 82, 82) : SystemColors.ControlDark,
+            ButtonBackground: darkMode ? Color.FromArgb(50, 50, 50) : SystemColors.Control,
+            ButtonHover: darkMode ? Color.FromArgb(64, 64, 64) : SystemColors.ControlLight,
+            Link: darkMode ? Color.FromArgb(150, 182, 208) : Color.FromArgb(59, 91, 124),
+            ActiveLink: darkMode ? Color.FromArgb(184, 210, 230) : Color.FromArgb(36, 62, 92),
+            NeutralStatus: darkMode ? Color.FromArgb(225, 225, 225) : SystemColors.ControlText,
+            SuccessStatus: darkMode ? Color.FromArgb(196, 210, 224) : Color.FromArgb(37, 42, 50),
+            WarningStatus: darkMode ? Color.FromArgb(224, 184, 112) : Color.FromArgb(164, 110, 18),
+            ErrorStatus: darkMode ? Color.FromArgb(228, 134, 134) : Color.Firebrick);
+    }
+
+    private static ThemePalette InterpolatePalette(ThemePalette from, ThemePalette to, double amount) => new(
+        Background: Blend(from.Background, to.Background, amount),
+        Surface: Blend(from.Surface, to.Surface, amount),
+        Input: Blend(from.Input, to.Input, amount),
+        Foreground: Blend(from.Foreground, to.Foreground, amount),
+        Muted: Blend(from.Muted, to.Muted, amount),
+        Border: Blend(from.Border, to.Border, amount),
+        ButtonBackground: Blend(from.ButtonBackground, to.ButtonBackground, amount),
+        ButtonHover: Blend(from.ButtonHover, to.ButtonHover, amount),
+        Link: Blend(from.Link, to.Link, amount),
+        ActiveLink: Blend(from.ActiveLink, to.ActiveLink, amount),
+        NeutralStatus: Blend(from.NeutralStatus, to.NeutralStatus, amount),
+        SuccessStatus: Blend(from.SuccessStatus, to.SuccessStatus, amount),
+        WarningStatus: Blend(from.WarningStatus, to.WarningStatus, amount),
+        ErrorStatus: Blend(from.ErrorStatus, to.ErrorStatus, amount));
+
+    private static Color Blend(Color from, Color to, double amount)
+    {
+        amount = Math.Clamp(amount, 0d, 1d);
+        static int Channel(int start, int finish, double t) =>
+            (int)Math.Round(start + ((finish - start) * t));
+
+        return Color.FromArgb(
+            Channel(from.A, to.A, amount),
+            Channel(from.R, to.R, amount),
+            Channel(from.G, to.G, amount),
+            Channel(from.B, to.B, amount));
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        ApplyDpiScale(applyInitialSize: !_initialSizeApplied);
+        _initialSizeApplied = true;
+        ApplyTitleBarTheme(_currentPalette, transitionComplete: !_themeTransitionTimer.Enabled);
+    }
+
+    private void ApplyTitleBarTheme(ThemePalette palette, bool transitionComplete, bool? darkModeFlagOverride = null)
+    {
+        if (!IsHandleCreated || IsDisposed)
+            return;
+
+        // DWMWA_USE_IMMERSIVE_DARK_MODE (20) follows the app's theme.
+        // During crossfade, flip the title-bar glyph polarity at the 50% luminance
+        // midpoint so —/□/× icons never snap harshly at frame 0.
+        var effectiveDark = transitionComplete ? _darkMode : (darkModeFlagOverride ?? _darkMode);
+        var enabled = effectiveDark ? 1 : 0;
+        var build = Environment.OSVersion.Version.Build;
+        try
+        {
+            var result = 0;
+            var dwmFlagChanged = enabled != _lastDwmDarkFlag;
+            if (dwmFlagChanged)
+            {
+                result = DwmSetWindowAttribute(
+                    Handle, DwmwaUseImmersiveDarkMode, ref enabled, sizeof(int));
+
+                if (result < 0 && build >= 18985 && build < 22000)
+                {
+                    result = DwmSetWindowAttribute(
+                        Handle, DwmwaUseImmersiveDarkModeLegacy, ref enabled, sizeof(int));
+                }
+                _lastDwmDarkFlag = enabled;
+            }
+
+            if (build >= 22000)
+            {
+                // Blend smoothly between default light chrome and the abyssal sky top (#05070C).
+                var blendedCaption = Blend(SystemColors.Control, ConstellationHeaderRenderer.SkyTopColor, _currentUniverseOpacity);
+                var captionColor = !_darkMode && transitionComplete
+                    ? DwmwaColorDefault
+                    : ToColorRef(blendedCaption);
+                var textColor = !_darkMode && transitionComplete
+                    ? DwmwaColorDefault
+                    : ToColorRef(palette.Foreground);
+
+                if (captionColor != _lastCaptionColorRef)
+                {
+                    _ = DwmSetWindowAttribute(Handle, DwmwaCaptionColor, ref captionColor, sizeof(int));
+                    _lastCaptionColorRef = captionColor;
+                }
+                if (textColor != _lastTextColorRef)
+                {
+                    _ = DwmSetWindowAttribute(Handle, DwmwaTextColor, ref textColor, sizeof(int));
+                    _lastTextColorRef = textColor;
+                }
+            }
+
+            if (dwmFlagChanged && result >= 0 && transitionComplete)
+                Invalidate();
+        }
+        catch (DllNotFoundException) { /* DWM is unavailable only on unsupported Windows environments. */ }
+        catch (EntryPointNotFoundException) { /* Older Windows versions may not export this API. */ }
+        catch (Exception) { /* Native title-bar theming is best-effort. */ }
+    }
+
+    private static int ToColorRef(Color color) =>
+        color.R | (color.G << 8) | (color.B << 16);
+
+    private void ApplyThemeToControl(Control control, ThemePalette palette)
+    {
+        if (control != _deviceGroup)
+        {
+            if (control.ForeColor != palette.Foreground)
+                control.ForeColor = palette.Foreground;
+            if (control.BackColor != palette.Background)
+                control.BackColor = palette.Background;
+        }
+
+        switch (control)
+        {
+            case SeamFreeGroupBox group:
+                group.BackColor = Color.Transparent;
+                group.ForeColor = palette.Muted;
+                group.BorderColor = _darkMode
+                    ? Color.FromArgb(62, 66, 74)
+                    : Color.FromArgb(204, 208, 214);
+                break;
+            case GroupBox:
+                control.BackColor = Color.Transparent;
+                control.ForeColor = palette.Foreground;
+                break;
+            case StudioDeviceListBox studioList:
+                studioList.ApplyStudioPalette(
+                    backColor: palette.Input,
+                    foreColor: palette.Foreground,
+                    mutedColor: _darkMode ? Color.FromArgb(156, 163, 175) : Color.FromArgb(102, 109, 119),
+                    selectionColor: _darkMode ? Color.FromArgb(43, 48, 56) : Color.FromArgb(228, 232, 238),
+                    selectionEdge: _darkMode ? Color.FromArgb(122, 134, 152) : Color.FromArgb(74, 85, 104));
+                break;
+            case ListBox listBox:
+                listBox.BackColor = palette.Input;
+                listBox.ForeColor = palette.Foreground;
+                break;
+            case StudioButton studioButton:
+                if (studioButton == _connectButton)
+                {
+                    studioButton.BackColor = _darkMode ? Color.FromArgb(60, 64, 72) : Color.FromArgb(230, 234, 240);
+                    studioButton.ForeColor = _darkMode ? Color.FromArgb(241, 245, 249) : Color.FromArgb(26, 29, 33);
+                    studioButton.FlatAppearance.BorderColor = _darkMode ? Color.FromArgb(107, 115, 128) : Color.FromArgb(142, 151, 166);
+                    studioButton.FlatAppearance.MouseOverBackColor = _darkMode ? Color.FromArgb(72, 78, 88) : Color.FromArgb(218, 224, 232);
+                    studioButton.PressedBackColor = _darkMode ? Color.FromArgb(80, 88, 100) : Color.FromArgb(206, 214, 224);
+                }
+                else
+                {
+                    studioButton.BackColor = palette.ButtonBackground;
+                    studioButton.ForeColor = palette.Foreground;
+                    studioButton.FlatAppearance.BorderColor = palette.Border;
+                    studioButton.FlatAppearance.MouseOverBackColor = palette.ButtonHover;
+                    studioButton.PressedBackColor = _darkMode ? Color.FromArgb(72, 76, 84) : Color.FromArgb(216, 220, 226);
+                }
+                studioButton.DisabledBackColor = _darkMode ? Color.FromArgb(40, 42, 46) : Color.FromArgb(236, 237, 240);
+                studioButton.DisabledForeColor = _darkMode ? Color.FromArgb(138, 145, 156) : Color.FromArgb(132, 138, 148);
+                studioButton.DisabledBorderColor = _darkMode ? Color.FromArgb(60, 63, 70) : Color.FromArgb(196, 200, 206);
+                studioButton.Invalidate();
+                break;
+            case Button button:
+                button.BackColor = palette.ButtonBackground;
+                button.ForeColor = palette.Foreground;
+                button.FlatStyle = FlatStyle.Flat;
+                button.FlatAppearance.BorderColor = palette.Border;
+                button.FlatAppearance.MouseOverBackColor = palette.ButtonHover;
+                break;
+            case LinkLabel link:
+                if (link.LinkColor != palette.Link)
+                    link.LinkColor = palette.Link;
+                if (link.ActiveLinkColor != palette.ActiveLink)
+                    link.ActiveLinkColor = palette.ActiveLink;
+                if (link.VisitedLinkColor != link.LinkColor)
+                    link.VisitedLinkColor = link.LinkColor;
+                if (link.BackColor != palette.Background)
+                    link.BackColor = palette.Background;
+                break;
+            case FlatVolumeSlider slider:
+                slider.ApplyTheme(
+                    background: palette.Background,
+                    track: _darkMode ? Color.FromArgb(58, 62, 70) : Color.FromArgb(208, 212, 218),
+                    fill: _darkMode ? Color.FromArgb(203, 213, 225) : Color.FromArgb(71, 85, 105),
+                    thumb: _darkMode ? Color.FromArgb(236, 239, 244) : Color.FromArgb(30, 36, 44),
+                    disabledTrack: _darkMode ? Color.FromArgb(46, 49, 56) : Color.FromArgb(220, 223, 228),
+                    disabledFill: _darkMode ? Color.FromArgb(70, 74, 82) : Color.FromArgb(194, 199, 207),
+                    disabledThumb: _darkMode ? Color.FromArgb(98, 103, 112) : Color.FromArgb(174, 180, 189),
+                    focusRing: _darkMode ? Color.FromArgb(148, 163, 184) : Color.FromArgb(100, 116, 139));
+                break;
+            case StatusIndicatorLabel indicator:
+                indicator.BackColor = palette.Background;
+                indicator.ForeColor = palette.Foreground;
+                break;
+            case Label emptyLabel when emptyLabel == _emptyDevicesLabel:
+                emptyLabel.BackColor = palette.Input;
+                emptyLabel.ForeColor = palette.Muted;
+                break;
+            case Label statusLabel when statusLabel == _statusLabel:
+                statusLabel.BackColor = palette.Background;
+                break;
+            case Label:
+                control.ForeColor = palette.Muted;
+                break;
+        }
+
+        foreach (Control child in control.Controls)
+            ApplyThemeToControl(child, palette);
+    }
+
+    private void ApplyStatusTone()
+    {
+        _statusLabel.ForeColor = _statusTone switch
+        {
+            StatusTone.Success => _currentPalette.SuccessStatus,
+            StatusTone.Warning => _currentPalette.WarningStatus,
+            StatusTone.Error => _currentPalette.ErrorStatus,
+            _ => _currentPalette.NeutralStatus
+        };
+    }
+
+    private void ApplyAudioStatusColor()
+    {
+        // Keep the connection text in the normal foreground colour in both themes.
+        _audioStatusLabel.ForeColor = _currentPalette.Foreground;
+        bool pulsingState = _connecting || _autoReconnectRunning;
+        _audioStatusLabel.IsPulsing = Visible && WindowState != FormWindowState.Minimized && !_isExiting && pulsingState;
+        if (pulsingState)
+        {
+            _audioStatusLabel.DotColor = _darkMode
+                ? Color.FromArgb(224, 184, 112)
+                : Color.FromArgb(180, 123, 20);
+        }
+        else if (_isLive)
+        {
+            _audioStatusLabel.DotColor = _darkMode
+                ? Color.FromArgb(216, 226, 240)
+                : Color.FromArgb(37, 42, 50);
+        }
+        else
+        {
+            _audioStatusLabel.DotColor = _darkMode
+                ? Color.FromArgb(92, 100, 112)
+                : Color.FromArgb(154, 161, 172);
+        }
+    }
+
+    private void ApplyVolumeReadoutColor()
+    {
+        bool activeUnmuted = _activeConnection is not null && _audioSessionAvailable && !_phoneMuted;
+        _phoneVolumeValueLabel.ForeColor = activeUnmuted
+            ? _currentPalette.Foreground
+            : _currentPalette.Muted;
+    }
+
+    private void StartDeviceWatcher()
+    {
+        if (_isExiting || _watcher is not null)
+            return;
+
+        if (Environment.OSVersion.Version.Build < 19041)
+        {
+            SetStatus("Windows 10 2004 / Windows 11 or newer required.", StatusTone.Error);
+            return;
+        }
+
+        DeviceWatcher? watcher = null;
+        try
+        {
+            var generation = Interlocked.Increment(ref _watcherGeneration);
+            watcher = DeviceInformation.CreateWatcher(AudioPlaybackConnection.GetDeviceSelector());
+            _watcher = watcher;
+
+            TypedEventHandler<DeviceWatcher, DeviceInformation> addedHandler = (_, info) => PostToUi(() =>
+            {
+                if (generation != Volatile.Read(ref _watcherGeneration) || _isExiting)
+                    return;
+                UpsertDevice(info.Id, info.Name);
+            });
+            TypedEventHandler<DeviceWatcher, DeviceInformationUpdate> removedHandler = (_, update) => PostToUi(() =>
+            {
+                if (generation != Volatile.Read(ref _watcherGeneration) || _isExiting)
+                    return;
+                RemoveDevice(update.Id);
+            });
+            TypedEventHandler<DeviceWatcher, DeviceInformationUpdate> updatedHandler = (sender, update) =>
+            {
+                _ = RefreshUpdatedDeviceAsync(generation, update.Id);
+            };
+            TypedEventHandler<DeviceWatcher, object> enumerationCompletedHandler = (_, _) => PostToUi(() =>
+            {
+                if (generation != Volatile.Read(ref _watcherGeneration) || _isExiting)
+                    return;
+
+                _initialAutoConnectDone = true;
+                if (_deviceList.Items.Count == 0 && _activeConnection is null)
+                    SetStatus("No paired devices found. Pair in Windows Bluetooth settings.");
+                else if (_activeConnection is null)
+                    SetStatus(FormatDeviceCount(_deviceList.Items.Count));
+                UpdateControls();
+            });
+            TypedEventHandler<DeviceWatcher, object> stoppedHandler = (sender, _) =>
+            {
+                DeviceWatcherStatus watcherStatus;
+                try
+                {
+                    watcherStatus = sender.Status;
+                }
+                catch (Exception ex)
+                {
+                    var error = FriendlyError(ex);
+                    PostToUi(() =>
+                    {
+                        if (generation != Volatile.Read(ref _watcherGeneration) || _isExiting)
+                            return;
+                        SetStatus($"Scan stopped unexpectedly: {error}", StatusTone.Warning);
+                    });
+                    return;
+                }
+
+                PostToUi(() =>
+                {
+                    if (generation != Volatile.Read(ref _watcherGeneration) || _isExiting)
+                        return;
+                    if (watcherStatus == DeviceWatcherStatus.Aborted)
+                    {
+                        SetStatus("Scan stopped unexpectedly. Press Scan to retry.", StatusTone.Warning);
+                    }
+                });
+            };
+
+            _watcherAddedHandler = addedHandler;
+            _watcherRemovedHandler = removedHandler;
+            _watcherUpdatedHandler = updatedHandler;
+            _watcherEnumerationCompletedHandler = enumerationCompletedHandler;
+            _watcherStoppedHandler = stoppedHandler;
+
+            watcher.Added += addedHandler;
+            watcher.Removed += removedHandler;
+            watcher.Updated += updatedHandler;
+            watcher.EnumerationCompleted += enumerationCompletedHandler;
+            watcher.Stopped += stoppedHandler;
+
+            SetStatus("Scanning audio devices…");
+            watcher.Start();
+        }
+        catch (Exception ex)
+        {
+            // If Start or event registration fails part-way through, revoke every
+            // subscription and stop the partially initialized watcher.
+            if (watcher is not null && ReferenceEquals(_watcher, watcher))
+                StopDeviceWatcher();
+            else if (watcher is not null)
+            {
+                try { watcher.Stop(); }
+                catch (Exception) { }
+            }
+
+            SetStatus($"Bluetooth scan failed: {FriendlyError(ex)}", StatusTone.Error);
+        }
+    }
+
+    private async Task RefreshUpdatedDeviceAsync(int generation, string deviceId)
+    {
+        try
+        {
+            var info = await DeviceInformation.CreateFromIdAsync(deviceId);
+            if (info is null)
+                return;
+
+            var id = info.Id;
+            var name = info.Name;
+            PostToUi(() =>
+            {
+                if (generation != Volatile.Read(ref _watcherGeneration) || _isExiting)
+                    return;
+                UpsertDevice(id, name);
+            });
+        }
+        catch (Exception)
+        {
+            // Device metadata can become unavailable while a Bluetooth profile changes.
+            // The next Added event or manual Refresh can repopulate the item.
+        }
+    }
+
+    private void RestartDeviceWatcher()
+    {
+        StopDeviceWatcher();
+        _deviceList.Items.Clear();
+        UpdateControls();
+        StartDeviceWatcher();
+    }
+
+    private void StopDeviceWatcher()
+    {
+        Interlocked.Increment(ref _watcherGeneration);
+        var watcher = _watcher;
+        _watcher = null;
+
+        var addedHandler = _watcherAddedHandler;
+        var removedHandler = _watcherRemovedHandler;
+        var updatedHandler = _watcherUpdatedHandler;
+        var completedHandler = _watcherEnumerationCompletedHandler;
+        var stoppedHandler = _watcherStoppedHandler;
+        _watcherAddedHandler = null;
+        _watcherRemovedHandler = null;
+        _watcherUpdatedHandler = null;
+        _watcherEnumerationCompletedHandler = null;
+        _watcherStoppedHandler = null;
+
+        if (watcher is null)
+            return;
+
+        // Remove delegates before Stop so late callbacks cannot retain the form.
+        try { if (addedHandler is not null) watcher.Added -= addedHandler; }
+        catch (Exception) { }
+        try { if (removedHandler is not null) watcher.Removed -= removedHandler; }
+        catch (Exception) { }
+        try { if (updatedHandler is not null) watcher.Updated -= updatedHandler; }
+        catch (Exception) { }
+        try { if (completedHandler is not null) watcher.EnumerationCompleted -= completedHandler; }
+        catch (Exception) { }
+        try { if (stoppedHandler is not null) watcher.Stopped -= stoppedHandler; }
+        catch (Exception) { }
+        try { watcher.Stop(); }
+        catch (Exception) { /* Windows may already have stopped the watcher. */ }
+    }
+
+    private void UpsertDevice(string id, string? name)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+            return;
+
+        var safeName = string.IsNullOrWhiteSpace(name) ? "Bluetooth audio device" : name.Trim();
+        var selectedId = (_deviceList.SelectedItem as BluetoothSource)?.Id;
+        var replacement = new BluetoothSource(id, safeName);
+        var existingIndex = FindDeviceIndex(id);
+
+        if (existingIndex >= 0)
+            _deviceList.Items[existingIndex] = replacement;
+        else
+            _deviceList.Items.Add(replacement);
+
+        if (selectedId is not null && selectedId == id)
+            _deviceList.SelectedIndex = FindDeviceIndex(id);
+        else if (!string.IsNullOrEmpty(_lastDeviceId) && string.Equals(id, _lastDeviceId, StringComparison.Ordinal))
+            _deviceList.SelectedIndex = FindDeviceIndex(id);
+        else if (_deviceList.SelectedIndex < 0 && _deviceList.Items.Count > 0)
+            _deviceList.SelectedIndex = 0;
+
+        if (_activeConnection is null && !_connecting)
+            SetStatus(FormatDeviceCount(_deviceList.Items.Count));
+        UpdateControls();
+
+        if (_autoConnectEnabled &&
+            !_initialAutoConnectDone &&
+            !_isExiting &&
+            !_connecting &&
+            _activeConnection is null &&
+            !_autoReconnectRunning &&
+            !string.IsNullOrEmpty(_lastDeviceId) &&
+            string.Equals(id, _lastDeviceId, StringComparison.Ordinal))
+        {
+            _initialAutoConnectDone = true;
+            PostToUi(() =>
+            {
+                if (!_isExiting && !_connecting && _activeConnection is null && !_autoReconnectRunning)
+                    _ = ConnectDeviceAsync(replacement, isReconnect: false, CancellationToken.None);
+            });
+        }
+    }
+
+    private static string FormatDeviceCount(int count) =>
+        count == 1 ? "1 device ready" : $"{count} devices ready";
+
+    private int FindDeviceIndex(string id)
+    {
+        for (var i = 0; i < _deviceList.Items.Count; i++)
+        {
+            if (_deviceList.Items[i] is BluetoothSource item && item.Id == id)
+                return i;
+        }
+        return -1;
+    }
+
+    private string GetDeviceName(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+            return "your phone";
+        var index = FindDeviceIndex(id);
+        return index >= 0 && _deviceList.Items[index] is BluetoothSource source
+            ? source.Name
+            : "your phone";
+    }
+
+    private void RemoveDevice(string id)
+    {
+        var removedName = GetDeviceName(id);
+        var index = FindDeviceIndex(id);
+        if (index >= 0)
+            _deviceList.Items.RemoveAt(index);
+
+        // A discovery removal can occur briefly during a Bluetooth profile hand-off.
+        // The active AudioPlaybackConnection state remains authoritative.
+        if (string.Equals(_connectionAttemptDeviceId, id, StringComparison.Ordinal))
+        {
+            SetStatus("Profile switching; verifying connection…");
+        }
+        else if (string.Equals(_activeDeviceId, id, StringComparison.Ordinal))
+        {
+            var state = GetConnectionState(_activeConnection);
+            if (state == AudioPlaybackConnectionState.Closed && Volatile.Read(ref _openedStateSeen) == 1)
+                HandleUnexpectedDisconnect(id, removedName, "Signal lost.");
+            else
+                SetStatus("Device unavailable; verifying connection…", StatusTone.Warning);
+        }
+
+        if (_deviceList.Items.Count == 0 && _activeConnection is null && !_connecting)
+            SetStatus("No devices available.");
+        else if (_deviceList.Items.Count > 0 && !_connecting && _activeConnection is null)
+            SetStatus(FormatDeviceCount(_deviceList.Items.Count));
+        UpdateControls();
+    }
+
+    private async Task ConnectSelectedAsync()
+    {
+        if (_connecting || _isExiting || _autoReconnectRunning)
+            return;
+
+        if (_deviceList.SelectedItem is not BluetoothSource selected)
+        {
+            SetStatus("Select a device first.", StatusTone.Warning);
+            return;
+        }
+
+        await ConnectDeviceAsync(selected, isReconnect: false, CancellationToken.None);
+    }
+
+    private async Task ConnectDeviceAsync(BluetoothSource selected, bool isReconnect, CancellationToken cancellationToken)
+    {
+        if (_connecting || _isExiting || cancellationToken.IsCancellationRequested)
+            return;
+
+        if (_activeConnection is not null)
+        {
+            var activeState = GetConnectionState(_activeConnection);
+            if (string.Equals(_activeDeviceId, selected.Id, StringComparison.Ordinal) &&
+                activeState == AudioPlaybackConnectionState.Opened)
+            {
+                if (!isReconnect)
+                {
+                    SetStatus($"Already connected · {selected.Name}", StatusTone.Success);
+                    SetAudioStatus("Live");
+                }
+                return;
+            }
+
+            if (activeState != AudioPlaybackConnectionState.Closed)
+            {
+                if (!isReconnect)
+                    SetStatus("Disconnect the active device before switching.", StatusTone.Warning);
+                return;
+            }
+
+            DisconnectActiveConnection();
+        }
+
+        _connecting = true;
+        _connectionAttemptDeviceId = selected.Id;
+        Volatile.Write(ref _openedStateSeen, 0);
+        var openedSignal = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _openedSignal = openedSignal;
+        SetAudioStatus("Connecting");
+        UpdateControls();
+        AudioPlaybackConnection? candidate = null;
+
+        try
+        {
+            SetStatus(isReconnect
+                ? $"Reconnecting to {selected.Name}…"
+                : $"Connecting to {selected.Name}…");
+            cancellationToken.ThrowIfCancellationRequested();
+            candidate = AudioPlaybackConnection.TryCreateFromId(selected.Id);
+            if (candidate is null)
+            {
+                SetStatus("Could not create audio receiver. Check pairing and driver.", StatusTone.Error);
+                return;
+            }
+
+            // Own the connection before StartAsync/OpenAsync; state events may arrive during either await.
+            var connection = candidate;
+            connection.StateChanged += OnConnectionStateChanged;
+            _activeConnection = connection;
+            _activeDeviceId = selected.Id;
+            candidate = null;
+
+            await connection.StartAsync();
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(connection, _activeConnection))
+                return;
+
+            SetStatus("Opening audio stream…");
+            var result = await connection.OpenAsync();
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(connection, _activeConnection))
+                return;
+
+            Exception? extendedError = null;
+            try { extendedError = result.ExtendedError; }
+            catch (Exception) { /* ExtendedError is optional diagnostic information. */ }
+
+            if (result.Status != AudioPlaybackConnectionOpenResultStatus.Success)
+            {
+                var reason = result.Status switch
+                {
+                    AudioPlaybackConnectionOpenResultStatus.RequestTimedOut => "Connection timed out.",
+                    AudioPlaybackConnectionOpenResultStatus.DeniedBySystem => "Windows denied the audio connection.",
+                    _ => $"Could not open audio connection ({result.Status})."
+                };
+                if (extendedError is not null)
+                    reason += $" Error 0x{extendedError.HResult:X8}: {extendedError.Message}";
+                DisconnectActiveConnection(reason + " Check device media audio and Bluetooth driver.", StatusTone.Error);
+                return;
+            }
+
+            if (connection.State == AudioPlaybackConnectionState.Opened || Volatile.Read(ref _openedStateSeen) == 1)
+            {
+                SetConnectedStatus(selected.Name);
+                return;
+            }
+
+            SetStatus("Awaiting signal…");
+            var timeoutTask = Task.Delay(TimeSpan.FromSeconds(12), cancellationToken);
+            var completedTask = await Task.WhenAny(openedSignal.Task, timeoutTask);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (completedTask == openedSignal.Task && openedSignal.Task.IsCompletedSuccessfully &&
+                (connection.State == AudioPlaybackConnectionState.Opened || Volatile.Read(ref _openedStateSeen) == 1))
+            {
+                SetConnectedStatus(selected.Name);
+                return;
+            }
+
+            // Do not leave a half-open connection owned by the form after timeout.
+            DisconnectActiveConnection(
+                GetConnectionState(connection) == AudioPlaybackConnectionState.Closed
+                    ? "Stream stayed closed. Check device media audio and retry."
+                    : "Timed out opening stream. Try reconnecting.",
+                StatusTone.Warning);
+        }
+        catch (OperationCanceledException)
+        {
+            if (_activeConnection is not null && string.Equals(_activeDeviceId, selected.Id, StringComparison.Ordinal))
+                DisconnectActiveConnection("Retry cancelled.");
+        }
+        catch (Exception ex)
+        {
+            var message = FriendlyError(ex);
+            if (_activeConnection is not null && string.Equals(_activeDeviceId, selected.Id, StringComparison.Ordinal))
+                DisconnectActiveConnection($"Could not connect: {message}", StatusTone.Error);
+            else
+                SetStatus($"Could not connect: {message}", StatusTone.Error);
+        }
+        finally
+        {
+            _connectionAttemptDeviceId = null;
+            if (candidate is not null)
+            {
+                try { candidate.StateChanged -= OnConnectionStateChanged; }
+                catch (Exception) { }
+                try { candidate.Dispose(); }
+                catch (Exception) { }
+            }
+
+            if (ReferenceEquals(_openedSignal, openedSignal))
+            {
+                _openedSignal?.TrySetCanceled();
+                _openedSignal = null;
+            }
+            _connecting = false;
+            if (!_isLive && !_autoReconnectRunning && _activeConnection is null && _audioStatusLabel.Text == "Connecting")
+                SetAudioStatus("Standby");
+            UpdateControls();
+        }
+    }
+
+    private async Task AutoReconnectAsync(BluetoothSource device)
+    {
+        if (_autoReconnectRunning || _isExiting)
+            return;
+
+        _autoReconnectRunning = true;
+        _reconnectCancellation = new CancellationTokenSource();
+        var token = _reconnectCancellation.Token;
+        SetAudioStatus("Connecting");
+        UpdateControls();
+
+        try
+        {
+            for (var attempt = 1; attempt <= 5; attempt++)
+            {
+                token.ThrowIfCancellationRequested();
+                if (_isExiting || _activeConnection is not null)
+                    return;
+
+                SetStatus($"Signal lost — retry {attempt}/5…", StatusTone.Warning);
+                await Task.Delay(TimeSpan.FromSeconds(attempt + 1), token);
+                token.ThrowIfCancellationRequested();
+                if (_isExiting || _activeConnection is not null)
+                    return;
+
+                await ConnectDeviceAsync(device, isReconnect: true, cancellationToken: token);
+                if (_activeConnection is not null && GetConnectionState(_activeConnection) == AudioPlaybackConnectionState.Opened)
+                    return;
+            }
+
+            if (!_isExiting && _activeConnection is null)
+                SetStatus("Reconnect paused. Select a device to retry.", StatusTone.Warning);
+        }
+        catch (OperationCanceledException)
+        {
+            // User cancelled the retry or the application is closing.
+        }
+        finally
+        {
+            _autoReconnectRunning = false;
+            _reconnectCancellation?.Dispose();
+            _reconnectCancellation = null;
+            if (!_isLive && _activeConnection is null && _audioStatusLabel.Text == "Connecting")
+                SetAudioStatus("Disconnected");
+            UpdateControls();
+        }
+    }
+
+    private void CancelAutoReconnect()
+    {
+        _reconnectCancellation?.Cancel();
+        if (_autoReconnectRunning)
+            SetStatus("Retry cancelled.", StatusTone.Neutral);
+    }
+
+    private void HandleUnexpectedDisconnect(string deviceId, string deviceName, string message)
+    {
+        var target = new BluetoothSource(deviceId, deviceName);
+        DisconnectActiveConnection(message, StatusTone.Warning);
+        if (!_isExiting && !_autoReconnectRunning)
+            _ = AutoReconnectAsync(target);
+    }
+
+    private void SetConnectedStatus(string deviceName)
+    {
+        _isLive = true;
+        _deviceList.ActiveDeviceId = _activeDeviceId;
+        if (!string.IsNullOrWhiteSpace(_activeDeviceId))
+        {
+            _lastDeviceId = _activeDeviceId;
+            SaveLastDeviceId(_activeDeviceId);
+        }
+        SetStatus($"Connected · {deviceName}", StatusTone.Success);
+        SetAudioStatus("Live");
+        _trayIcon.Text = TruncateTrayText($"Audriva — {deviceName}");
+        _audioSessionTimer.Stop();
+        RefreshPhoneAudioSession();
+        if (_activeConnection is not null)
+            _audioSessionTimer.Start();
+    }
+
+    private void OnConnectionStateChanged(AudioPlaybackConnection sender, object args)
+    {
+        // Ignore late callbacks from a connection that has already been replaced or disposed.
+        if (!ReferenceEquals(sender, Volatile.Read(ref _activeConnection)))
+            return;
+
+        AudioPlaybackConnectionState state;
+        try { state = sender.State; }
+        catch (Exception) { return; }
+
+        if (state == AudioPlaybackConnectionState.Opened)
+        {
+            Volatile.Write(ref _openedStateSeen, 1);
+            _openedSignal?.TrySetResult(true);
+        }
+
+        PostToUi(() =>
+        {
+            if (!ReferenceEquals(sender, _activeConnection) || _isExiting)
+                return;
+
+            if (state == AudioPlaybackConnectionState.Opened)
+            {
+                SetConnectedStatus(GetDeviceName(_activeDeviceId));
+            }
+            else if (state == AudioPlaybackConnectionState.Closed && !_connecting)
+            {
+                var deviceId = _activeDeviceId;
+                var deviceName = GetDeviceName(deviceId);
+                if (!string.IsNullOrWhiteSpace(deviceId) && Volatile.Read(ref _openedStateSeen) == 1)
+                    HandleUnexpectedDisconnect(deviceId, deviceName, "Signal lost.");
+                else
+                    DisconnectActiveConnection("Connection closed. Press Connect to retry.", StatusTone.Warning);
+            }
+        });
+    }
+
+    private void DisconnectByUser()
+    {
+        CancelAutoReconnect();
+        DisconnectActiveConnection("Connection closed.");
+    }
+
+    private void DisconnectActiveConnection(string? status = null, StatusTone tone = StatusTone.Neutral)
+    {
+        _audioSessionTimer.Stop();
+        ResetPhoneAudioControls(resetInterval: false);
+        try { _audioSessionVolume.Reset(); }
+        catch (ObjectDisposedException) { }
+        _isLive = false;
+        _deviceList.ActiveDeviceId = null;
+        SetAudioStatus(_activeConnection is null ? "Standby" : "Disconnected");
+
+        var connection = _activeConnection;
+        _activeConnection = null;
+        _activeDeviceId = null;
+        _openedSignal?.TrySetCanceled();
+        _openedSignal = null;
+        Volatile.Write(ref _openedStateSeen, 0);
+
+        if (connection is not null)
+        {
+            try { connection.StateChanged -= OnConnectionStateChanged; }
+            catch (Exception) { }
+            try { connection.Dispose(); }
+            catch (Exception) { }
+        }
+
+        _trayIcon.Text = "Audriva — Standby";
+        if (!string.IsNullOrWhiteSpace(status))
+            SetStatus(status, tone);
+        else if (connection is not null)
+            SetStatus("Connection closed.");
+        UpdateControls();
+    }
+
+    private void RefreshPhoneAudioSession()
+    {
+        if (_isExiting || _activeConnection is null)
+            return;
+
+        AudioSessionVolumeController.AudioSessionSnapshot snapshot;
+        try
+        {
+            snapshot = _audioSessionVolume.Refresh();
+        }
+        catch (Exception ex)
+        {
+            // A transient Core Audio / device-switch failure must not crash the UI timer.
+            ResetPhoneAudioControls(resetInterval: true);
+            SetAudioStatus("Live");
+            SetToolTipIfChanged(_audioStatusLabel, ref _lastAudioStatusTip,
+                $"Windows audio-session inspection failed: {FriendlyError(ex)}");
+            UpdateControls();
+            return;
+        }
+
+        _audioSessionAvailable = snapshot.Available;
+        _audioSessionTimer.Interval = snapshot.Available
+            ? AudioSessionAvailableRefreshMs
+            : AudioSessionUnavailableRefreshMs;
+        if (!snapshot.Available)
+        {
+            ResetPhoneAudioControls(resetInterval: true);
+            SetAudioStatus("Live");
+            SetToolTipIfChanged(_audioStatusLabel, ref _lastAudioStatusTip, snapshot.Error is null
+                ? "Bluetooth connection is open, but Windows did not expose a separate Audriva audio session. Input gain remains disabled to protect system audio."
+                : $"Windows audio-session inspection failed: {snapshot.Error}");
+            SetToolTipIfChanged(_phoneVolumeTrackBar, ref _lastVolumeTip,
+                "The control stays disabled unless Windows exposes a separate Audriva audio session. It never changes system master volume.");
+            UpdateControls();
+            return;
+        }
+
+        SetAudioStatus("Live");
+        SetToolTipIfChanged(_audioStatusLabel, ref _lastAudioStatusTip, "Dedicated Audriva audio session active.");
+        SetToolTipIfChanged(_phoneVolumeTrackBar, ref _lastVolumeTip, "Adjust only the incoming audio session.");
+        _phoneMuted = snapshot.Muted;
+        _phoneVolumeTrackBar.Muted = _phoneMuted;
+        _phoneMuteButton.Text = _phoneMuted ? "Unmute" : "Mute";
+        ApplyVolumeReadoutColor();
+
+        _suppressVolumeEvents = true;
+        try
+        {
+            var level = GainToSlider(snapshot.Volume);
+            _lastAppliedGainPercent = level;
+            _phoneVolumeTrackBar.Value = level;
+            _phoneVolumeValueLabel.Text = $"{level}%";
+        }
+        finally
+        {
+            _suppressVolumeEvents = false;
+        }
+
+        UpdateControls();
+    }
+
+    private void SetToolTipIfChanged(Control control, ref string? lastText, string text)
+    {
+        if (string.Equals(lastText, text, StringComparison.Ordinal))
+            return;
+        lastText = text;
+        _toolTip.SetToolTip(control, text);
+    }
+
+    private void ResetPhoneAudioControls(bool resetInterval)
+    {
+        _audioSessionAvailable = false;
+        if (resetInterval)
+            _audioSessionTimer.Interval = AudioSessionUnavailableRefreshMs;
+        _phoneMuted = false;
+        _lastAppliedGainPercent = -1;
+        _phoneVolumeTrackBar.Muted = false;
+        _phoneVolumeValueLabel.Text = "—";
+        _phoneMuteButton.Text = "Mute";
+        ApplyVolumeReadoutColor();
+    }
+
+    private void MarkAudioSessionUnavailable()
+    {
+        _audioSessionAvailable = false;
+        _lastAppliedGainPercent = -1;
+        _audioSessionTimer.Interval = AudioSessionUnavailableRefreshMs;
+        SetAudioStatus("Live");
+        UpdateControls();
+    }
+
+    private void OnPhoneVolumeChanged()
+    {
+        var level = _phoneVolumeTrackBar.Value;
+        _phoneVolumeValueLabel.Text = $"{level}%";
+        if (_suppressVolumeEvents || !_audioSessionAvailable || _activeConnection is null)
+            return;
+
+        if (level != _lastAppliedGainPercent)
+        {
+            if (!_audioSessionVolume.SetVolume(SliderToGain(level)))
+            {
+                MarkAudioSessionUnavailable();
+                return;
+            }
+            _lastAppliedGainPercent = level;
+        }
+
+        if (_phoneMuted)
+        {
+            if (!_audioSessionVolume.SetMuted(false))
+            {
+                MarkAudioSessionUnavailable();
+                return;
+            }
+            _phoneMuted = false;
+            _phoneVolumeTrackBar.Muted = false;
+            _phoneMuteButton.Text = "Mute";
+            ApplyVolumeReadoutColor();
+        }
+    }
+
+    private void TogglePhoneMute()
+    {
+        if (!_audioSessionAvailable || _activeConnection is null)
+            return;
+
+        var nextMuted = !_phoneMuted;
+        if (!_audioSessionVolume.SetMuted(nextMuted))
+        {
+            MarkAudioSessionUnavailable();
+            return;
+        }
+
+        _phoneMuted = nextMuted;
+        _phoneVolumeTrackBar.Muted = _phoneMuted;
+        _phoneMuteButton.Text = _phoneMuted ? "Unmute" : "Mute";
+        ApplyVolumeReadoutColor();
+    }
+
+    // NotifyIcon.Text rejects strings longer than 63 characters.
+    private static string TruncateTrayText(string text) =>
+        text.Length > 63 ? text[..63] : text;
+
+    private static float SliderToGain(int value) => Math.Clamp(value, 0, 100) / 100f;
+
+    private static int GainToSlider(float gain) =>
+        (int)Math.Round(Math.Clamp(gain, 0f, 1f) * 100f);
+
+    private void UpdateControls()
+    {
+        if (IsDisposed)
+            return;
+
+        var hasSelection = _deviceList.SelectedItem is BluetoothSource;
+        _emptyDevicesLabel.Visible = _deviceList.Items.Count == 0;
+        _connectButton.Text = _autoReconnectRunning ? "Stop" : "Connect";
+        _connectButton.Enabled = _autoReconnectRunning || (hasSelection && !_connecting && _activeConnection is null);
+        _disconnectButton.Enabled = _activeConnection is not null && !_connecting;
+        _refreshButton.Enabled = !_connecting;
+        _trayDisconnectItem.Enabled = (_activeConnection is not null && !_connecting) || _autoReconnectRunning;
+        _phoneVolumeTrackBar.Enabled = _activeConnection is not null && _audioSessionAvailable;
+        _phoneVolumeTrackBar.Muted = _phoneMuted;
+        _phoneMuteButton.Enabled = _activeConnection is not null && _audioSessionAvailable;
+        SyncTrayMenuState();
+        ApplyAudioStatusColor();
+        ApplyVolumeReadoutColor();
+    }
+
+    private void SetStatus(string message, StatusTone tone = StatusTone.Neutral)
+    {
+        if (_isExiting || IsDisposed || !IsHandleCreated)
+            return;
+
+        if (InvokeRequired)
+        {
+            PostToUi(() => SetStatus(message, tone));
+            return;
+        }
+
+        _statusTone = tone;
+        _statusLabel.Text = message;
+        _statusLabel.AccessibleDescription = message;
+        ApplyStatusTone();
+    }
+
+    private void SetAudioStatus(string message)
+    {
+        if (_isExiting || IsDisposed || !IsHandleCreated)
+            return;
+        if (InvokeRequired)
+        {
+            PostToUi(() => SetAudioStatus(message));
+            return;
+        }
+        _audioStatusLabel.Text = message;
+        _audioStatusLabel.AccessibleDescription = message;
+        ApplyAudioStatusColor();
+    }
+
+    private void PostToUi(Action action)
+    {
+        if (_isExiting || IsDisposed || !IsHandleCreated)
+            return;
+
+        try
+        {
+            if (InvokeRequired)
+                BeginInvoke(action);
+            else
+                action();
+        }
+        catch (ObjectDisposedException) { /* The window has already been disposed. */ }
+        catch (InvalidOperationException) { /* The window is closing. */ }
+    }
+
+    private static AudioPlaybackConnectionState? GetConnectionState(AudioPlaybackConnection? connection)
+    {
+        if (connection is null)
+            return null;
+
+        try { return connection.State; }
+        catch (Exception)
+        {
+            // Unknown is not equivalent to Closed. Callers must not tear down a
+            // possibly live Bluetooth connection after a transient state-read error.
+            return null;
+        }
+    }
+
+    private static string FriendlyError(Exception ex)
+    {
+        var message = string.IsNullOrWhiteSpace(ex.Message) ? ex.GetType().Name : ex.Message;
+        message = message.Replace('\r', ' ').Replace('\n', ' ');
+        var result = $"{message} (0x{ex.HResult:X8})";
+        return result.Length > 180 ? result[..180] + "…" : result;
+    }
+
+    private void OpenSoundSettings()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("ms-settings:sound") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Could not open audio settings: {FriendlyError(ex)}", StatusTone.Error);
+        }
+    }
+
+    private void HideToTray(bool showNotice)
+    {
+        if (_isExiting || IsDisposed || Disposing)
+            return;
+
+        // Do not leave the hidden form in the Minimized state; restore it first
+        // so a later tray/secondary-instance activation cannot immediately hide it.
+        if (WindowState == FormWindowState.Minimized)
+            WindowState = FormWindowState.Normal;
+
+        _trayIcon.Visible = true;
+        Hide();
+        PauseAllWorkForTray();
+        if (showNotice && !_trayNoticeShown)
+        {
+            _trayNoticeShown = true;
+            _trayIcon.BalloonTipTitle = AppTitle;
+            _trayIcon.BalloonTipText = "Hidden in the tray.";
+            _trayIcon.ShowBalloonTip(1800);
+        }
+    }
+
+    private void RestoreFromTray()
+    {
+        if (_isExiting || IsDisposed || Disposing)
+            return;
+
+        // Set the state before showing the form. Showing a minimized hidden form
+        // first can raise Resize and re-hide it on some WinForms/Windows builds.
+        if (WindowState == FormWindowState.Minimized)
+            WindowState = FormWindowState.Normal;
+
+        ShowInTaskbar = true;
+        if (!Visible)
+            Show();
+
+        if (WindowState == FormWindowState.Minimized)
+            WindowState = FormWindowState.Normal;
+
+        BringToFront();
+        Activate();
+        _events?.SyncLifecycle();
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == Program.ActivateExistingMessage)
+        {
+            RestoreFromTray();
+            m.Result = IntPtr.Zero;
+            return;
+        }
+
+        base.WndProc(ref m);
+    }
+
+    private void ExitApplication()
+    {
+        _allowExit = true;
+        Close();
+    }
+
+    private void OnFormClosing(object? sender, FormClosingEventArgs e)
+    {
+        if (!_allowExit && e.CloseReason == CloseReason.UserClosing)
+        {
+            e.Cancel = true;
+            HideToTray(showNotice: true);
+            return;
+        }
+
+        _isExiting = true;
+        _audioStatusLabel.IsPulsing = false;
+        CancelAutoReconnect();
+        _events?.Dispose();
+        _events = null;
+        _crossfadeOverlay?.EndAndDispose();
+        ConstellationHeaderRenderer.ReleaseCache();
+        _devClickClock.Stop();
+        _themeTransitionTimer.Stop();
+        _themeTransitionClock.Stop();
+        _themeTransitionTimer.Dispose();
+        _audioSessionTimer.Stop();
+        StopDeviceWatcher();
+        DisconnectActiveConnection();
+        _audioSessionTimer.Dispose();
+        _audioSessionVolume.Dispose();
+        _toolTip.Dispose();
+        _trayIcon.Visible = false;
+        _trayIcon.Dispose();
+        _trayMenu.Dispose();
+        _applicationIcon?.Dispose();
+        _applicationIcon = null;
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing)
+        {
+            _bodyFont.Dispose();
+            _semiBoldFont.Dispose();
+            _smallFont.Dispose();
+            _listFont.Dispose();
+            _readoutFont.Dispose();
+        }
+    }
+
+    private readonly record struct ThemePalette(
+        Color Background,
+        Color Surface,
+        Color Input,
+        Color Foreground,
+        Color Muted,
+        Color Border,
+        Color ButtonBackground,
+        Color ButtonHover,
+        Color Link,
+        Color ActiveLink,
+        Color NeutralStatus,
+        Color SuccessStatus,
+        Color WarningStatus,
+        Color ErrorStatus);
+
+    private enum StatusTone
+    {
+        Neutral,
+        Success,
+        Warning,
+        Error
+    }
+}

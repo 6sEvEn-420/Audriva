@@ -1,0 +1,96 @@
+# Changelog
+
+All notable changes to **Audriva** are documented in this file.
+
+## Unreleased
+
+### Added
+- **IPC message tests (`tests/Audriva.Tests`):** a fake Eclipse server on a private test pipe checks the `status`, `set_anc` and `show` request JSON and the parsed reply. `TuneBridgeClient.PipeName` is now a settable internal field (same value `Audriva.Eclipse.Ipc`) so tests can use their own pipe. `Test-Quality.ps1` runs the four tests as check 81.
+- **Tray headset menu via Audriva Eclipse IPC:** the tray menu now reads headset battery, device name and ANC mode from Audriva Eclipse over the local pipe `Audriva.Eclipse.Ipc` (`TuneBridgeClient.cs`). When a headset is connected in Eclipse, the menu shows a `Headset: <name> · <battery>%` line and an ANC submenu (Off, Transparency, ANC Light / Medium / Deep / Smart) with a check mark on the active mode. It also has an `Open Audriva Eclipse` item that brings the Eclipse window back. These items stay hidden when Eclipse is not running or no headset is connected.
+
+### Fixed
+- Tray headset client used the old pipe name `Audriva.Tune.Ipc` and could never reach Audriva Eclipse. It now uses `Audriva.Eclipse.Ipc`.
+- Renamed the tray item `Open Audriva Tune` to `Open Audriva Eclipse`.
+- Tray tooltip text is now cut to 63 characters, so a long Bluetooth device name cannot throw when it is set.
+- Removed a dead `ReleaseSprites()` call that ran after the celestial event controller was already disposed and cleared.
+
+## 0.4.0 — Studio Redesign, Minimalist Telemetry Copy & Tray QoL
+
+### Added
+- **Studio controls (`StudioControls.cs`):**
+  - `StudioFonts`: Windows 11 `Segoe UI Variable` optical typography with automatic `Segoe UI` fallback.
+  - `FlatVolumeSlider`: Minimal flat volume slider replacing the native Win32 `TrackBar`, with mouse drag, wheel, keyboard support, and muted fill/thumb dimming.
+  - `StatusIndicatorLabel`: Right-aligned readout with crisp `6px` geometric status dot and lazy zero-idle-CPU breathing pulse during `Connecting` / retry only.
+  - `StudioDeviceListBox`: Flat owner-drawn `Audio devices` list with quiet slate highlight, subtle accent bar, and right-aligned `Connected` tag.
+  - `StudioButton`: Crisp disabled text contrast for `Disconnect` and `Mute` in both themes.
+- **UI & UX polish:**
+  - Full-width `1px` hairline divider above the footer (`BufferedTableLayoutPanel.TopBorderColor`).
+  - Hover-only underline on `Audio settings` (`LinkBehavior.HoverUnderline`).
+  - Centered `No devices detected` empty state inside `Audio devices`.
+  - Keyboard shortcuts: `Enter` to connect, `F5` / `Ctrl+R` to scan, `Ctrl+M` to toggle mute.
+  - Remembers last connected device (`LastDeviceId` in `HKCU\Software\Audriva`).
+- **Tray quality-of-life menu:**
+  - Quick-connect `Connect <Device>` item when disconnected.
+  - Opt-in `Auto-connect on launch` toggle (`AutoConnect` DWORD, off by default, one-shot per launch).
+  - Live `Start with Windows` toggle synced with `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Audriva`.
+- **Release integrity:** `Build-Release.ps1` now automatically generates `artifacts\win-x64\Audriva.exe.sha256`.
+
+### Changed
+- Tightened all user-facing copy to match the minimalist `Bluetooth audio relay` tone (`Audio devices`, `Connect` / `Disconnect` / `Scan` / `Stop`, `Volume`, `Audio settings`, `Standby` / `Connecting` / `Live` / `Disconnected`, `Hidden in the tray.`, `Open` / `Disconnect` / `Quit`).
+- Idle volume readout defaults to `—` until an active session reports a real percentage.
+- Wrapped theme-transition overlay teardown in `WM_SETREDRAW` for a zero-flash handoff.
+
+### Fixed
+- Fixed native GDI `Region` leaks by replacing `g.Clip = savedClip` with `g.Save()` / `g.Restore()` in `PlanetToggle`, `ConstellationHeaderRenderer`, and `CelestialEventController`.
+- Consolidated `MainForm` fonts into 5 shared cached instances disposed safely in `Dispose(bool)` after `base.Dispose(disposing)`.
+- Fixed mojibake characters in `CelestialEventController` XML doc comments and updated stale comments in `ConstellationHeaderPanel` and `StudioControls`.
+- Fixed `WFO1000` `.NET 10` WinForms designer serialization attributes across custom controls.
+
+## 0.3.10 — Code Simplification, Pro Packaging & Windows Registration
+
+### Changed & Cleaned
+- **Codebase simplification (zero behavior change):**
+  - Consolidated duplicate connection guards into `MainForm.ConnectDeviceAsync`.
+  - Added `GetDeviceName`, `ResetPhoneAudioControls`, and `MarkAudioSessionUnavailable` helpers to remove repeated lookup and audio-session reset logic.
+  - Reused `MainForm.LoadApplicationIcon()` in `NotificationIdentity` instead of duplicating icon extraction.
+  - Grouped mascot draw colors into `MascotPalette` in `CelestialEventController`, removed unused `suitTop`/`suitBottom`/`soundPulse` parameters, and reused `ConstellationHeaderRenderer.SmoothStep`.
+  - Removed dead `darkTargetSurface` fields/parameters from `ConstellationHeaderRenderer`, `ConstellationHeaderPanel`, and `UniverseBodyPanel`.
+  - Removed dead theme-switch branches (`case PlanetToggle`, unused `largeLabel` check), redundant DWM invalidations, redundant `catch` blocks in `AudioSessionVolumeController`, and unused `background` parameter from `PlanetToggle.SetPalette`.
+- **Documentation & repository layout:**
+  - Added `Audriva.sln`, `.editorconfig`, `CONTRIBUTING.md`, `SECURITY.md`, and `docs/ARCHITECTURE.md`.
+  - Removed superseded baseline reports (`FINAL-QA-REPORT.md`, `PATCH-REPORT.md`, `RESTORE-NOTES.md`, `STATIC-QA-OUTPUT.txt`, `STATIC-VALIDATION.txt`) and the old `ConstellationHeaderDummy` preview project.
+  - Updated `README.md` to accurately reflect `ThemeCrossfadeOverlay`, troubleshooting steps, and current verification scripts.
+  - Updated `.gitignore` to ignore generated `artifacts/`.
+- **Windows registration polish:**
+  - Cleaned stale `artifacts\win-x64-new` lookup from `Install-Audriva.ps1`.
+  - Added `HKCU\Software\Classes\Applications\Audriva.exe` (`FriendlyAppName`) registration in `Install-Audriva.ps1` and matching cleanup in `Uninstall-Audriva.ps1`.
+
+### Added
+- **55% Deep-Universe Dark Mode Header (`ConstellationHeaderRenderer.cs`):**
+  - Seamless abyssal obsidian sky (`#05070C`) melting smoothly into `#1E1E1E` using a live shared gradient.
+  - 420 deterministic multi-depth stars, 3 balanced constellations (`Cass`, `Cygnus`, `Sagitta`), and subtle distant-universe phenomena with readability masking behind text and controls.
+- **Rarity-Ranked Random Celestial Events (`CelestialEventController.cs`):**
+  - Shooting Star (60%), Meteor Shower (28%), UFO Flyby (9%), and ultra-rare Audriva mascot (3%).
+  - 0% timer CPU when idle; suspended immediately and sky bitmap freed when hidden in the tray.
+- **Atomic Bitmap Theme Crossfade (`ThemeCrossfadeOverlay`):**
+  - 220 ms smoothstep Light ↔ Dark transition with double-buffered snapshots and live morphing Sun ↔ Saturn toggle on top, synced with Windows 11 DWM title-bar caption/text colors.
+- **Upgraded Sun ↔ Saturn Toggle (`PlanetToggle.cs`):**
+  - Solar corona glow, 8 rotating tapered rays, shaded sphere with cloud bands, Cassini-division rings, hover lift, and mid-morph scale pulse.
+- **Per-User Windows Registration Scripts:**
+  - `Install-Audriva.ps1` and `Uninstall-Audriva.ps1` (Start Menu + `AppUserModelID`, Installed apps, `Win+R -> Audriva`, `Applications\Audriva.exe`, optional `-DesktopShortcut` and `-StartWithWindows`).
+
+### Fixed
+- Eliminated horizontal transition seam during Light ↔ Dark crossfades using a live shared sky gradient paired with straight-alpha (`Format32bppArgb`) celestials.
+- Eliminated flashing rectangle around `Sound settings` via `BufferedLinkLabel`.
+- Fixed mismatched `Phone volume` `TrackBar` background color (`palette.Background`).
+- Eliminated blocky child control flashes during theme transitions via `ThemeCrossfadeOverlay` and double-buffered layout panels.
+
+## 0.3.10 (baseline) — Theme transition
+
+- Retained the Audriva 0.3.6 native WinForms appearance, controls, spacing, and exact light/dark palettes.
+- Added the 220 ms smoothstep light/dark transition with interpolated Windows 11 caption/text colors.
+- Preserved Bluetooth, Core Audio, DeviceWatcher, tray, auto-reconnect, and single-instance mutex behavior.
+
+## 0.3.6 baseline
+
+Based on Audriva 0.3.6. Original source and feature history are retained.
