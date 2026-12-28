@@ -382,7 +382,7 @@ internal sealed class SeamFreeGroupBox : GroupBox
         int gapLeft = padX - textPad;
         int gapRight = Math.Min(borderRect.Right, padX + textSize.Width + textPad);
 
-        // Top border in two clean segments around the text gap (no line ever cuts through!).
+        // Top border in two segments with a gap for the text.
         g.DrawLine(pen, borderRect.Left, borderRect.Top, gapLeft, borderRect.Top);
         g.DrawLine(pen, gapRight, borderRect.Top, borderRect.Right, borderRect.Top);
         // Left, bottom, right borders.

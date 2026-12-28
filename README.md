@@ -86,7 +86,7 @@ A few things it does not do:
 | Controls and tray | `Segoe UI Variable` on Windows 11, a 6 px status dot (pulses amber only while connecting or retrying), and a flat owner-drawn device list with an empty state. The tray menu follows the app theme and includes quick-connect, `Auto-connect on launch`, `Start with Windows`, and `Check for updates`. With the Audriva Eclipse companion app running, it also shows headset battery and ANC controls over a local pipe. |
 | Deep-universe dark mode | A 55%-height procedural sky (`#05070C` → `#1E1E1E`), 420 stars placed deterministically, 3 constellations (`Cass`, `Cygnus`, `Sagitta`) and distant deep-space objects. Text and controls sit over a readability mask. |
 | Sun ↔ Saturn toggle | 220 ms smoothstep crossfade with interpolated sky gradient and matching Windows 11 title-bar colours. Pressing it again mid-transition reverses from the current state. |
-| Celestial events | Only in dark mode and only while the window is visible. Shooting Star (60%), Meteor Shower (28%), UFO Flyby (9%) and the rare Audriva mascot (3%). No timer runs while idle or in the tray. |
+| Celestial events | Only in dark mode and only while the window is visible. Shooting Star (60%), Meteor Shower (28%), UFO Flyby (9%) and the rare Audriva mascot (3%). The animation timer runs only while an event is on screen, and events pause when the window is hidden. |
 | Windows integration | Single-instance mutex (`Local\Audriva`) that activates the existing window on a second launch. The per-user installer adds Start Menu and Installed apps entries (`AppUserModelID: Audriva.Audriva`), `Win+R → Audriva`, and the friendly name `Applications\Audriva.exe`. |
 
 ---
@@ -323,7 +323,7 @@ Audriva/
 │   ├── workflows/release.yml           # Release: publish and attach assets on a v* tag
 │   ├── workflows/codeql.yml            # CodeQL: security scan of C# code and workflows
 │   ├── dependabot.yml                  # Weekly update PRs for Actions and .NET dependencies
-│   ├── ISSUE_TEMPLATE/                 # Bug report and feature request forms
+│   ├── ISSUE_TEMPLATE/                 # Bug report, feature request and hardware report forms
 │   └── PULL_REQUEST_TEMPLATE.md        # PR checklist
 ├── Audriva.sln                         # Standard .NET solution file
 ├── global.json                         # Pins the .NET 10 SDK for builds

@@ -245,8 +245,8 @@ internal static class ConstellationHeaderRenderer
             }
         }
 
-        // 2. Transition path: paint the continuous sky gradient LIVE in shared coordinate space (0..-sliceTop..bandHeight).
-        //    Every slice ends smoothly on exact currentBackground, making a seam mathematically impossible.
+        // 2. Transition path: paint the sky gradient live in shared coordinates.
+        //    Each slice ends on currentBackground, so header and body stay in line.
         var clipState = target.Save();
         target.SetClip(bandClip, CombineMode.Intersect);
         DrawLiveSkyGradient(target, sliceTop, fullWidth, bandHeight, currentBackground, universeOpacity);
@@ -295,8 +295,8 @@ internal static class ConstellationHeaderRenderer
     {
         // Interpolate the sky gradient stops from SystemColors.Control (light mode)
         // to the deep-universe stops (dark mode). At every opacity u in [0..1]:
-        //   - c4 == Blend(light, darkSurface, u) == currentBackground (zero seam!)
-        //   - c3 -> c4 delta shrinks smoothly to zero (zero mid-transition horizontal cliff!)
+        //   - c4 == Blend(light, darkSurface, u) == currentBackground
+        //   - the gap between c3 and c4 shrinks as u approaches 1
         Color lightBase = SystemColors.Control;
         Color c0 = BlendColor(lightBase, SkyTopColor, universeOpacity);
         Color c1 = BlendColor(lightBase, SkyStop1, universeOpacity);
