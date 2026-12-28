@@ -86,6 +86,7 @@ The static tests verify source structure and safety invariants. They do not comp
 - [ ] Close to tray; tray menu and tray double-click restore the window.
 - [ ] Launch a second instance; existing window activates rather than starting another receiver.
 - [ ] Change Audriva theme while running; controls update consistently.
+- [ ] Press `Ctrl+T`; the theme toggles the same as a click on the theme button, and the choice is saved.
 - [ ] On Windows 11, verify dark title bar and light caption text when Audriva is dark, even if Windows system theme is light.
 - [ ] Verify light title bar in Audriva light mode, even if Windows system theme is dark.
 - [ ] Verify the taskbar/title/tray icon remains the alien-with-headphones icon.

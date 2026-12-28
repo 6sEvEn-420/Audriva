@@ -5,6 +5,7 @@ All notable changes to **Audriva** are documented in this file.
 ## Unreleased
 
 ### Added
+- **Keyboard shortcut `Ctrl+T`:** switches between light and dark mode, the same as a click on the theme button. The README keyboard shortcuts list names it.
 
 ## 0.5.0 — Tray Headset Menu & IPC Tests
 
