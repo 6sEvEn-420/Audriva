@@ -4,6 +4,8 @@ All notable changes to **Audriva** are documented in this file.
 
 ## Unreleased
 
+## 0.6.1 — Input gain fix
+
 ### Fixed
 
 - **Input gain controls the phone's A2DP SNK input level.** Windows creates a hidden capture endpoint for the phone (for example `Microphone (Nothing Phone (4a) Pro A2DP SNK)`) and a render session named after it. Audriva matches both by the connected phone name and the "A2DP" marker. The Input gain slider now drives the capture endpoint's input level. Slider 100% maps to 90% of the Windows capture level, leaving headroom that reduces distortion, clipping and static, and resets on each connection; the render session is kept at 100% and Mute mutes it. If the capture endpoint is unavailable, the slider falls back to the render session volume. Output endpoint master volume and other apps are still never touched. If neither endpoint matches, the controls stay disabled.

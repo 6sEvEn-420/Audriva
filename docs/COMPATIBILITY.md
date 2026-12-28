@@ -2,7 +2,7 @@
 
 Audriva receives phone audio through the Windows `AudioPlaybackConnection` API. If your PC and phone support that, Audriva usually works. This page lists what has been tested and what you can check before installing.
 
-All entries were last checked on **2026-12-28** with **Audriva 0.5.1**.
+All entries were last checked on **2026-12-28** with **Audriva 0.6.1**.
 
 ## The A2DP sink requirement in plain words
 

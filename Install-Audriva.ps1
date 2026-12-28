@@ -27,7 +27,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $appName = 'Audriva'
-$appVersion = '0.6.0'
+$appVersion = '0.6.1'
 $publisher = 'Audriva Project'
 $appUserModelId = 'Audriva.Audriva'
 $installDir = Join-Path $env:LOCALAPPDATA 'Programs\Audriva'
