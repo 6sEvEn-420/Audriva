@@ -21,6 +21,8 @@ internal sealed class AudioSessionVolumeController : IDisposable
     private const int AudclntSNoSingleProcess = 0x0889000D;
     private const uint DeviceStateActive = 0x1;
     private const float InputLevelEpsilon = 0.0001f;
+    // 100% on the Input gain slider maps to 90% of the Windows capture level.
+    private const float CaptureInputGainCeiling = 0.9f;
     private const string CaptureEndpointsKey =
         @"SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Capture";
     private const string CaptureEndpointIdPrefix = "{0.0.1.00000000}";
@@ -100,7 +102,7 @@ internal sealed class AudioSessionVolumeController : IDisposable
         {
             var eventContext = Guid.NewGuid();
             if (_captureVolume.SetMute(false, ref eventContext) < 0 ||
-                _captureVolume.SetMasterVolumeLevelScalar(1f, ref eventContext) < 0)
+                _captureVolume.SetMasterVolumeLevelScalar(CaptureInputGainCeiling, ref eventContext) < 0)
             {
                 ReleaseCaptureVolume();
                 return false;
@@ -116,7 +118,7 @@ internal sealed class AudioSessionVolumeController : IDisposable
             return false;
         }
 
-        level = Math.Clamp(level, 0f, 1f);
+        level = Math.Clamp(level / CaptureInputGainCeiling, 0f, 1f);
         return true;
     }
 
@@ -434,12 +436,13 @@ internal sealed class AudioSessionVolumeController : IDisposable
         return ApplyToSessions(ApplyMute) || SetCaptureMuted(muted);
     }
 
-    private bool SetCaptureLevel(float level)
+    private bool SetCaptureLevel(float gain)
     {
         if (_captureVolume is null)
             return false;
 
         var eventContext = Guid.NewGuid();
+        var level = Math.Clamp(gain, 0f, 1f) * CaptureInputGainCeiling;
         if (_captureVolume.SetMasterVolumeLevelScalar(level, ref eventContext) >= 0)
             return true;
 
