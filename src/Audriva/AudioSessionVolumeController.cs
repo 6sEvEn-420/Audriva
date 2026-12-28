@@ -1,29 +1,47 @@
 using System.Runtime.InteropServices;
+using System.Security;
+using Microsoft.Win32;
 
 namespace Audriva;
 
 /// <summary>
-/// Controls the volume of the phone music stream that Windows plays on an active
-/// render device. Windows renders AudioPlaybackConnection audio itself, in a
-/// system audio session named after the phone's "A2DP SNK" capture endpoint,
-/// for example "Microphone (Pixel 8 A2DP SNK)".
+/// Controls the input level of the connected phone's audio on Windows.
+/// Windows creates a hidden "A2DP SNK" capture endpoint for the phone (the
+/// same device Windows lists as a microphone) and a render session named
+/// after it. Input gain uses the capture endpoint's own level, reset to 100%
+/// when a connection starts. If that endpoint is unavailable, the phone's
+/// Core Audio render session volume is adjusted instead.
 ///
-/// Only sessions whose display name strictly identifies the connected phone
-/// and an A2DP stream are adjusted. Endpoint master volume and other apps'
-/// sessions are never touched.
+/// Only a capture endpoint or session whose display name strictly identifies
+/// the connected phone and an A2DP stream is touched. Output endpoint master
+/// volume and other apps are never changed.
 /// </summary>
 internal sealed class AudioSessionVolumeController : IDisposable
 {
     private const int AudclntSNoSingleProcess = 0x0889000D;
     private const uint DeviceStateActive = 0x1;
+    private const float InputLevelEpsilon = 0.0001f;
+    private const string CaptureEndpointsKey =
+        @"SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Capture";
+    private const string CaptureEndpointIdPrefix = "{0.0.1.00000000}";
+    private const string CaptureDeviceTypeValue = "{a45c254e-df1c-4efd-8020-67d146a850e0},2";
+    private const string CaptureDeviceNameValue = "{b3f8fa53-0004-438e-9003-51a46e139bfc},6";
 
     private readonly List<IAudioSessionControl2> _sessions = new();
+    private IAudioCaptureVolume? _captureVolume;
+    private string? _captureEndpointId;
+    private bool _captureInitialized;
     private string? _phoneName;
     private bool _disposed;
 
     public AudioSessionSnapshot Refresh(string? phoneName)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        if (!string.Equals(_phoneName, phoneName, StringComparison.Ordinal))
+        {
+            ReleaseCaptureVolume();
+            _captureInitialized = false;
+        }
         _phoneName = phoneName;
         return Scan();
     }
@@ -57,12 +75,137 @@ internal sealed class AudioSessionVolumeController : IDisposable
         return false;
     }
 
+    private void EnsureCaptureVolume(string phoneName)
+    {
+        if (_captureVolume is not null)
+            return;
+
+        _captureEndpointId ??= FindCaptureEndpointId(phoneName);
+        if (_captureEndpointId is null)
+            return;
+
+        _captureVolume = TryOpenCaptureVolume(_captureEndpointId);
+        if (_captureVolume is null)
+            _captureEndpointId = null;
+    }
+
+    private bool PrepareCaptureVolume(out float level, out bool muted)
+    {
+        level = 1f;
+        muted = false;
+        if (_captureVolume is null)
+            return false;
+
+        if (!_captureInitialized)
+        {
+            var eventContext = Guid.NewGuid();
+            if (_captureVolume.SetMute(false, ref eventContext) < 0 ||
+                _captureVolume.SetMasterVolumeLevelScalar(1f, ref eventContext) < 0)
+            {
+                ReleaseCaptureVolume();
+                return false;
+            }
+            _captureInitialized = true;
+        }
+
+        if (_captureVolume is null ||
+            _captureVolume.GetMasterVolumeLevelScalar(out level) < 0 ||
+            _captureVolume.GetMute(out muted) < 0)
+        {
+            ReleaseCaptureVolume();
+            return false;
+        }
+
+        level = Math.Clamp(level, 0f, 1f);
+        return true;
+    }
+
+    private static string? FindCaptureEndpointId(string phoneName)
+    {
+        try
+        {
+            using var root = Registry.LocalMachine.OpenSubKey(CaptureEndpointsKey, writable: false);
+            if (root is null)
+                return null;
+
+            string? fallbackEndpointId = null;
+            foreach (var keyName in root.GetSubKeyNames())
+            {
+                using var key = root.OpenSubKey(keyName, writable: false);
+                if (key is null)
+                    continue;
+
+                using var properties = key.OpenSubKey("Properties", writable: false);
+                if (properties is null ||
+                    properties.GetValue(CaptureDeviceNameValue) is not string deviceName ||
+                    string.IsNullOrWhiteSpace(deviceName))
+                {
+                    continue;
+                }
+
+                var endpointType = properties.GetValue(CaptureDeviceTypeValue) as string;
+                var displayName = string.IsNullOrWhiteSpace(endpointType)
+                    ? deviceName
+                    : $"{endpointType} ({deviceName})";
+                if (!IsPhoneMusicSession(displayName, phoneName))
+                    continue;
+
+                var guid = keyName.Trim('{', '}').ToUpperInvariant();
+                var endpointId = $"{CaptureEndpointIdPrefix}.{{{guid}}}";
+                if (key.GetValue("DeviceState") is int state && state == (int)DeviceStateActive)
+                    return endpointId;
+                fallbackEndpointId ??= endpointId;
+            }
+
+            return fallbackEndpointId;
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException or ObjectDisposedException)
+        {
+            // Registry access is best-effort; the session fallback still works.
+        }
+
+        return null;
+    }
+
+    private static IAudioCaptureVolume? TryOpenCaptureVolume(string endpointId)
+    {
+        IMMDeviceEnumerator? enumerator = null;
+        IMMDevice? device = null;
+        object? activated = null;
+        try
+        {
+            enumerator = (IMMDeviceEnumerator)new MMDeviceEnumeratorComObject();
+            Check(enumerator.GetDevice(endpointId, out device));
+            var iid = typeof(IAudioCaptureVolume).GUID;
+            Check(device.Activate(ref iid, ClassContext.All, IntPtr.Zero, out activated));
+            return activated as IAudioCaptureVolume
+                ?? throw new InvalidCastException("The capture device did not expose its volume interface.");
+        }
+        catch (Exception ex) when (ex is COMException or InvalidCastException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
+        finally
+        {
+            if (activated is not IAudioCaptureVolume)
+                ReleaseComObject(activated);
+            ReleaseComObject(device);
+            ReleaseComObject(enumerator);
+        }
+    }
+
     private AudioSessionSnapshot Scan()
     {
         ReleaseSessions();
         var phoneName = _phoneName;
         if (string.IsNullOrWhiteSpace(phoneName))
+        {
+            ReleaseCaptureVolume();
             return AudioSessionSnapshot.Unavailable;
+        }
+
+        EnsureCaptureVolume(phoneName);
+        var captureReady = PrepareCaptureVolume(out var captureLevel, out var captureMuted);
 
         IMMDeviceEnumerator? deviceEnumerator = null;
         IMMDeviceCollection? devices = null;
@@ -125,6 +268,12 @@ internal sealed class AudioSessionVolumeController : IDisposable
                             var simpleVolume = (ISimpleAudioVolume)session2;
                             Check(simpleVolume.GetMasterVolume(out var currentVolume));
                             Check(simpleVolume.GetMute(out var currentMute));
+                            if (captureReady && Math.Abs(currentVolume - 1f) >= InputLevelEpsilon)
+                            {
+                                var eventContext = Guid.Empty;
+                                Check(simpleVolume.SetMasterVolume(1f, ref eventContext));
+                                currentVolume = 1f;
+                            }
 
                             _sessions.Add(session2);
                             retained = true;
@@ -171,26 +320,30 @@ internal sealed class AudioSessionVolumeController : IDisposable
                 }
             }
 
-            if (candidates.Count == 0)
+            if (!captureReady && candidates.Count == 0)
                 return sessionReadError is null
                     ? AudioSessionSnapshot.Unavailable
                     : AudioSessionSnapshot.Failed(sessionReadError);
 
             // A previous link's stream can linger briefly beside the new one. Show the
             // loudest unmuted stream, or the first muted one if everything is muted.
-            var primary = candidates[0];
-            for (var i = 1; i < candidates.Count; i++)
+            var primary = default(SessionCandidate);
+            if (candidates.Count > 0)
             {
-                if (IsBetterPrimary(candidates[i], primary))
-                    primary = candidates[i];
+                primary = candidates[0];
+                for (var i = 1; i < candidates.Count; i++)
+                {
+                    if (IsBetterPrimary(candidates[i], primary))
+                        primary = candidates[i];
+                }
             }
 
             return new AudioSessionSnapshot(
                 Available: true,
                 StreamActive: activeCount > 0,
-                Volume: Math.Clamp(primary.Volume, 0f, 1f),
-                Muted: primary.Muted,
-                SessionCount: candidates.Count,
+                Volume: Math.Clamp(captureReady ? captureLevel : primary.Volume, 0f, 1f),
+                Muted: candidates.Count > 0 ? primary.Muted : captureMuted,
+                SessionCount: candidates.Count + (captureReady ? 1 : 0),
                 Error: null);
         }
         catch (Exception ex)
@@ -239,35 +392,72 @@ internal sealed class AudioSessionVolumeController : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         var clamped = Math.Clamp(volume, 0f, 1f);
-        return ApplyWithRescan(session =>
+        if (SetCaptureLevel(clamped))
+            return true;
+
+        void ApplyVolume(IAudioSessionControl2 session)
         {
             var simpleVolume = (ISimpleAudioVolume)session;
             var eventContext = Guid.Empty;
             Check(simpleVolume.SetMasterVolume(clamped, ref eventContext));
-        });
+        }
+
+        if (ApplyToSessions(ApplyVolume))
+            return true;
+        if (string.IsNullOrWhiteSpace(_phoneName))
+            return false;
+
+        // The capture endpoint or phone stream can be recreated after a pause or reconnect.
+        Scan();
+        return SetCaptureLevel(clamped) || ApplyToSessions(ApplyVolume);
     }
 
     public bool SetMuted(bool muted)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        return ApplyWithRescan(session =>
+
+        void ApplyMute(IAudioSessionControl2 session)
         {
             var simpleVolume = (ISimpleAudioVolume)session;
             var eventContext = Guid.Empty;
             Check(simpleVolume.SetMute(muted, ref eventContext));
-        });
-    }
+        }
 
-    private bool ApplyWithRescan(Action<IAudioSessionControl2> action)
-    {
-        if (ApplyToSessions(action))
+        if (ApplyToSessions(ApplyMute))
+            return true;
+        if (SetCaptureMuted(muted))
             return true;
         if (string.IsNullOrWhiteSpace(_phoneName))
             return false;
 
-        // The phone stream can be recreated after a pause, call or reconnect.
         Scan();
-        return ApplyToSessions(action);
+        return ApplyToSessions(ApplyMute) || SetCaptureMuted(muted);
+    }
+
+    private bool SetCaptureLevel(float level)
+    {
+        if (_captureVolume is null)
+            return false;
+
+        var eventContext = Guid.NewGuid();
+        if (_captureVolume.SetMasterVolumeLevelScalar(level, ref eventContext) >= 0)
+            return true;
+
+        ReleaseCaptureVolume();
+        return false;
+    }
+
+    private bool SetCaptureMuted(bool muted)
+    {
+        if (_captureVolume is null)
+            return false;
+
+        var eventContext = Guid.NewGuid();
+        if (_captureVolume.SetMute(muted, ref eventContext) >= 0)
+            return true;
+
+        ReleaseCaptureVolume();
+        return false;
     }
 
     private bool ApplyToSessions(Action<IAudioSessionControl2> action)
@@ -297,7 +487,16 @@ internal sealed class AudioSessionVolumeController : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         _phoneName = null;
+        _captureInitialized = false;
+        ReleaseCaptureVolume();
         ReleaseSessions();
+    }
+
+    private void ReleaseCaptureVolume()
+    {
+        ReleaseComObject(_captureVolume);
+        _captureVolume = null;
+        _captureEndpointId = null;
     }
 
     private void ReleaseSessions()
@@ -336,6 +535,7 @@ internal sealed class AudioSessionVolumeController : IDisposable
         if (_disposed)
             return;
         _disposed = true;
+        ReleaseCaptureVolume();
         ReleaseSessions();
     }
 
@@ -482,6 +682,28 @@ internal sealed class AudioSessionVolumeController : IDisposable
     {
         [PreserveSig] int SetMasterVolume(float level, ref Guid eventContext);
         [PreserveSig] int GetMasterVolume(out float level);
+        [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool muted, ref Guid eventContext);
+        [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool muted);
+    }
+
+    // Volume interface for the hidden A2DP SNK capture device only. This is the
+    // phone's input level, not the output endpoint master volume.
+    [ComImport]
+    [Guid("5CDF2C82-841E-4546-9722-0CF74078229A")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IAudioCaptureVolume
+    {
+        [PreserveSig] int RegisterControlChangeNotify(IntPtr notify);
+        [PreserveSig] int UnregisterControlChangeNotify(IntPtr notify);
+        [PreserveSig] int GetChannelCount(out uint count);
+        [PreserveSig] int SetMasterVolumeLevel(float levelDb, ref Guid eventContext);
+        [PreserveSig] int SetMasterVolumeLevelScalar(float level, ref Guid eventContext);
+        [PreserveSig] int GetMasterVolumeLevel(out float levelDb);
+        [PreserveSig] int GetMasterVolumeLevelScalar(out float level);
+        [PreserveSig] int SetChannelVolumeLevel(uint channel, float levelDb, ref Guid eventContext);
+        [PreserveSig] int SetChannelVolumeLevelScalar(uint channel, float level, ref Guid eventContext);
+        [PreserveSig] int GetChannelVolumeLevel(uint channel, out float levelDb);
+        [PreserveSig] int GetChannelVolumeLevelScalar(uint channel, out float level);
         [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool muted, ref Guid eventContext);
         [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool muted);
     }

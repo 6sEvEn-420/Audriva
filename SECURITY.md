@@ -51,6 +51,7 @@ Audriva is built to keep its attack surface small:
 - Writes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Audriva` only when the user turns on **Start with Windows** (tray menu or `Install-Audriva.ps1 -StartWithWindows`).
 - Release builds ship `Audriva.exe.sha256` next to the executable.
 - Uses no third-party NuGet packages.
-- Only adjusts a Core Audio session when its display name strictly matches the connected phone inside parentheses followed by the "A2DP" marker (for example `Microphone (Pixel 8 A2DP SNK)`). Other apps, system sounds and mixed-process sessions (`AUDCLNT_S_NO_SINGLE_PROCESS`) are never touched.
+- Only adjusts a Core Audio session or the hidden A2DP SNK capture input level when its display name strictly matches the connected phone inside parentheses followed by the "A2DP" marker (for example `Microphone (Pixel 8 A2DP SNK)`). Other apps, system sounds and mixed-process sessions (`AUDCLNT_S_NO_SINGLE_PROCESS`) are never touched. Output endpoint master volume is never changed.
+- Reads the hidden A2DP SNK capture endpoint name from `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Capture` (read-only) to find the phone's input level. It does not write to that key.
 - Enforces single-instance execution with the per-session mutex `Local\Audriva`.
 - The optional local pipe `Audriva.Eclipse.Ipc` only talks to the companion app on the same computer and carries no audio.

@@ -44,8 +44,9 @@ The static tests check source structure and safety invariants. They do not compi
 - [ ] Trigger phone notification sounds; no crash.
 - [ ] Measure latency, dropouts, clipping or distortion, sample-rate changes and unexpected interruptions.
 - [ ] Confirm Audriva never changes shared endpoint master volume.
-- [ ] Confirm the Input gain slider and Mute stay disabled when no A2DP audio session matching the phone name exists.
-- [ ] While connected, drag **Input gain**; the phone audio level follows the slider and the Windows master volume and other apps do not change.
+- [ ] Confirm the Input gain slider and Mute stay disabled when no A2DP capture endpoint or audio session matching the phone name exists.
+- [ ] While connected, open Windows Sound settings: the hidden A2DP SNK input level starts at 100%, and dragging **Input gain** moves that level. The Windows master volume and other apps do not change.
+- [ ] The phone stream's Windows Volume mixer session stays at 100% while Input gain controls the capture level.
 - [ ] Change the phone's volume in the Windows Volume Mixer; Audriva's slider follows it on the next poll.
 - [ ] Mute and unmute while phone audio is playing; only the phone stream is silenced and resumed.
 
@@ -146,7 +147,7 @@ Record real measurements; do not infer them from the source. Suggested targets f
 
 ## J. Release gate
 
-Do not call a release production-ready until the Windows build, PowerShell tests, WinForms/DWM rendering, Bluetooth hardware tests, stress and fault tests and performance measurements above have been done on the target laptop. Phone volume stays conditional on Windows exposing an A2DP audio session matching the connected phone; there is no shared endpoint-volume fallback.
+Do not call a release production-ready until the Windows build, PowerShell tests, WinForms/DWM rendering, Bluetooth hardware tests, stress and fault tests and performance measurements above have been done on the target laptop. Phone volume stays conditional on Windows exposing a matching A2DP capture endpoint or audio session for the connected phone; there is no shared output endpoint-volume fallback.
 
 ### Additional watcher and resource checks
 

@@ -82,7 +82,7 @@ A few things it does not do:
 | Area | Details |
 | --- | --- |
 | Bluetooth relay | Event-driven `DeviceWatcher` discovery and an `AudioPlaybackConnection` lifecycle with a 12-second open confirmation. Connect by double-clicking a row or pressing `Enter`. Remembers the last device, with opt-in auto-connect on launch and cancellable auto-reconnect (up to 5 attempts). |
-| Input gain | Controls the phone's own Windows audio session (`ISimpleAudioVolume`), the "A2DP SNK" stream Windows creates for the connected phone. The custom flat slider (`FlatVolumeSlider`) is labelled **Input gain** and dims when muted. Endpoint master volume and other apps are never touched. |
+| Input gain | Controls the phone's hidden "A2DP SNK" capture input level (the device Windows lists as a microphone) and resets it to 100% when a connection starts. The custom flat slider (`FlatVolumeSlider`) is labelled **Input gain** and dims when muted. If that capture endpoint is unavailable, it falls back to adjusting the phone's Core Audio session volume (`ISimpleAudioVolume`). Output endpoint master volume and other apps are never touched. |
 | Controls and tray | `Segoe UI Variable` on Windows 11, a 6 px status dot (pulses amber only while connecting or retrying), and a flat owner-drawn device list with an empty state. The tray menu follows the app theme and includes quick-connect, `Auto-connect on launch`, `Start with Windows`, and `Check for updates`. With the Audriva Eclipse companion app running, it also shows headset battery and ANC controls over a local pipe. |
 | Deep-universe dark mode | A 55%-height procedural sky (`#05070C` → `#1E1E1E`), 420 stars placed deterministically, 3 constellations (`Cass`, `Cygnus`, `Sagitta`) and distant deep-space objects. Text and controls sit over a readability mask. |
 | Sun ↔ Saturn toggle | 220 ms smoothstep crossfade with interpolated sky gradient and matching Windows 11 title-bar colours. Pressing it again mid-transition reverses from the current state. |
@@ -208,7 +208,7 @@ Right-click the tray icon to quick-connect, disconnect, toggle **Auto-connect on
 
 ### Phone volume limitation
 
-`AudioPlaybackConnection` does not expose a per-connection volume property, and Windows plays the incoming audio itself rather than through Audriva's process. Windows creates an audio session for the phone named after its A2DP sink input, for example `Microphone (Nothing Phone (4a) Pro A2DP SNK)`, and Audriva adjusts that session's volume and mute through Core Audio. It matches the session to the connected phone name and the "A2DP" marker, so other apps and system sounds are left alone. If Windows does not list a matching session, the **Input gain** slider and Mute button **remain disabled** with a tooltip explaining why, rather than changing your headset's master volume.
+`AudioPlaybackConnection` does not expose a per-connection volume property, and Windows plays the incoming audio itself rather than through Audriva's process. Windows creates a hidden capture endpoint for the phone named after its A2DP sink input, for example `Microphone (Nothing Phone (4a) Pro A2DP SNK)`, plus a render session named after it. Audriva matches that name to the connected phone and the "A2DP" marker. **Input gain** controls the capture endpoint's input level and resets it to 100% when a connection starts so the phone is not attenuated before playback. The rendered phone session is kept at 100% while the capture level is in use, and Mute mutes the rendered session. If the hidden capture endpoint is not available, the slider falls back to the phone's audio session volume. If neither matches the phone name, the **Input gain** slider and Mute button **remain disabled** with a tooltip explaining why, rather than changing your headset's master volume.
 
 ---
 
@@ -244,7 +244,7 @@ Start with the group that matches your symptom.
 | Connected, but no sound from the PC | Check the Windows default playback device (speakers or headphones), the volume on the phone, and the volume on the PC. Click **Audio settings** in the app to open Windows Sound settings. |
 | Phone audio plays on the phone, not on the PC | Set the Bluetooth audio output on the phone to the PC. On some phones, turn off media audio for other paired devices or disconnect them. |
 | Sound is late or breaks up | Bluetooth audio has some delay. Move the phone closer, keep it in line of sight, and close other apps using Bluetooth audio. A busy 2.4 GHz Wi-Fi network can also cause dropouts. |
-| Input gain slider and Mute are disabled | Windows has not listed an A2DP audio session matching this phone name yet. Start playback on the phone to see if Windows creates one, or adjust the volume on the phone or with **Audio settings**. See [Phone volume limitation](#phone-volume-limitation). |
+| Input gain slider and Mute are disabled | Windows has not listed an A2DP capture endpoint or audio session matching this phone name yet. Reconnect the phone and try again, or adjust the volume on the phone or with **Audio settings**. See [Phone volume limitation](#phone-volume-limitation). |
 
 ### App window and tray
 
@@ -268,7 +268,7 @@ Pair it in **Settings → Bluetooth & devices**, turn on media audio for the pho
 Bluetooth audio has two sides: a source sends audio (your phone) and a sink receives it (your headphones). For Audriva, your PC must be the sink. Many Bluetooth adapters can only send PC audio to a speaker and cannot receive audio from a phone. That is a hardware limit no app can work around. See [The A2DP sink requirement in plain words](docs/COMPATIBILITY.md#the-a2dp-sink-requirement-in-plain-words).
 
 **Why are the Input gain slider and Mute button disabled?**
-Windows has not listed an A2DP audio session that matches the phone's name. Audriva only changes that session when it can identify it clearly and never changes your headset's master volume. See [Phone volume limitation](#phone-volume-limitation).
+Windows has not listed an A2DP capture endpoint or audio session that matches the phone's name. Audriva only changes those when it can identify them clearly and never changes your headset's master volume. See [Phone volume limitation](#phone-volume-limitation).
 
 **Does Audriva need admin rights, drivers, or internet?**
 No. It installs per user, uses no virtual audio driver, and makes no network connections. It runs as a standard user. See [Privacy and security](#privacy-and-security) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -334,7 +334,7 @@ Audriva/
 │   ├── Program.cs                      # Single-instance mutex, DPI and error guards
 │   ├── MainForm.cs                     # UI layout, Bluetooth, tray and theme state
 │   ├── BluetoothSource.cs              # Device list item record
-│   ├── AudioSessionVolumeController.cs # Flat-vtable Core Audio session volume
+│   ├── AudioSessionVolumeController.cs # Flat-vtable Core Audio input level and session volume
 │   ├── NotificationIdentity.cs         # Explicit AppUserModelID registration
 │   ├── TuneBridgeClient.cs             # Local pipe client for the companion app
 │   ├── PlanetToggle.cs                 # Sun <-> Saturn morphing toggle
@@ -373,7 +373,7 @@ For the internal design, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Privacy and security
 
-- **Local only:** preferences live under `HKCU\Software\Audriva` (`DarkMode`, `LastDeviceId`, `AutoConnect`). Audriva also registers its notification identity under `HKCU\Software\Classes\AppUserModelId\Audriva.Audriva`, caches a copy of its own icon at `%LOCALAPPDATA%\Audriva\NotificationIcon.png`, and, only when **Start with Windows** is enabled, writes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Audriva`. It writes no other files and no logs, and no audio or usage data leaves your machine.
+- **Local only:** preferences live under `HKCU\Software\Audriva` (`DarkMode`, `LastDeviceId`, `AutoConnect`). Audriva also registers its notification identity under `HKCU\Software\Classes\AppUserModelId\Audriva.Audriva`, caches a copy of its own icon at `%LOCALAPPDATA%\Audriva\NotificationIcon.png`, and, only when **Start with Windows** is enabled, writes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Audriva`. It writes no other files and no logs, and no audio or usage data leaves your machine. It also reads the hidden A2DP SNK capture endpoint name from the system audio device registry (read-only) to find the phone's input level.
 - **No elevated permissions:** runs strictly as `asInvoker`.
 - **Single-instance safety:** uses the `Local\Audriva` mutex and activates the running window on duplicate launches.
 - **No third-party dependencies:** built only on .NET 10, WinForms, WinRT Bluetooth APIs, and documented Win32/COM interfaces.

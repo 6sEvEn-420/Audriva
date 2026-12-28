@@ -5,7 +5,7 @@ Thanks for taking the time to help.
 ## Design principles
 
 1. **Keep it small:** no NuGet packages, no background services, no telemetry, no diagnostic log files.
-2. **Stay safe with audio:** never fall back to changing endpoint master volume or another process's audio session.
+2. **Stay safe with audio:** never change output endpoint master volume, another app's audio session, or the phone's own volume; only the matched A2DP input level or session.
 3. **Keep WinForms simple:** keep the existing layout, light/dark palettes, and a small idle footprint in the tray.
 4. **Be careful with COM and WinRT:** keep flat `IUnknown` vtable declarations in native order and always detach event handlers during cleanup.
 

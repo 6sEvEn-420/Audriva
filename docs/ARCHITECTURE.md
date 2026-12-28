@@ -11,7 +11,7 @@ Program.cs
  └── MainForm (UI shell, lifecycle owner)
       ├── DeviceWatcher ──► BluetoothSource list (generation-guarded UI marshaling)
       ├── AudioPlaybackConnection ──► connect, 12s open confirmation, bounded auto-reconnect (≤5)
-      ├── AudioSessionVolumeController ──► Core Audio flat-vtable COM (phone A2DP session only)
+      ├── AudioSessionVolumeController ──► Core Audio flat-vtable COM (phone A2DP input level/session only)
       ├── TuneBridgeClient ──► local pipe to Audriva Eclipse (headset battery, ANC, show)
       ├── ConstellationHeaderPanel / UniverseBodyPanel
       │    ├── ConstellationHeaderRenderer (live gradient + cached straight-alpha bitmap)
@@ -33,10 +33,12 @@ Program.cs
 ### Core Audio safety (`AudioSessionVolumeController.cs`)
 
 - `IAudioSessionManager2` and `IAudioSessionControl2` are declared as flat `IUnknown` interfaces with base members in native vtable order. This avoids inheritance layout problems with the .NET COM importer.
-- Windows plays the phone's A2DP audio in a system session on an active render endpoint, named after the phone's "A2DP SNK" capture endpoint (for example `Microphone (Pixel 8 A2DP SNK)`). The controller scans every active render endpoint and matches the session display name with `IsPhoneMusicSession`: the connected phone name must sit after `(` (or `（`) and be followed by whitespace and the `A2DP` marker.
-- Expired sessions and mixed-process sessions (`AUDCLNT_S_NO_SINGLE_PROCESS`) are skipped. There is no fallback to `IAudioEndpointVolume` (master volume).
-- Volume and mute changes apply to every matching session. If a cached session disappears between polls, the scan runs again once before reporting the control unavailable.
-- Polling runs only while connected: every 1500 ms when a session is available, every 5000 ms when it is not.
+- Windows creates a hidden "A2DP SNK" capture endpoint (listed in `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Capture`, active but hidden from normal endpoint enumeration) and a render session named after it. The controller reads the capture endpoint's type/device-name properties (read-only), matches them with `IsPhoneMusicSession` (connected phone name inside parentheses followed by whitespace and the `A2DP` marker), and activates the capture device's volume interface with `IMMDeviceEnumerator.GetDevice`.
+- The capture input level is reset to 100% and unmuted once per connection, then driven by the Input gain slider. While that endpoint is in use, the matching render session volume is kept at 100% and Mute controls the render session's mute state.
+- If the capture endpoint is unavailable or fails, the controller falls back to scanning every active render endpoint and adjusting the matched phone session with `ISimpleAudioVolume`. If neither is found, the controls stay disabled.
+- Expired sessions and mixed-process sessions (`AUDCLNT_S_NO_SINGLE_PROCESS`) are skipped. There is no fallback to output endpoint master volume.
+- If a cached session or capture endpoint disappears between polls, the lookup runs again once before reporting the control unavailable.
+- Polling runs only while connected: every 1500 ms when a control is available, every 5000 ms when it is not.
 
 ### Theme transitions and tray behaviour
 
