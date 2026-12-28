@@ -140,7 +140,7 @@ Windows 10 and most adapters and phones are **not tested yet**. The full tables,
 
 The installer copies files to `%LOCALAPPDATA%\Programs\Audriva` and needs no admin rights.
 
-**SmartScreen note:** Windows may show a SmartScreen warning for `Audriva.exe` because the file is not code-signed. Click **More info**, then **Run anyway**, only if the SHA-256 hash of the file matches `Audriva.exe.sha256` from the same release.
+**SmartScreen note:** Windows may show a SmartScreen warning for `Audriva.exe` because the file is not code-signed. Check the hash first, then follow [If Windows shows a SmartScreen warning](#if-windows-shows-a-smartscreen-warning).
 
 ### Option B — Build and install from source
 
@@ -177,6 +177,22 @@ winget install Audriva.Audriva
 
 The winget package is a portable install of `Audriva.exe` and lists the .NET 10 Desktop Runtime as a dependency. It does not create the Start Menu and Installed apps entries; use Option A or Option B for that.
 
+### If Windows shows a SmartScreen warning
+
+`Audriva.exe` is not code-signed, so Windows Defender SmartScreen can show a blue **Windows protected your PC** dialog on first run. The dialog shows **Unknown publisher** for any unsigned app. Do not click **Run anyway** until you check the file:
+
+1. In PowerShell, in the folder with the downloaded files, run:
+   ```powershell
+   Get-FileHash .\Audriva.exe -Algorithm SHA256
+   ```
+2. Compare the result with the value in `Audriva.exe.sha256` from the same release. Letter case does not matter.
+3. If the two values do not match, delete `Audriva.exe` and download it again. Do not run the file.
+4. If the two values match, click **More info** in the SmartScreen dialog, then click **Run anyway**.
+
+Download the files only from this repository's [Releases](https://github.com/6sEvEn-420/Audriva/releases). A copy from another site is not covered by the hash file.
+
+If PowerShell blocks the installer script and says that running scripts is disabled on this system, use the command in step 4 of [Option A](#option-a--download-a-release-recommended). It allows the script for that PowerShell window only and does not change a system setting.
+
 ---
 
 ## Usage
@@ -197,13 +213,46 @@ The winget package is a portable install of `Audriva.exe` and lists the .NET 10 
 
 ## Troubleshooting
 
+Start with the group for your symptom.
+
+### Install and first run
+
 | Symptom | What to try |
 | --- | --- |
-| Phone does not appear in the list | Check that the phone is paired in Windows Bluetooth settings, then click **Scan**. If it still does not show, your Bluetooth adapter may not support A2DP sink — see [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). |
-| Connection times out or stays closed | Check your phone's Bluetooth settings to make sure media audio routing is on, then disconnect and reconnect. |
-| Volume slider and Mute are disabled | Windows did not expose a separate Audriva-owned Core Audio session for this stream. Adjust the volume on your phone or use **Audio settings**. |
+| Windows shows **Windows protected your PC** | The file is not code-signed. Check the SHA-256 hash, then click **More info** → **Run anyway**. See [If Windows shows a SmartScreen warning](#if-windows-shows-a-smartscreen-warning). |
+| PowerShell says running scripts is disabled on this system | Run `Set-ExecutionPolicy -Scope Process Bypass -Force` in the same PowerShell window first. It changes the policy for that window only. See step 4 of [Option A](#option-a--download-a-release-recommended). |
 | Installer says Audriva is already running | Right-click the Audriva tray icon → **Quit**, then run `.\Install-Audriva.ps1` again. |
+| Installer says it cannot find `Audriva.exe` | Put `Install-Audriva.ps1` in the same folder as `Audriva.exe`, or pass the path: `.\Install-Audriva.ps1 -SourceExe C:\path\Audriva.exe`. |
 | Launch fails asking for .NET | Install the **.NET 10 Desktop Runtime (x64)** from Microsoft. |
+| `winget install Audriva.Audriva` finds no package | The manifest is not in the winget community repository yet. Use Option A or Option B. See [Option C](#option-c--install-with-winget). |
+
+### Phone does not appear or does not connect
+
+| Symptom | What to try |
+| --- | --- |
+| Phone does not appear in the list | Pair the phone in **Settings → Bluetooth & devices**, turn on media audio for the phone, then click **Scan** (`F5` / `Ctrl+R`). If it still does not show, your Bluetooth adapter may not support A2DP sink — see [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). |
+| Phone shows in Windows Bluetooth settings but not in Audriva | Remove the pairing on the PC and on the phone, pair again, then click **Scan**. If it still does not show, turn Bluetooth off and on in Windows. |
+| Connection times out or stays closed | Check that media audio routing is on for the phone, then disconnect and reconnect. Keep the phone close to the PC. |
+| Message **Disconnect the active device before switching.** | Audriva plays one phone at a time. Disconnect the current device first, then connect the other one. |
+| Connection drops after sleep or when the phone moves out of range | Audriva tries to reconnect up to 5 times. If it stops, click **Connect** again. Turn on **Auto-connect on launch** if you always use the same phone. |
+
+### Connected, but no sound or bad sound
+
+| Symptom | What to try |
+| --- | --- |
+| Connected, but no sound from the PC | Check the Windows default playback device (speakers or headphones), the volume on the phone, and the volume on the PC. Click **Audio settings** in the app to open Windows Sound settings. |
+| Phone audio plays on the phone, not on the PC | Set the Bluetooth audio output on the phone to the PC. On some phones, turn off media audio for other paired devices, or disconnect them. |
+| Sound is late or breaks up | Bluetooth audio has delay. Move the phone closer, keep it in line of sight, and close other apps that use Bluetooth audio. A busy 2.4 GHz Wi-Fi network can also cause breaks. |
+| Volume slider and Mute are disabled | Windows did not expose a separate Audriva-owned Core Audio session for this stream. Adjust the volume on your phone or use **Audio settings**. See [Phone volume limitation](#phone-volume-limitation). |
+
+### App window and tray
+
+| Symptom | What to try |
+| --- | --- |
+| Close (`×`) hides the window | This is normal. Audriva stays in the tray to keep the audio relay open. Double-click the tray icon, or right-click it and click **Open**, to show the window again. Use **Quit** in the tray menu to exit. |
+| Audriva does not start when you sign in | Turn on **Start with Windows** in the tray menu, or run `.\Install-Audriva.ps1 -StartWithWindows` from the folder with `Audriva.exe`. |
+| Start Menu does not show Audriva | Run `.\Install-Audriva.ps1` again from the folder with `Audriva.exe`. A winget install is portable and does not create Start Menu entries. |
+| Want to remove Audriva | Use **Settings → Apps → Installed apps → Audriva → Uninstall**, or run `Uninstall-Audriva.ps1` from `%LOCALAPPDATA%\Programs\Audriva`. Add `-RemoveSettings` to also delete `HKCU\Software\Audriva`. |
 
 Still stuck? [Open an issue](https://github.com/6sEvEn-420/Audriva/issues/new/choose) and include your Windows build, Audriva version, and phone model.
 

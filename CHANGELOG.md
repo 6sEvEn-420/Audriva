@@ -4,6 +4,9 @@ All notable changes to **Audriva** are documented in this file.
 
 ## Unreleased
 
+### Changed
+- **README first-run help:** new section **If Windows shows a SmartScreen warning** explains the hash check and the **More info → Run anyway** steps for the unsigned exe. The troubleshooting section now has groups for install and first run, phone connection, sound, and the app window and tray.
+
 ### Added
 - **Winget manifest for 0.5.1:** `packaging/winget/manifests/a/Audriva/Audriva/0.5.1/` holds the version, installer and locale files for `Audriva.Audriva`. The installer type is `portable`, the URL points to the 0.5.1 `Audriva.exe` release asset, and the manifest lists the .NET 10 Desktop Runtime as a dependency. The README has a winget install option and `RELEASING.md` explains how to update the manifest for a new version.
 
