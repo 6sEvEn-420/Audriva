@@ -19,6 +19,15 @@ Everyone who takes part in this project follows the [Code of Conduct](CODE_OF_CO
 - For security problems, do **not** open a public issue. Follow [SECURITY.md](SECURITY.md).
 - Search existing issues first to avoid duplicates.
 
+### Issue labels
+
+- **bug** — something does not work as it should.
+- **enhancement** — a new feature or an improvement to an existing one.
+- **good first issue** — a small task for someone new to the project.
+- **needs hardware test** — the change needs a check on a real phone or Bluetooth adapter before it is closed.
+
+Add a label only when it fits. Maintainers can change labels at any time.
+
 ## Development Setup
 
 - Windows 10 (build 19041+) or Windows 11
@@ -67,6 +76,7 @@ Before submitting changes:
 3. Fill in the pull request template: what changed, why, and how you tested it.
 4. Say clearly in the PR if you could **not** test on real Bluetooth hardware.
 5. Link related issues with `Fixes #123` when applicable.
+6. Wait for the checks to pass. `main` requires the CI check (`Build, test and package`) and both CodeQL checks (`Analyze (csharp)` and `Analyze (actions)`) before a pull request can merge. You can still push directly to `main` as the repository owner, but let the checks pass on pull requests first.
 
 New features should stay within the project principles above. If your idea needs a NuGet package, a background service, network access, or admin rights, open an issue first so we can discuss it.
 
