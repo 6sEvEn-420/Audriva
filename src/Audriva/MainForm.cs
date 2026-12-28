@@ -90,6 +90,8 @@ internal sealed class MainForm : Form
     private string? _lastDeviceId;
     private bool _autoConnectEnabled;
     private bool _initialAutoConnectDone;
+    private readonly bool _startHidden;
+    private bool _startHiddenApplied;
 
     // Hidden Dev Mode: click Scan 13 times rapidly.
     // Confirmed ONLY via the Alien mascot flipping the middle finger (zero text/popups).
@@ -131,8 +133,9 @@ internal sealed class MainForm : Form
     private readonly Font _listFont;
     private readonly Font _readoutFont;
 
-    public MainForm()
+    public MainForm(bool startHidden = false)
     {
+        _startHidden = startHidden;
         _darkMode = LoadDarkModePreference();
         _lastDeviceId = LoadLastDeviceId();
         _autoConnectEnabled = LoadAutoConnectPreference();
@@ -826,7 +829,8 @@ internal sealed class MainForm : Form
                 var executablePath = Environment.ProcessPath;
                 if (string.IsNullOrWhiteSpace(executablePath))
                     return;
-                key.SetValue(AppTitle, $"\"{executablePath}\"", RegistryValueKind.String);
+                // Start with Windows opens straight to the tray, without a window.
+                key.SetValue(AppTitle, $"\"{executablePath}\" --tray", RegistryValueKind.String);
                 _trayStartupItem.Checked = true;
             }
         }
@@ -1235,6 +1239,24 @@ internal sealed class MainForm : Form
             Channel(from.R, to.R, amount),
             Channel(from.G, to.G, amount),
             Channel(from.B, to.B, amount));
+    }
+
+    protected override void SetVisibleCore(bool value)
+    {
+        if (_startHidden && !_startHiddenApplied)
+        {
+            // First show from Windows startup: create the handle, start discovery,
+            // and stay hidden in the tray instead of opening the window.
+            _startHiddenApplied = true;
+            if (!IsHandleCreated)
+                CreateHandle();
+            StartDeviceWatcher();
+            _events?.SyncLifecycle();
+            base.SetVisibleCore(false);
+            return;
+        }
+
+        base.SetVisibleCore(value);
     }
 
     protected override void OnHandleCreated(EventArgs e)

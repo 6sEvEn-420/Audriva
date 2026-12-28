@@ -12,7 +12,7 @@
     Also create an Audriva shortcut on the user's Desktop.
 
 .PARAMETER StartWithWindows
-    Register Audriva to launch automatically when you sign in to Windows.
+    Register Audriva to launch automatically when you sign in to Windows. It starts hidden in the tray.
 
 .PARAMETER SourceExe
     Optional explicit path to Audriva.exe. Defaults to artifacts\win-x64\Audriva.exe.
@@ -316,7 +316,7 @@ if (Test-Path -LiteralPath $notifPng) {
 
 # Optional Launch at Windows startup.
 if ($StartWithWindows) {
-    Set-ItemProperty -Path $runRegPath -Name $appName -Value "`"$installedExe`""
+    Set-ItemProperty -Path $runRegPath -Name $appName -Value "`"$installedExe`" --tray"
 }
 
 Write-Host ''

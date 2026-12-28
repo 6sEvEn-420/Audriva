@@ -5,6 +5,7 @@ namespace Audriva;
 internal static class Program
 {
     private const string MutexName = @"Local\Audriva";
+    private const string TrayArgument = "--tray";
     private const string MainWindowTitle = "Audriva";
     internal const int ActivateExistingMessage = 0x8000 + 0x451;
     private const int SwRestore = 9;
@@ -55,12 +56,23 @@ internal static class Program
 
         try
         {
-            Application.Run(new MainForm());
+            Application.Run(new MainForm(startHidden: HasTrayArgument()));
         }
         catch (Exception ex)
         {
             ShowUnexpectedError(ex);
         }
+    }
+
+    private static bool HasTrayArgument()
+    {
+        foreach (var arg in Environment.GetCommandLineArgs())
+        {
+            if (string.Equals(arg, TrayArgument, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
     }
 
     private static bool ActivateExistingInstance()

@@ -203,7 +203,7 @@ If PowerShell blocks the installer script and says that running scripts is disab
 4. Select your device in **Audio devices** and click **Connect** (or press `Enter` / double-click its row).
 5. Play media on your phone — it mixes automatically with PC and game audio.
 6. **Keyboard shortcuts:** `Enter` to connect, `F5` / `Ctrl+R` to scan, `Ctrl+M` to toggle mute, `Ctrl+T` to switch between light and dark mode.
-7. **Minimize** keeps Audriva on the taskbar. **Close (`×`)** hides it to the tray (`Hidden in the tray.`) and pauses all visual timers and caches. Right-click the tray icon to quick-connect, disconnect, toggle **Auto-connect on launch** or **Start with Windows**, or choose **Check for updates** to open the Releases page in your browser, or quit. When **Audriva Eclipse** is running with a headset connected, the same menu shows the headset name and battery, an ANC mode submenu (Off, Transparency, ANC Light / Medium / Deep / Smart), and **Open Audriva Eclipse**.
+7. **Minimize** keeps Audriva on the taskbar. **Close (`×`)** hides it to the tray (`Hidden in the tray.`) and pauses all visual timers and caches. Right-click the tray icon to quick-connect, disconnect, toggle **Auto-connect on launch** or **Start with Windows** (it starts hidden in the tray), or choose **Check for updates** to open the Releases page in your browser, or quit. When **Audriva Eclipse** is running with a headset connected, the same menu shows the headset name and battery, an ANC mode submenu (Off, Transparency, ANC Light / Medium / Deep / Smart), and **Open Audriva Eclipse**.
 
 ### Phone volume limitation
 
@@ -250,7 +250,7 @@ Start with the group for your symptom.
 | Symptom | What to try |
 | --- | --- |
 | Close (`×`) hides the window | This is normal. Audriva stays in the tray to keep the audio relay open. Double-click the tray icon, or right-click it and click **Open**, to show the window again. Use **Quit** in the tray menu to exit. |
-| Audriva does not start when you sign in | Turn on **Start with Windows** in the tray menu, or run `.\Install-Audriva.ps1 -StartWithWindows` from the folder with `Audriva.exe`. |
+| Audriva does not start when you sign in | Turn on **Start with Windows** in the tray menu, or run `.\Install-Audriva.ps1 -StartWithWindows` from the folder with `Audriva.exe`. At sign-in Audriva starts hidden in the tray; double-click the tray icon to show the window. |
 | Start Menu does not show Audriva | Run `.\Install-Audriva.ps1` again from the folder with `Audriva.exe`. A winget install is portable and does not create Start Menu entries. |
 | Want to remove Audriva | Use **Settings → Apps → Installed apps → Audriva → Uninstall**, or run `Uninstall-Audriva.ps1` from `%LOCALAPPDATA%\Programs\Audriva`. Add `-RemoveSettings` to also delete `HKCU\Software\Audriva`. |
 
