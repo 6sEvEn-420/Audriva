@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/6sEvEn-420/Audriva/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/6sEvEn-420/Audriva/actions/workflows/ci.yml/badge.svg?branch=main" /></a>
-  <img alt="Version" src="https://img.shields.io/badge/version-0.6.1-58a6ff" />
+  <img alt="Version" src="https://img.shields.io/badge/version-0.6.2-58a6ff" />
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078d4" />
   <img alt="Framework" src="https://img.shields.io/badge/.NET-10%20Desktop-512bd4" />
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3fb950" />
@@ -66,7 +66,7 @@ The usual alternative is a virtual audio cable, which needs a kernel driver and 
 | Settings on disk | 3 small registry values | Config files and logs |
 | License | MIT | Often closed |
 
-**0.6.1** is the latest tagged release. See [CHANGELOG.md](CHANGELOG.md) for the full history and [Releases](https://github.com/6sEvEn-420/Audriva/releases) for ready-to-run binaries. Items under **Unreleased** in the changelog are already on `main` and will be part of the next release.
+**0.6.2** is the latest tagged release. See [CHANGELOG.md](CHANGELOG.md) for the full history and [Releases](https://github.com/6sEvEn-420/Audriva/releases) for ready-to-run binaries. Items under **Unreleased** in the changelog are already on `main` and will be part of the next release.
 
 A few things it does not do:
 
