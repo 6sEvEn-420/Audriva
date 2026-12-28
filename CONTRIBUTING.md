@@ -45,6 +45,14 @@ python .\Test-StaticQuality.py
 
 Continuous integration runs the same build, tests, and checks on every push and pull request.
 
+### Automated dependency and security checks
+
+- **Dependabot** (`.github/dependabot.yml`) opens a pull request each week when a GitHub Action or a .NET dependency has a new version. Review it, let CI pass, and merge it like any other change.
+- **CodeQL** (`.github/workflows/codeql.yml`) scans the C# code and the workflow files on every push to `main`, on pull requests, and weekly. Results are under the repository's **Security → Code scanning** tab. A pull request with a new CodeQL alert should not be merged until the alert is fixed or marked as a false positive with a reason.
+- **Private vulnerability reports** arrive through GitHub as described in [SECURITY.md](SECURITY.md).
+
+Maintainers: the release steps are in [RELEASING.md](RELEASING.md).
+
 Before submitting changes:
 
 - Build with **0 warnings and 0 errors**.

@@ -17,6 +17,9 @@ All notable changes to **Audriva** are documented in this file.
 - Added `docs/COMPATIBILITY.md`: tested Windows builds, Bluetooth adapters and phones, the A2DP sink requirement in plain words, a PowerShell check for the sink service, known limitations, and how to share your setup. Linked from the README.
 - Added `docs/images/social-preview.png` (1280×640) for the GitHub social preview image.
 - Added `docs/images/how-it-works.png`, a simple phone → Bluetooth → PC → speakers diagram in the same dark style, shown in the README Overview.
+- Added `RELEASING.md`: step-by-step release runbook (version locations, changelog, local checks, annotated tag, workflow watch, release notes, hash check, retry steps, manual fallback, checklist).
+- Added `.github/dependabot.yml` for weekly `nuget` and `github-actions` update pull requests.
+- Added `.github/workflows/codeql.yml`: CodeQL analysis of C# (autobuild) and GitHub Actions workflow files on push to `main`, pull requests, a weekly schedule, and manual runs.
 
 ### Fixed
 - Tray headset client used the old pipe name `Audriva.Tune.Ipc` and could never reach Audriva Eclipse. It now uses `Audriva.Eclipse.Ipc`.

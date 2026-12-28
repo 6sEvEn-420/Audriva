@@ -199,6 +199,8 @@ Still stuck? [Open an issue](https://github.com/6sEvEn-420/Audriva/issues/new/ch
 
 Continuous integration runs on every push and pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)): it builds the solution, runs the IPC tests, runs the static quality checks, and publishes `Audriva.exe` plus `Audriva.exe.sha256` as build artifacts.
 
+CodeQL ([.github/workflows/codeql.yml](.github/workflows/codeql.yml)) scans the C# code and the workflow files on every push to `main`, on pull requests, and weekly. Dependabot ([.github/dependabot.yml](.github/dependabot.yml)) opens weekly pull requests when a GitHub Action or a .NET dependency has a new version.
+
 Local commands:
 
 ```powershell
@@ -230,6 +232,8 @@ Audriva/
 ├── .github/
 │   ├── workflows/ci.yml                # CI: build, tests, static QA, publish artifact
 │   ├── workflows/release.yml           # Release: publish and attach assets on a v* tag
+│   ├── workflows/codeql.yml            # CodeQL: security scan of C# code and workflows
+│   ├── dependabot.yml                  # Weekly update PRs for Actions and .NET dependencies
 │   ├── ISSUE_TEMPLATE/                 # Bug report and feature request forms
 │   └── PULL_REQUEST_TEMPLATE.md        # PR checklist
 ├── Audriva.sln                         # Standard .NET solution file
@@ -266,6 +270,7 @@ Audriva/
 ├── CHANGELOG.md                        # Version history and release notes
 ├── CODE_OF_CONDUCT.md                  # Community standards
 ├── CONTRIBUTING.md                     # Contributor and verification guidelines
+├── RELEASING.md                        # Step-by-step release runbook for maintainers
 ├── SECURITY.md                         # Security model and reporting policy
 ├── LICENSE.txt                         # MIT License
 └── README.md                           # This file
@@ -290,6 +295,8 @@ Found a security problem? Report it privately — see [SECURITY.md](SECURITY.md)
 ## Contributing
 
 Ideas, bug reports, and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), follow the [Code of Conduct](CODE_OF_CONDUCT.md), and look for issues labelled `good first issue`.
+
+Maintainers publish releases with the steps in [RELEASING.md](RELEASING.md).
 
 Good first contributions:
 
