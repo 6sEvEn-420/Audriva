@@ -5,6 +5,10 @@ All notable changes to **Audriva** are documented in this file.
 ## Unreleased
 
 ### Added
+
+## 0.5.1 — Installer and Release Asset Fixes
+
+### Added
 - **Keyboard shortcut `Ctrl+T`:** switches between light and dark mode, the same as a click on the theme button. The README keyboard shortcuts list names it.
 - **Release assets:** the `Release` workflow now attaches `Install-Audriva.ps1` and `Uninstall-Audriva.ps1` next to `Audriva.exe` and its SHA-256 file.
 

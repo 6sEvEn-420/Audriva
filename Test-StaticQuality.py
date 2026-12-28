@@ -157,7 +157,7 @@ except ET.ParseError as exc:
 check("Windows Forms is enabled", "<UseWindowsForms>true</UseWindowsForms>" in PROJECT_TEXT)
 check("Target framework is Windows .NET 10", "net10.0-windows10.0.19041.0" in PROJECT_TEXT)
 check("x64 release optimization enabled", "<PlatformTarget>x64</PlatformTarget>" in PROJECT_TEXT and "<Optimize>true</Optimize>" in PROJECT_TEXT)
-check("Version metadata is 0.5.0", "<Version>0.5.0</Version>" in PROJECT_TEXT and "<AssemblyVersion>0.5.0.0</AssemblyVersion>" in PROJECT_TEXT)
+check("Version metadata is 0.5.1", "<Version>0.5.1</Version>" in PROJECT_TEXT and "<AssemblyVersion>0.5.1.0</AssemblyVersion>" in PROJECT_TEXT)
 check("PerMonitorV2 high-DPI mode configured", "<ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>" in PROJECT_TEXT and "Application.SetHighDpiMode(HighDpiMode.PerMonitorV2)" in PROGRAM)
 check("Single-file publish retained", "<PublishSingleFile>true</PublishSingleFile>" in PROJECT_TEXT)
 
@@ -265,7 +265,7 @@ check("No external NuGet package dependencies", "<PackageReference" not in PROJE
 check("Adaptive audio-session polling retained", "AudioSessionUnavailableRefreshMs = 5000" in MAIN and "AudioSessionAvailableRefreshMs = 1500" in MAIN)
 check("Release publish script targets x64 framework-dependent single file", "win-x64" in (ROOT / "Build-Release.ps1").read_text(encoding="utf-8") and "--self-contained false" in (ROOT / "Build-Release.ps1").read_text(encoding="utf-8"))
 check("README documents the current volume limitation", "remain disabled" in README)
-check("PowerShell test script targets current version", "Version metadata is 0.5.0" in PS_TESTS and "0.5.0" in PS_TESTS and "0.3.4" not in PS_TESTS)
+check("PowerShell test script targets current version", "Version metadata is 0.5.1" in PS_TESTS and "0.5.1" in PS_TESTS and "0.3.4" not in PS_TESTS)
 check("PowerShell QA includes minimalist tray notification check", "Tray notification uses minimalist telemetry wording" in PS_TESTS and "Hidden in the tray." in PS_TESTS)
 
 # Summary.
