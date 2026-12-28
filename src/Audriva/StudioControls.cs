@@ -198,6 +198,8 @@ internal sealed class FlatVolumeSlider : Control
         Cursor = Enabled ? Cursors.Hand : Cursors.Default;
         if (!Enabled)
         {
+            if (Capture)
+                Capture = false;
             _dragging = false;
             _hovered = false;
         }
@@ -220,6 +222,8 @@ internal sealed class FlatVolumeSlider : Control
         _hovered = false;
         Invalidate();
     }
+
+    internal bool IsDragging => _dragging;
 
     protected override void OnMouseDown(MouseEventArgs e)
     {
@@ -245,7 +249,18 @@ internal sealed class FlatVolumeSlider : Control
         if (_dragging)
         {
             _dragging = false;
-            Capture = false;
+            if (Capture)
+                Capture = false;
+            Invalidate();
+        }
+    }
+
+    protected override void OnMouseCaptureChanged(EventArgs e)
+    {
+        base.OnMouseCaptureChanged(e);
+        if (!Capture && _dragging)
+        {
+            _dragging = false;
             Invalidate();
         }
     }
@@ -255,6 +270,8 @@ internal sealed class FlatVolumeSlider : Control
         base.OnMouseWheel(e);
         if (!Enabled)
             return;
+        if (e is HandledMouseEventArgs handled)
+            handled.Handled = true;
         Value += e.Delta > 0 ? _smallChange * 2 : -_smallChange * 2;
     }
 
@@ -270,9 +287,12 @@ internal sealed class FlatVolumeSlider : Control
         Invalidate();
     }
 
-    protected override bool IsInputKey(Keys keyData) =>
-        keyData is Keys.Left or Keys.Right or Keys.Up or Keys.Down or Keys.Home or Keys.End or Keys.PageUp or Keys.PageDown
-        || base.IsInputKey(keyData);
+    protected override bool IsInputKey(Keys keyData)
+    {
+        Keys keyCode = keyData & Keys.KeyCode;
+        return keyCode is Keys.Left or Keys.Right or Keys.Up or Keys.Down or Keys.Home or Keys.End or Keys.PageUp or Keys.PageDown
+            || base.IsInputKey(keyData);
+    }
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
@@ -382,6 +402,11 @@ internal sealed class StatusIndicatorLabel : Control
     private System.Windows.Forms.Timer? _pulseTimer;
     private System.Diagnostics.Stopwatch? _pulseClock;
     private bool _isPulsing;
+    private string? _measuredText;
+    private Font? _measuredFont;
+    private int _measuredAvailableWidth;
+    private int _measuredHeight;
+    private Size _measuredSize;
 
     public StatusIndicatorLabel()
     {
@@ -471,13 +496,24 @@ internal sealed class StatusIndicatorLabel : Control
         float dotSize = 6f * scale;
         float gap = 7f * scale;
         var text = Text ?? string.Empty;
-
-        var textSize = TextRenderer.MeasureText(
-            g,
-            text,
-            Font,
-            new System.Drawing.Size(Math.Max(1, Width - (int)Math.Ceiling(dotSize + gap)), Height),
-            TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+        int availableWidth = Math.Max(1, Width - (int)Math.Ceiling(dotSize + gap));
+        if (!string.Equals(_measuredText, text, StringComparison.Ordinal) ||
+            !ReferenceEquals(_measuredFont, Font) ||
+            _measuredAvailableWidth != availableWidth ||
+            _measuredHeight != Height)
+        {
+            _measuredText = text;
+            _measuredFont = Font;
+            _measuredAvailableWidth = availableWidth;
+            _measuredHeight = Height;
+            _measuredSize = TextRenderer.MeasureText(
+                g,
+                text,
+                Font,
+                new System.Drawing.Size(availableWidth, Height),
+                TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+        }
+        var textSize = _measuredSize;
 
         float totalW = dotSize + gap + textSize.Width;
         float startX = Math.Max(0f, Width - totalW);
@@ -618,6 +654,7 @@ internal sealed class StudioDeviceListBox : ListBox
                         string.Equals(src.Id, _activeDeviceId, StringComparison.Ordinal);
 
         int rightReserve = 0;
+        bool highContrastSelection = selected && SystemInformation.HighContrast;
         if (isLinked)
         {
             const string tag = "Connected";
@@ -633,7 +670,7 @@ internal sealed class StudioDeviceListBox : ListBox
                 tag,
                 _tagFont,
                 tagRect,
-                _mutedTextColor,
+                highContrastSelection ? SystemColors.HighlightText : _mutedTextColor,
                 Color.Transparent,
                 TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
         }
@@ -649,7 +686,7 @@ internal sealed class StudioDeviceListBox : ListBox
             label,
             Font,
             textRect,
-            ForeColor,
+            highContrastSelection ? SystemColors.HighlightText : ForeColor,
             Color.Transparent,
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
     }

@@ -32,7 +32,7 @@ In scope:
 - Audriva.exe and the PowerShell scripts in this repository.
 - Unintended audio-session or endpoint-volume modification.
 - Privilege escalation, unsafe registry or shortcut handling.
-- Unwanted network access, telemetry, or file writes.
+- Unexpected file writes outside the documented notification icon cache.
 
 Out of scope:
 
@@ -47,6 +47,7 @@ Audriva is designed for a minimal attack surface:
 - Runs strictly as **`asInvoker`** — never requests administrator privileges.
 - Makes **no network connections**, sends **no telemetry**, and writes **no diagnostic log files**.
 - Stores only local user preferences under `HKCU\Software\Audriva`: `DarkMode` (DWORD), `AutoConnect` (DWORD, default `0`), and `LastDeviceId` (string).
+- Writes one cached copy of its own icon to `%LOCALAPPDATA%\Audriva\NotificationIcon.png` at each launch and registers `HKCU\Software\Classes\AppUserModelId\Audriva.Audriva` (`DisplayName`, `IconUri`) so tray notifications show the Audriva name and icon. It writes no other files and no logs.
 - Writes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Audriva` only when the user explicitly enables **Start with Windows** (via the tray menu or `Install-Audriva.ps1 -StartWithWindows`).
 - Release builds emit `Audriva.exe.sha256` alongside the executable for tamper verification.
 - Uses **zero third-party NuGet packages**.

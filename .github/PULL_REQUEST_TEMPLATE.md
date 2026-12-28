@@ -16,7 +16,7 @@
 
 ## How was this tested?
 
-<!-- Example: `.\Test-Quality.ps1` passes; connected a Nothing Phone (4a) Pro on Windows 11 build 26100. -->
+<!-- Example: `.\Test-Quality.ps1` passes; connected a Nothing Phone (4a) Pro on Windows 11 build 26300. -->
 
 - [ ] `dotnet build Audriva.sln -c Release` passes with 0 warnings
 - [ ] `.\Test-Quality.ps1` passes
@@ -26,7 +26,7 @@
 ## Checklist
 
 - [ ] No NuGet packages added
-- [ ] No telemetry, network calls, diagnostic logs, or new file writes
+- [ ] No telemetry, network calls, diagnostic logs, or new file writes beyond the existing notification icon cache
 - [ ] No admin rights required
 - [ ] Existing checks were not weakened or skipped
 - [ ] Docs updated if behavior or setup changed

@@ -29,6 +29,7 @@ internal sealed class MainForm : Form
     private const long DevModeClickWindowMs = 650;
 
     private const int WmSetRedraw = 0x000B;
+    private const uint SpiGetClientAreaAnimation = 0x1042;
 
     [DllImport("dwmapi.dll", PreserveSig = true)]
     private static extern int DwmSetWindowAttribute(
@@ -36,6 +37,14 @@ internal sealed class MainForm : Form
 
     [DllImport("user32.dll")]
     private static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SystemParametersInfo(
+        uint uiAction,
+        uint uiParam,
+        [MarshalAs(UnmanagedType.Bool)] out bool pvParam,
+        uint fWinIni);
 
     private readonly StudioDeviceListBox _deviceList = new();
     private readonly Label _emptyDevicesLabel = new();
@@ -70,6 +79,7 @@ internal sealed class MainForm : Form
     private ThemePalette _transitionTargetPalette;
     private double _toggleStartValue;
     private double _toggleTargetValue;
+    private double _currentToggleValue;
     private float _currentUniverseOpacity;
     private float _startUniverseOpacity;
     private float _targetUniverseOpacity;
@@ -147,6 +157,7 @@ internal sealed class MainForm : Form
         _targetUniverseOpacity = _currentUniverseOpacity;
         _toggleStartValue = _darkMode ? 1d : 0d;
         _toggleTargetValue = _toggleStartValue;
+        _currentToggleValue = _toggleStartValue;
         _applicationIcon = LoadApplicationIcon();
         _bodyFont = StudioFonts.CreateBody(9F);
         _semiBoldFont = StudioFonts.CreateSemiBold(9F);
@@ -168,6 +179,7 @@ internal sealed class MainForm : Form
             CanRunCelestialEvents,
             dirtyRect => _headerPanel?.InvalidateEventRegion(dirtyRect),
             CanRunForcedDevEvent);
+        SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         BuildInterface();
         ApplyDpiScale(applyInitialSize: true);
 
@@ -232,6 +244,13 @@ internal sealed class MainForm : Form
         UpdateControls();
     }
 
+    private static bool AnimationsAllowed()
+    {
+        if (SystemInformation.HighContrast || !SystemInformation.UIEffectsEnabled)
+            return false;
+        return !SystemParametersInfo(SpiGetClientAreaAnimation, 0, out bool enabled, 0) || enabled;
+    }
+
     private bool CanRunCelestialEvents() =>
         !_isExiting &&
         !IsDisposed &&
@@ -240,7 +259,7 @@ internal sealed class MainForm : Form
         WindowState != FormWindowState.Minimized &&
         _darkMode &&
         _currentUniverseOpacity >= 0.99f &&
-        SystemInformation.UIEffectsEnabled;
+        AnimationsAllowed();
 
     private bool CanRunForcedDevEvent() =>
         !_isExiting &&
@@ -357,13 +376,15 @@ internal sealed class MainForm : Form
     }
 
     /// <summary>
-    /// Stops visual timers and frees the cached deep-universe bitmap ONLY when
-    /// hidden in the notification area / tray so gamers lose zero CPU/RAM.
+    /// Stops visual timers, pauses the audio-session poll and frees the cached
+    /// deep-universe bitmap ONLY when hidden in the notification area / tray so
+    /// gamers lose zero CPU/RAM.
     /// </summary>
     private void PauseAllWorkForTray()
     {
         _events?.SuspendImmediately();
         _audioStatusLabel.IsPulsing = false;
+        _audioSessionTimer.Stop();
 
         if (_themeTransitionTimer.Enabled)
         {
@@ -373,6 +394,7 @@ internal sealed class MainForm : Form
             if (_headerPanel is not null) _headerPanel.Visible = true;
             if (_bodyPanel is not null) _bodyPanel.Visible = true;
             _currentUniverseOpacity = _targetUniverseOpacity;
+            _currentToggleValue = _toggleTargetValue;
             _themeButton.SetValue(_toggleTargetValue);
             ApplyTheme(_transitionTargetPalette, transitionComplete: true);
         }
@@ -385,9 +407,19 @@ internal sealed class MainForm : Form
     {
         base.OnVisibleChanged(e);
         if (!Visible)
+        {
             PauseAllWorkForTray();
-        else
-            _events?.SyncLifecycle();
+            return;
+        }
+
+        _events?.SyncLifecycle();
+        if (_isLive && _activeConnection is not null && !_audioSessionTimer.Enabled)
+        {
+            RefreshPhoneAudioSession();
+            _audioSessionTimer.Start();
+            UpdateControls();
+        }
+        ApplyAudioStatusColor();
     }
 
     protected override void OnResize(EventArgs e)
@@ -911,7 +943,8 @@ internal sealed class MainForm : Form
         var bat = status.BatteryPercent.HasValue
             ? $" · {status.BatteryPercent}%{(status.Charging ? " ⚡" : status.BatteryPercent <= 20 ? " (Low)" : "")}"
             : string.Empty;
-        var name = status.DeviceName.Length > 28 ? status.DeviceName[..27] + "…" : status.DeviceName;
+        var deviceName = status.DeviceName ?? string.Empty;
+        var name = deviceName.Length > 28 ? deviceName[..27] + "…" : deviceName;
         _trayHeadsetStatusItem.Text = $"Headset: {name}{bat}";
 
         foreach (ToolStripItem sub in _trayHeadsetAncMenu.DropDownItems)
@@ -989,10 +1022,28 @@ internal sealed class MainForm : Form
         _themeTransitionTimer.Stop();
         _transitionStartPalette = _currentPalette;
         _transitionTargetPalette = CreateThemePalette(_darkMode);
-        _toggleStartValue = _themeButton.Value;
+        _toggleStartValue = _currentToggleValue;
         _toggleTargetValue = _darkMode ? 1d : 0d;
         _startUniverseOpacity = _currentUniverseOpacity;
         _targetUniverseOpacity = _darkMode ? 1f : 0f;
+
+        if (!AnimationsAllowed())
+        {
+            _themeTransitionTimer.Stop();
+            _themeTransitionClock.Stop();
+            if (_crossfadeOverlay is not null && _crossfadeOverlay.IsActive)
+            {
+                _crossfadeOverlay.EndAndDispose();
+                if (_headerPanel is not null) _headerPanel.Visible = true;
+                if (_bodyPanel is not null) _bodyPanel.Visible = true;
+            }
+            _currentUniverseOpacity = _targetUniverseOpacity;
+            _currentToggleValue = _toggleTargetValue;
+            _themeButton.SetValue(_toggleTargetValue);
+            ApplyTheme(_transitionTargetPalette, transitionComplete: true);
+            _events?.SyncLifecycle();
+            return;
+        }
 
         if (_crossfadeOverlay is not null && IsHandleCreated && Visible && ClientSize.Width > 10 && ClientSize.Height > 10)
         {
@@ -1062,6 +1113,7 @@ internal sealed class MainForm : Form
         double toggleValue = finished
             ? _toggleTargetValue
             : _toggleStartValue + ((_toggleTargetValue - _toggleStartValue) * eased);
+        _currentToggleValue = toggleValue;
 
         if (_crossfadeOverlay is not null && _crossfadeOverlay.IsActive)
         {
@@ -1125,12 +1177,15 @@ internal sealed class MainForm : Form
         if (ForeColor != palette.Foreground)
             ForeColor = palette.Foreground;
 
-        _headerPanel?.UpdateVisualState(palette.Background, palette.Foreground, palette.Muted, _currentUniverseOpacity);
-        _bodyPanel?.UpdateVisualState(palette.Background, _currentUniverseOpacity);
+        var universeOpacity = SystemInformation.HighContrast ? 0f : _currentUniverseOpacity;
+        _headerPanel?.UpdateVisualState(palette.Background, palette.Foreground, palette.Muted, universeOpacity);
+        _bodyPanel?.UpdateVisualState(palette.Background, universeOpacity);
         if (_lowerPanel is not null)
-            _lowerPanel.TopBorderColor = _darkMode
-                ? Color.FromArgb(51, 55, 62)
-                : Color.FromArgb(212, 216, 223);
+            _lowerPanel.TopBorderColor = SystemInformation.HighContrast
+                ? SystemColors.ControlDarkDark
+                : _darkMode
+                    ? Color.FromArgb(51, 55, 62)
+                    : Color.FromArgb(212, 216, 223);
 
         foreach (Control control in Controls)
         {
@@ -1138,7 +1193,7 @@ internal sealed class MainForm : Form
                 continue;
             if (control == _headerPanel)
             {
-                _themeButton.SetPalette(_darkMode);
+                _themeButton.SetPalette(_darkMode, SystemInformation.HighContrast);
                 continue;
             }
             ApplyThemeToControl(control, palette);
@@ -1162,6 +1217,15 @@ internal sealed class MainForm : Form
 
     private void ApplyTrayMenuTheme(ThemePalette palette)
     {
+        if (SystemInformation.HighContrast)
+        {
+            _trayMenu.BackColor = SystemColors.Control;
+            _trayMenu.ForeColor = SystemColors.ControlText;
+            _trayMenu.Renderer = null;
+            ApplyToolStripItemTheme(_trayMenu.Items, palette, themed: false);
+            return;
+        }
+
         _trayMenuRenderer.SetPalette(
             background: palette.Surface,
             foreground: palette.Foreground,
@@ -1174,27 +1238,46 @@ internal sealed class MainForm : Form
         _trayMenu.BackColor = palette.Surface;
         _trayMenu.ForeColor = palette.Foreground;
         _trayMenu.Renderer = _trayMenuRenderer;
-        ApplyToolStripItemTheme(_trayMenu.Items, palette);
+        ApplyToolStripItemTheme(_trayMenu.Items, palette, themed: true);
     }
 
-    private void ApplyToolStripItemTheme(ToolStripItemCollection items, ThemePalette palette)
+    private void ApplyToolStripItemTheme(ToolStripItemCollection items, ThemePalette palette, bool themed)
     {
         foreach (ToolStripItem item in items)
         {
-            item.ForeColor = palette.Foreground;
-            item.BackColor = palette.Surface;
+            item.ForeColor = themed ? palette.Foreground : SystemColors.ControlText;
+            item.BackColor = themed ? palette.Surface : SystemColors.Control;
             if (item is ToolStripDropDownItem dropDownItem)
             {
-                dropDownItem.DropDown.BackColor = palette.Surface;
-                dropDownItem.DropDown.ForeColor = palette.Foreground;
-                dropDownItem.DropDown.Renderer = _trayMenuRenderer;
-                ApplyToolStripItemTheme(dropDownItem.DropDownItems, palette);
+                dropDownItem.DropDown.BackColor = themed ? palette.Surface : SystemColors.Control;
+                dropDownItem.DropDown.ForeColor = themed ? palette.Foreground : SystemColors.ControlText;
+                dropDownItem.DropDown.Renderer = themed ? _trayMenuRenderer : null;
+                ApplyToolStripItemTheme(dropDownItem.DropDownItems, palette, themed);
             }
         }
     }
 
     private static ThemePalette CreateThemePalette(bool darkMode)
     {
+        if (SystemInformation.HighContrast)
+        {
+            return new ThemePalette(
+                Background: SystemColors.Control,
+                Surface: SystemColors.Control,
+                Input: SystemColors.Window,
+                Foreground: SystemColors.ControlText,
+                Muted: SystemColors.GrayText,
+                Border: SystemColors.ControlDarkDark,
+                ButtonBackground: SystemColors.Control,
+                ButtonHover: SystemColors.Control,
+                Link: SystemColors.HotTrack,
+                ActiveLink: SystemColors.Highlight,
+                NeutralStatus: SystemColors.ControlText,
+                SuccessStatus: SystemColors.ControlText,
+                WarningStatus: SystemColors.ControlText,
+                ErrorStatus: SystemColors.ControlText);
+        }
+
         return new ThemePalette(
             Background: darkMode ? Color.FromArgb(30, 30, 30) : SystemColors.Control,
             Surface: darkMode ? Color.FromArgb(38, 38, 38) : SystemColors.Control,
@@ -1275,7 +1358,8 @@ internal sealed class MainForm : Form
         // DWMWA_USE_IMMERSIVE_DARK_MODE (20) follows the app's theme.
         // During crossfade, flip the title-bar glyph polarity at the 50% luminance
         // midpoint so —/□/× icons never snap harshly at frame 0.
-        var effectiveDark = transitionComplete ? _darkMode : (darkModeFlagOverride ?? _darkMode);
+        var highContrast = SystemInformation.HighContrast;
+        var effectiveDark = !highContrast && (transitionComplete ? _darkMode : (darkModeFlagOverride ?? _darkMode));
         var enabled = effectiveDark ? 1 : 0;
         var build = Environment.OSVersion.Version.Build;
         try
@@ -1299,10 +1383,11 @@ internal sealed class MainForm : Form
             {
                 // Blend smoothly between default light chrome and the abyssal sky top (#05070C).
                 var blendedCaption = Blend(SystemColors.Control, ConstellationHeaderRenderer.SkyTopColor, _currentUniverseOpacity);
-                var captionColor = !_darkMode && transitionComplete
+                var defaultChrome = highContrast || (!_darkMode && transitionComplete);
+                var captionColor = defaultChrome
                     ? DwmwaColorDefault
                     : ToColorRef(blendedCaption);
-                var textColor = !_darkMode && transitionComplete
+                var textColor = defaultChrome
                     ? DwmwaColorDefault
                     : ToColorRef(palette.Foreground);
 
@@ -1331,6 +1416,12 @@ internal sealed class MainForm : Form
 
     private void ApplyThemeToControl(Control control, ThemePalette palette)
     {
+        if (SystemInformation.HighContrast)
+        {
+            ApplyHighContrastToControl(control);
+            return;
+        }
+
         if (control != _deviceGroup)
         {
             if (control.ForeColor != palette.Foreground)
@@ -1434,6 +1525,94 @@ internal sealed class MainForm : Form
             ApplyThemeToControl(child, palette);
     }
 
+    private void ApplyHighContrastToControl(Control control)
+    {
+        if (control != _deviceGroup)
+        {
+            control.ForeColor = SystemColors.ControlText;
+            control.BackColor = SystemColors.Control;
+        }
+
+        switch (control)
+        {
+            case SeamFreeGroupBox group:
+                group.BackColor = Color.Transparent;
+                group.ForeColor = SystemColors.ControlText;
+                group.BorderColor = SystemColors.ControlDarkDark;
+                break;
+            case GroupBox:
+                control.BackColor = Color.Transparent;
+                control.ForeColor = SystemColors.ControlText;
+                break;
+            case StudioDeviceListBox studioList:
+                studioList.ApplyStudioPalette(
+                    backColor: SystemColors.Window,
+                    foreColor: SystemColors.WindowText,
+                    mutedColor: SystemColors.WindowText,
+                    selectionColor: SystemColors.Highlight,
+                    selectionEdge: SystemColors.HighlightText);
+                break;
+            case ListBox listBox:
+                listBox.BackColor = SystemColors.Window;
+                listBox.ForeColor = SystemColors.WindowText;
+                break;
+            case StudioButton studioButton:
+                studioButton.BackColor = SystemColors.Control;
+                studioButton.ForeColor = SystemColors.ControlText;
+                studioButton.FlatAppearance.BorderColor = SystemColors.ControlDarkDark;
+                studioButton.FlatAppearance.MouseOverBackColor = SystemColors.Control;
+                studioButton.PressedBackColor = SystemColors.Control;
+                studioButton.DisabledBackColor = SystemColors.Control;
+                studioButton.DisabledForeColor = SystemColors.GrayText;
+                studioButton.DisabledBorderColor = SystemColors.ControlDarkDark;
+                studioButton.Invalidate();
+                break;
+            case Button button:
+                button.BackColor = SystemColors.Control;
+                button.ForeColor = SystemColors.ControlText;
+                button.FlatStyle = FlatStyle.Flat;
+                button.FlatAppearance.BorderColor = SystemColors.ControlDarkDark;
+                button.FlatAppearance.MouseOverBackColor = SystemColors.Control;
+                break;
+            case LinkLabel link:
+                link.LinkColor = SystemColors.HotTrack;
+                link.ActiveLinkColor = SystemColors.Highlight;
+                link.VisitedLinkColor = SystemColors.HotTrack;
+                link.BackColor = SystemColors.Control;
+                break;
+            case FlatVolumeSlider slider:
+                slider.ApplyTheme(
+                    background: SystemColors.Control,
+                    track: SystemColors.ControlDarkDark,
+                    fill: SystemColors.ControlText,
+                    thumb: SystemColors.ControlText,
+                    disabledTrack: SystemColors.ControlDark,
+                    disabledFill: SystemColors.GrayText,
+                    disabledThumb: SystemColors.GrayText,
+                    focusRing: SystemColors.ControlText);
+                break;
+            case StatusIndicatorLabel indicator:
+                indicator.BackColor = SystemColors.Control;
+                indicator.ForeColor = SystemColors.ControlText;
+                break;
+            case Label emptyLabel when emptyLabel == _emptyDevicesLabel:
+                emptyLabel.BackColor = SystemColors.Window;
+                emptyLabel.ForeColor = SystemColors.WindowText;
+                break;
+            case Label statusLabel when statusLabel == _statusLabel:
+                statusLabel.BackColor = SystemColors.Control;
+                statusLabel.ForeColor = SystemColors.ControlText;
+                break;
+            case Label:
+                control.ForeColor = SystemColors.ControlText;
+                control.BackColor = SystemColors.Control;
+                break;
+        }
+
+        foreach (Control child in control.Controls)
+            ApplyHighContrastToControl(child);
+    }
+
     private void ApplyStatusTone()
     {
         _statusLabel.ForeColor = _statusTone switch
@@ -1450,8 +1629,12 @@ internal sealed class MainForm : Form
         // Keep the connection text in the normal foreground colour in both themes.
         _audioStatusLabel.ForeColor = _currentPalette.Foreground;
         bool pulsingState = _connecting || _autoReconnectRunning;
-        _audioStatusLabel.IsPulsing = Visible && WindowState != FormWindowState.Minimized && !_isExiting && pulsingState;
-        if (pulsingState)
+        _audioStatusLabel.IsPulsing = Visible && WindowState != FormWindowState.Minimized && !_isExiting && pulsingState && AnimationsAllowed();
+        if (SystemInformation.HighContrast)
+        {
+            _audioStatusLabel.DotColor = pulsingState ? SystemColors.Highlight : SystemColors.ControlText;
+        }
+        else if (pulsingState)
         {
             _audioStatusLabel.DotColor = _darkMode
                 ? Color.FromArgb(224, 184, 112)
@@ -1850,7 +2033,7 @@ internal sealed class MainForm : Form
                 return;
             }
 
-            if (connection.State == AudioPlaybackConnectionState.Opened || Volatile.Read(ref _openedStateSeen) == 1)
+            if (IsConnectionOpen(connection))
             {
                 SetConnectedStatus(selected.Name);
                 return;
@@ -1861,7 +2044,7 @@ internal sealed class MainForm : Form
             var completedTask = await Task.WhenAny(openedSignal.Task, timeoutTask);
             cancellationToken.ThrowIfCancellationRequested();
             if (completedTask == openedSignal.Task && openedSignal.Task.IsCompletedSuccessfully &&
-                (connection.State == AudioPlaybackConnectionState.Opened || Volatile.Read(ref _openedStateSeen) == 1))
+                IsConnectionOpen(connection))
             {
                 SetConnectedStatus(selected.Name);
                 return;
@@ -1991,6 +2174,10 @@ internal sealed class MainForm : Form
             _audioSessionTimer.Start();
     }
 
+    private bool IsConnectionOpen(AudioPlaybackConnection connection) =>
+        connection.State == AudioPlaybackConnectionState.Opened ||
+        (Volatile.Read(ref _openedStateSeen) == 1 && connection.State != AudioPlaybackConnectionState.Closed);
+
     private void OnConnectionStateChanged(AudioPlaybackConnection sender, object args)
     {
         // Ignore late callbacks from a connection that has already been replaced or disposed.
@@ -2006,6 +2193,11 @@ internal sealed class MainForm : Form
             Volatile.Write(ref _openedStateSeen, 1);
             _openedSignal?.TrySetResult(true);
         }
+        else if (state == AudioPlaybackConnectionState.Closed && _connecting)
+        {
+            // Opened then closed within the same attempt must not count as a live connection.
+            Volatile.Write(ref _openedStateSeen, 0);
+        }
 
         PostToUi(() =>
         {
@@ -2014,7 +2206,11 @@ internal sealed class MainForm : Form
 
             if (state == AudioPlaybackConnectionState.Opened)
             {
-                SetConnectedStatus(GetDeviceName(_activeDeviceId));
+                AudioPlaybackConnectionState current;
+                try { current = sender.State; }
+                catch (Exception) { return; }
+                if (current == AudioPlaybackConnectionState.Opened)
+                    SetConnectedStatus(GetDeviceName(_activeDeviceId));
             }
             else if (state == AudioPlaybackConnectionState.Closed && !_connecting)
             {
@@ -2042,7 +2238,7 @@ internal sealed class MainForm : Form
         catch (ObjectDisposedException) { }
         _isLive = false;
         _deviceList.ActiveDeviceId = null;
-        SetAudioStatus(_activeConnection is null ? "Standby" : "Disconnected");
+        SetAudioStatus(_activeConnection is null ? "Standby" : _autoReconnectRunning ? "Connecting" : "Disconnected");
 
         var connection = _activeConnection;
         _activeConnection = null;
@@ -2113,17 +2309,20 @@ internal sealed class MainForm : Form
         _phoneMuteButton.Text = _phoneMuted ? "Unmute" : "Mute";
         ApplyVolumeReadoutColor();
 
-        _suppressVolumeEvents = true;
-        try
+        if (!_phoneVolumeTrackBar.IsDragging)
         {
-            var level = GainToSlider(snapshot.Volume);
-            _lastAppliedGainPercent = level;
-            _phoneVolumeTrackBar.Value = level;
-            _phoneVolumeValueLabel.Text = $"{level}%";
-        }
-        finally
-        {
-            _suppressVolumeEvents = false;
+            _suppressVolumeEvents = true;
+            try
+            {
+                var level = GainToSlider(snapshot.Volume);
+                _lastAppliedGainPercent = level;
+                _phoneVolumeTrackBar.Value = level;
+                _phoneVolumeValueLabel.Text = $"{level}%";
+            }
+            finally
+            {
+                _suppressVolumeEvents = false;
+            }
         }
 
         UpdateControls();
@@ -2152,9 +2351,7 @@ internal sealed class MainForm : Form
 
     private void MarkAudioSessionUnavailable()
     {
-        _audioSessionAvailable = false;
-        _lastAppliedGainPercent = -1;
-        _audioSessionTimer.Interval = AudioSessionUnavailableRefreshMs;
+        ResetPhoneAudioControls(resetInterval: true);
         SetAudioStatus("Live");
         UpdateControls();
     }
@@ -2395,16 +2592,14 @@ internal sealed class MainForm : Form
         Close();
     }
 
-    private void OnFormClosing(object? sender, FormClosingEventArgs e)
-    {
-        if (!_allowExit && e.CloseReason == CloseReason.UserClosing)
-        {
-            e.Cancel = true;
-            HideToTray(showNotice: true);
-            return;
-        }
+    private bool _ownedResourcesDisposed;
 
-        _isExiting = true;
+    private void ReleaseOwnedResources()
+    {
+        if (_ownedResourcesDisposed)
+            return;
+        _ownedResourcesDisposed = true;
+        SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
         _audioStatusLabel.IsPulsing = false;
         CancelAutoReconnect();
         _events?.Dispose();
@@ -2428,9 +2623,69 @@ internal sealed class MainForm : Form
         _applicationIcon = null;
     }
 
+    private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category is not (UserPreferenceCategory.General or UserPreferenceCategory.Accessibility or UserPreferenceCategory.Color or UserPreferenceCategory.VisualStyle))
+            return;
+        if (_isExiting || IsDisposed || Disposing)
+            return;
+        if (IsHandleCreated && InvokeRequired)
+        {
+            try
+            {
+                BeginInvoke(new Action(RefreshSystemThemePreferences));
+            }
+            catch (InvalidOperationException) { }
+            return;
+        }
+        RefreshSystemThemePreferences();
+    }
+
+    private void RefreshSystemThemePreferences()
+    {
+        if (_isExiting || IsDisposed || Disposing)
+            return;
+        if (_themeTransitionTimer.Enabled)
+        {
+            _themeTransitionTimer.Stop();
+            _themeTransitionClock.Stop();
+            _crossfadeOverlay?.EndAndDispose();
+            if (_headerPanel is not null) _headerPanel.Visible = true;
+            if (_bodyPanel is not null) _bodyPanel.Visible = true;
+            _currentUniverseOpacity = _targetUniverseOpacity;
+            _currentToggleValue = _toggleTargetValue;
+            _themeButton.SetValue(_toggleTargetValue);
+        }
+        _currentPalette = CreateThemePalette(_darkMode);
+        _transitionStartPalette = _currentPalette;
+        _transitionTargetPalette = _currentPalette;
+        ApplyTheme(_currentPalette, transitionComplete: true);
+        _events?.SyncLifecycle();
+    }
+
+    private void OnFormClosing(object? sender, FormClosingEventArgs e)
+    {
+        if (!_allowExit && e.CloseReason == CloseReason.UserClosing)
+        {
+            e.Cancel = true;
+            HideToTray(showNotice: true);
+            return;
+        }
+
+        _isExiting = true;
+        ReleaseOwnedResources();
+    }
+
     protected override void Dispose(bool disposing)
     {
+        if (disposing)
+        {
+            _isExiting = true;
+            ReleaseOwnedResources();
+        }
+
         base.Dispose(disposing);
+
         if (disposing)
         {
             _bodyFont.Dispose();

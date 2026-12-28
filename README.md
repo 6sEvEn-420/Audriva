@@ -66,14 +66,14 @@ Why people choose Audriva over a virtual audio cable:
 | Settings on disk | 3 small registry values | Config files and logs |
 | License | MIT | Often closed |
 
-**0.5.1** is the current version. See [CHANGELOG.md](CHANGELOG.md) for the full history and [Releases](https://github.com/6sEvEn-420/Audriva/releases) for ready-to-run binaries.
+**0.5.1** is the latest tagged release. See [CHANGELOG.md](CHANGELOG.md) for the full history and [Releases](https://github.com/6sEvEn-420/Audriva/releases) for ready-to-run binaries. Items listed under **Unreleased** in the changelog are already in the source on `main` and will ship in the next release.
 
 Built to stay small, predictable, and out of your way:
 
 - **Zero virtual audio drivers**, no administrator privileges, no background services, and **zero NuGet dependencies**.
 - **Zero telemetry, no network access, and no diagnostic log files.**
 - **Light mode** keeps the clean, native Windows Forms look.
-- **Dark mode** renders a procedural deep-universe header sky that **pauses timers and releases its cached bitmap when hidden in the notification-area tray**.
+- **Dark mode** renders a procedural deep-universe header sky that **pauses timers, stops audio-session polling off-screen, and releases its cached bitmap when hidden in the notification-area tray**.
 
 ---
 
@@ -81,9 +81,9 @@ Built to stay small, predictable, and out of your way:
 
 | Area | Details |
 | --- | --- |
-| **Bluetooth Audio Relay** | Event-driven `DeviceWatcher` discovery, safe `AudioPlaybackConnection` lifecycle with an 8-second open confirmation, row hit-tested double-click / `Enter` connect, remembered last device, opt-in launch auto-connect, and bounded cancellable auto-reconnect (up to 5 attempts). |
-| **Per-Session Volume** | Uses Core Audio (`ISimpleAudioVolume`) strictly on Audriva-owned sessions with a custom flat slider (`FlatVolumeSlider`) and muted dimming. Excludes mixed-process sessions and never touches endpoint master volume or other apps. |
-| **Studio Controls and Tray** | Windows 11 `Segoe UI Variable` typography, crisp `6px` status dot (amber pulse only while connecting), flat owner-drawn `Audio devices` list with empty state, hairline footer rule, hover-only `Audio settings` link, a tray menu that follows the light or dark theme, tray quick-connect, `Auto-connect on launch`, live `Start with Windows` toggle, and a tray headset menu (battery, ANC modes, `Open Audriva Eclipse`) fed by the companion app over a local pipe. |
+| **Bluetooth Audio Relay** | Event-driven `DeviceWatcher` discovery, safe `AudioPlaybackConnection` lifecycle with a 12-second open confirmation, row hit-tested double-click / `Enter` connect, remembered last device, opt-in launch auto-connect, and bounded cancellable auto-reconnect (up to 5 attempts). |
+| **Per-Session Volume** | Uses Core Audio (`ISimpleAudioVolume`) strictly on Audriva-owned sessions with a custom flat slider (`FlatVolumeSlider`, labeled **Input gain**) and muted dimming. Excludes mixed-process sessions and never touches endpoint master volume or other apps. |
+| **Studio Controls and Tray** | Windows 11 `Segoe UI Variable` typography, crisp `6px` status dot (amber pulse only while connecting or retrying), flat owner-drawn `Audio devices` list with empty state, hairline footer rule, hover-only `Audio settings` link, a tray menu that follows the light or dark theme, tray quick-connect, `Auto-connect on launch`, live `Start with Windows` toggle, and a tray headset menu (battery, ANC modes, `Open Audriva Eclipse`) fed by the companion app over a local pipe. |
 | **Deep-Universe Dark Mode** | Seamless 55%-height procedural sky (`#05070C` → `#1E1E1E`), 420 deterministic stars, 3 balanced constellations (`Cass`, `Cygnus`, `Sagitta`), and subtle deep-space phenomena with readability masking behind text and controls. |
 | **Sun ↔ Saturn Theme Toggle** | 220 ms smoothstep bitmap crossfade with live sky gradient interpolation and synced Windows 11 title-bar caption and text colors. Rapid toggles reverse smoothly mid-flight. |
 | **Rare Celestial Events** | Dark mode and visible window only (no timer CPU when idle, suspended in the tray): Shooting Star (60%), Meteor Shower (28%), UFO Flyby (9%), and the ultra-rare Audriva mascot (3%). |
@@ -123,8 +123,7 @@ Windows 10 and most adapters and phones are **not tested yet**. The full tables,
 
 ### Option A — Download a release (recommended)
 
-1. Open [Releases](https://github.com/6sEvEn-420/Audriva/releases) and download the latest `Audriva.exe` and `Audriva.exe.sha256`. Put the files in one folder.
-   Release 0.5.1 and later also include `Install-Audriva.ps1` and `Uninstall-Audriva.ps1`. Release 0.5.0 does not include them: download [Install-Audriva.ps1](Install-Audriva.ps1) and [Uninstall-Audriva.ps1](Uninstall-Audriva.ps1) from the repository root and put them in the same folder.
+1. Open [Releases](https://github.com/6sEvEn-420/Audriva/releases) and download the latest `Audriva.exe`, `Audriva.exe.sha256`, `Install-Audriva.ps1`, and `Uninstall-Audriva.ps1`. Put the four files in one folder.
 2. Optional but recommended — check the file hash in PowerShell:
    ```powershell
    Get-FileHash .\Audriva.exe -Algorithm SHA256
@@ -203,11 +202,11 @@ If PowerShell blocks the installer script and says that running scripts is disab
 4. Select your device in **Audio devices** and click **Connect** (or press `Enter` / double-click its row).
 5. Play media on your phone — it mixes automatically with PC and game audio.
 6. **Keyboard shortcuts:** `Enter` to connect, `F5` / `Ctrl+R` to scan, `Ctrl+M` to toggle mute, `Ctrl+T` to switch between light and dark mode.
-7. **Minimize** keeps Audriva on the taskbar. **Close (`×`)** hides it to the tray (`Hidden in the tray.`) and pauses all visual timers and caches. Right-click the tray icon to quick-connect, disconnect, toggle **Auto-connect on launch** or **Start with Windows** (it starts hidden in the tray), or choose **Check for updates** to open the Releases page in your browser, or quit. When **Audriva Eclipse** is running with a headset connected, the same menu shows the headset name and battery, an ANC mode submenu (Off, Transparency, ANC Light / Medium / Deep / Smart), and **Open Audriva Eclipse**.
+7. **Minimize** keeps Audriva on the taskbar. **Close (`×`)** hides it to the tray (`Hidden in the tray.`) and pauses all visual timers, audio-session polling and caches (polling resumes when the window is shown again). Right-click the tray icon to quick-connect, disconnect, toggle **Auto-connect on launch** or **Start with Windows** (it starts hidden in the tray), or choose **Check for updates** to open the Releases page in your browser, or quit. When **Audriva Eclipse** is running with a headset connected, the same menu shows the headset name and battery, an ANC mode submenu (Off, Transparency, ANC Light / Medium / Deep / Smart), and **Open Audriva Eclipse**.
 
 ### Phone volume limitation
 
-`AudioPlaybackConnection` does not expose a direct per-connection volume property. Audriva inspects Core Audio sessions on the default render endpoint and adjusts only sessions owned by the Audriva process. If Windows routes the incoming Bluetooth stream through a system-owned or mixed-process session instead, the volume slider and Mute button **remain disabled** with an explanatory tooltip rather than modifying your headset's master volume.
+`AudioPlaybackConnection` does not expose a direct per-connection volume property. Audriva inspects Core Audio sessions on the default render endpoint and adjusts only sessions owned by the Audriva process. If Windows routes the incoming Bluetooth stream through a system-owned or mixed-process session instead, the **Input gain** slider and Mute button **remain disabled** with an explanatory tooltip rather than modifying your headset's master volume.
 
 ---
 
@@ -273,7 +272,7 @@ Windows did not expose a separate audio session that belongs to Audriva. Audriva
 No. Audriva installs per user, uses no virtual audio driver, and makes no network connections. It runs as a standard user. See [Privacy and security](#privacy-and-security) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 **Where does Audriva store my settings?**
-Only three values in the registry under `HKCU\Software\Audriva`: `DarkMode`, `LastDeviceId`, and `AutoConnect`. It writes no files and no logs. See [Privacy and security](#privacy-and-security) and [SECURITY.md](SECURITY.md).
+Three values in the registry under `HKCU\Software\Audriva`: `DarkMode`, `LastDeviceId`, and `AutoConnect`. At each launch Audriva also writes one cached copy of its own icon to `%LOCALAPPDATA%\Audriva\NotificationIcon.png` and registers its notification identity under `HKCU\Software\Classes\AppUserModelId\Audriva.Audriva` so notifications show the right name and icon. It writes no logs. See [Privacy and security](#privacy-and-security) and [SECURITY.md](SECURITY.md).
 
 **Why does Windows show a SmartScreen warning?**
 `Audriva.exe` is not code-signed. Check the SHA-256 hash against `Audriva.exe.sha256` from the same release before you run it. See [Download and install](#download-and-install).
@@ -285,7 +284,7 @@ Yes. Audriva uses the MIT License. See [Notice and license](#notice-and-license)
 
 ## Building and verification
 
-Continuous integration runs on every push and pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)): it builds the solution, runs the IPC tests, runs the static quality checks, and publishes `Audriva.exe` plus `Audriva.exe.sha256` as build artifacts.
+Continuous integration runs on every push to `main` and every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)): it builds the solution, runs the IPC tests, runs the static quality checks, and publishes `Audriva.exe` plus `Audriva.exe.sha256` as build artifacts.
 
 CodeQL ([.github/workflows/codeql.yml](.github/workflows/codeql.yml)) scans the C# code and the workflow files on every push to `main`, on pull requests, and weekly. Dependabot ([.github/dependabot.yml](.github/dependabot.yml)) opens weekly pull requests when a GitHub Action or a .NET dependency has a new version.
 
@@ -340,13 +339,15 @@ Audriva/
 │   ├── ConstellationHeaderRenderer.cs  # Procedural deep-universe renderer
 │   ├── ConstellationHeaderPanel.cs     # Header, body, buffered and crossfade panels
 │   ├── CelestialEventController.cs     # Rare celestial events and mascot Easter egg
-│   └── StudioControls.cs               # Variable fonts, flat slider, status dot and list box
+│   ├── StudioControls.cs               # Variable fonts, flat slider, status dot and list box
+│   └── TrayMenuRenderer.cs             # Themed tray context-menu renderer
 ├── tests/Audriva.Tests/                # IPC message tests for the Eclipse bridge client
 ├── docs/
 │   ├── ARCHITECTURE.md                 # System design and Windows integration map
 │   ├── COMPATIBILITY.md                # Tested phones, adapters, Windows builds and A2DP sink guide
 │   ├── QA-CHECKLIST.md                 # Manual and hardware release checklist
-│   └── images/                         # Screenshots, diagrams and banner used in this README
+│   └── images/                         # Screenshots, diagram and social preview banner
+├── packaging/winget/                   # Winget manifests for the portable package
 ├── Build-Release.ps1                   # Single-file x64 publish script
 ├── Install-Audriva.ps1                 # Per-user Windows installer and registrar
 ├── Uninstall-Audriva.ps1               # Clean Windows uninstaller
@@ -370,7 +371,7 @@ For the internal design, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Privacy and security
 
-- **Local only:** stores only user preferences under `HKCU\Software\Audriva` (`DarkMode`, `LastDeviceId`, `AutoConnect`) and, when **Start with Windows** is enabled, `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Audriva`. No audio or usage data leaves your machine.
+- **Local only:** stores user preferences under `HKCU\Software\Audriva` (`DarkMode`, `LastDeviceId`, `AutoConnect`), its notification identity under `HKCU\Software\Classes\AppUserModelId\Audriva.Audriva`, a cached copy of its own icon at `%LOCALAPPDATA%\Audriva\NotificationIcon.png`, and, only when **Start with Windows** is enabled, `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Audriva`. It writes no other files and no logs, and no audio or usage data leaves your machine.
 - **No elevated permissions:** runs strictly as `asInvoker`.
 - **Single-instance safety:** uses the `Local\Audriva` mutex and activates the running window on duplicate launches.
 - **Zero third-party dependencies:** built only on .NET 10, WinForms, WinRT Bluetooth APIs, and documented Win32/COM interfaces.

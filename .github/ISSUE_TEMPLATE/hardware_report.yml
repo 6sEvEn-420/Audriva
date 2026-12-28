@@ -1,0 +1,77 @@
+name: Hardware report
+description: Share a working or failing phone, Bluetooth adapter, or Windows build so docs/COMPATIBILITY.md stays accurate.
+title: "[Hardware]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping grow the compatibility list. Do **not** include your Bluetooth address, phone number, or other personal data. Please do not use this form for security problems — see SECURITY.md instead.
+
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Works
+        - Partially works
+        - Fails
+    validations:
+      required: true
+
+  - type: input
+    id: phone
+    attributes:
+      label: Phone model
+      description: Model name and Android or iOS version.
+      placeholder: "Nothing Phone (4a) Pro, Android 16"
+    validations:
+      required: true
+
+  - type: input
+    id: adapter
+    attributes:
+      label: Bluetooth adapter
+      description: Adapter name, or your PC model if the adapter is built in.
+      placeholder: "MediaTek MT7921"
+    validations:
+      required: true
+
+  - type: input
+    id: windows
+    attributes:
+      label: Windows edition, version, and build
+      description: Press Win+R, type winver, and copy the edition and build number.
+      placeholder: "Windows 11 Home, build 26300"
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Audriva version
+      description: Find it in the installed apps list or on the Release page.
+      placeholder: "0.5.1"
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened?
+      description: For a failure or partial result, describe what you tried and any message Audriva showed. For a success, the output device you used is helpful.
+      placeholder: |
+        Installed with Install-Audriva.ps1.
+        Selected the phone, clicked Connect, pressed play on the phone.
+        Audio played on the PC speakers with the PC sound.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I did not include my Bluetooth address or other personal data.
+          required: true
+        - label: This report is not a security problem (those go through SECURITY.md).
+          required: true

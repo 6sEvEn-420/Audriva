@@ -44,18 +44,22 @@ internal static class TuneBridgeClient
     {
         try
         {
-            using var pipe = new NamedPipeClientStream(".", PipeName, PipeDirection.InOut, PipeOptions.None);
-            pipe.Connect(timeoutMs);
+            // One deadline covers connect, write and read so a stalled Eclipse pipe
+            // can never freeze the tray menu or the UI thread.
+            using var deadline = new CancellationTokenSource(Math.Max(1, timeoutMs));
+            var token = deadline.Token;
+            using var pipe = new NamedPipeClientStream(".", PipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
+            pipe.ConnectAsync(token).GetAwaiter().GetResult();
 
             var tx = Encoding.UTF8.GetBytes(jsonLine + "\n");
-            pipe.Write(tx, 0, tx.Length);
-            pipe.Flush();
+            pipe.WriteAsync(tx.AsMemory(), token).AsTask().GetAwaiter().GetResult();
+            pipe.FlushAsync(token).GetAwaiter().GetResult();
 
             var rx = new byte[1024];
             int total = 0;
             while (total < rx.Length)
             {
-                int n = pipe.Read(rx, total, rx.Length - total);
+                int n = pipe.ReadAsync(rx.AsMemory(total, rx.Length - total), token).AsTask().GetAwaiter().GetResult();
                 if (n <= 0) break;
                 int nl = Array.IndexOf(rx, (byte)'\n', total, n);
                 total += n;
@@ -72,7 +76,7 @@ internal static class TuneBridgeClient
         }
         catch
         {
-            // Audriva Eclipse not running or busy; stay completely silent and non-blocking.
+            // Audriva Eclipse not running, busy or slow; stay completely silent and non-blocking.
             return null;
         }
     }

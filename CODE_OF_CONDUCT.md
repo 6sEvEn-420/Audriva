@@ -33,7 +33,7 @@ This Code of Conduct applies in all project spaces (repository, issues, pull req
 
 ## Reporting
 
-If you experience or witness unacceptable behavior, report it privately to the maintainer through the [Security tab](https://github.com/6sEvEn-420/Audriva/security) or by opening a confidential note through GitHub. All reports will be reviewed and investigated promptly and fairly. Maintainers must respect the privacy and security of the reporter.
+If you experience or witness unacceptable behavior, report it privately to the maintainer through [GitHub](https://github.com/6sEvEn-420), or use [GitHub's report abuse form](https://github.com/contact/report-abuse). All reports will be reviewed and investigated promptly and fairly. Maintainers must respect the privacy and security of the reporter.
 
 ## Enforcement Guidelines
 

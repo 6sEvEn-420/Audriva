@@ -8,7 +8,7 @@ Releases are made from `main` only. If you are not a maintainer, you do not need
 
 1. You update the version numbers and `CHANGELOG.md` in one commit.
 2. You create an annotated tag named `vX.Y.Z` (for example `v0.5.0`) and push it.
-3. The `Release` workflow ([.github/workflows/release.yml](.github/workflows/release.yml)) runs on any `v*` tag. It runs `Test-Quality.ps1`, builds with `Build-Release.ps1`, and creates a GitHub Release with:
+3. The `Release` workflow ([.github/workflows/release.yml](.github/workflows/release.yml)) runs on any `v*` tag. It first checks that the tag matches the `<Version>` in `Audriva.csproj` and `$appVersion` in `Install-Audriva.ps1`. Then it builds with 0 warnings, runs `Test-Quality.ps1` and `Test-StaticQuality.py`, publishes with `Build-Release.ps1`, and creates a GitHub Release with the matching `CHANGELOG.md` section as the notes and these assets:
    - `Audriva.exe`
    - `Audriva.exe.sha256`
    - `Install-Audriva.ps1`
@@ -35,9 +35,14 @@ Change the version in every place below. Keep them all the same.
 | --- | --- |
 | `src/Audriva/Audriva.csproj` | `<Version>`, `<AssemblyVersion>` (four parts, ending in `.0`), `<FileVersion>` (four parts, ending in `.0`) |
 | `Install-Audriva.ps1` | `$appVersion = 'X.Y.Z'` |
-| `README.md` | The version badge (`version-X.Y.Z`) and the sentence "**X.Y.Z** is the current version." |
+| `README.md` | The version badge (`version-X.Y.Z`) and the sentence "**X.Y.Z** is the latest tagged release." |
+| `SECURITY.md` | The supported-versions table (`X.Y.Z` = Yes, `< X.Y.Z` = No) |
 | `docs/QA-CHECKLIST.md` | The title line `# Audriva X.Y.Z — QA and release checklist` |
 | `docs/COMPATIBILITY.md` | The line "last checked on … with **Audriva X.Y.Z**" when you re-test hardware |
+| `Test-Quality.ps1` | The version check `Version metadata is X.Y.Z` |
+| `Test-StaticQuality.py` | The version check `Version metadata is X.Y.Z` (update it in both places) |
+| `.github/ISSUE_TEMPLATE/bug_report.yml` | The `version` field placeholder |
+| `packaging/winget/` | A new `manifests/a/Audriva/Audriva/X.Y.Z/` folder (see [Winget manifest](#winget-manifest)) |
 
 Do not change the version of a release that is already published. If a published release is broken, release a new PATCH version instead.
 
@@ -62,10 +67,10 @@ Run these on Windows with the .NET 10 SDK. All must pass:
 # Build with 0 warnings and 0 errors
 dotnet build Audriva.sln -c Release
 
-# 81 static checks + IPC tests, then publish artifacts\win-x64\Audriva.exe and .sha256
+# 80 static checks plus the 4 IPC tests (reported as check 81), then publish artifacts\win-x64\Audriva.exe and .sha256
 .\Test-Quality.ps1 -Build
 
-# Cross-platform Python static checks (Python 3.9+)
+# Cross-platform Python static checks (82 checks, Python 3.9+)
 python .\Test-StaticQuality.py
 ```
 
@@ -99,24 +104,22 @@ gh run watch <run-id> -R 6sEvEn-420/Audriva --exit-status
 
 If the run fails, read the failed step with `gh run view <run-id> --log-failed`. Fix the cause on `main`, then see [If the workflow fails](#if-the-workflow-fails).
 
-## Step 6 — Add the release notes
+## Step 6 — Check the release notes
 
-The workflow creates the release with a short placeholder note. Replace it with the matching section from `CHANGELOG.md`:
+The workflow fills the release notes from the `## X.Y.Z` section of `CHANGELOG.md` (without the heading line) and adds a short download footer. Look at the release page and edit the notes if the wording needs a fix:
 
-1. Copy the `## X.Y.Z` section (without the `##` heading line, or with it — either reads well) into a file named `notes.md`.
-2. Add this at the end:
-   ```markdown
-   ---
+```powershell
+gh release view vX.Y.Z -R 6sEvEn-420/Audriva
+```
 
-   **Download:** `Audriva.exe` (needs the .NET 10 Desktop Runtime x64), `Audriva.exe.sha256` for hash checking, `Install-Audriva.ps1` and `Uninstall-Audriva.ps1`. See the README for install steps.
-   ```
-3. Save the notes:
-   ```powershell
-   gh release edit vX.Y.Z -R 6sEvEn-420/Audriva --notes-file notes.md
-   ```
-4. Delete `notes.md`.
+You can edit in the browser: Releases → **Audriva X.Y.Z** → Edit. For a larger rewrite, save the text to `notes.md` and run:
 
-You can also edit the notes in the browser: Releases → **Audriva X.Y.Z** → Edit.
+```powershell
+gh release edit vX.Y.Z -R 6sEvEn-420/Audriva --notes-file notes.md
+Remove-Item notes.md
+```
+
+Keep the file in UTF-8 without a byte order mark (`Set-Content -Encoding utf8NoBOM notes.md` in PowerShell 7, or `[System.IO.File]::WriteAllText("$PWD\notes.md", $text, [System.Text.UTF8Encoding]::new($false))` in Windows PowerShell 5.1) so characters such as `→` and `·` survive.
 
 ## Step 7 — Check the release
 
@@ -151,7 +154,7 @@ Then validate the folder and commit:
 winget validate --manifest .\packaging\winget\manifests\a\Audriva\Audriva\X.Y.Z
 ```
 
-To publish the package, open a pull request to `microsoft/winget-pkgs` with the folder copied to `manifests/a/Audriva/Audriva/X.Y.Z/`.
+To publish the package, open a pull request to `microsoft/winget-pkgs` with the folder copied to `manifests/a/Audriva/Audriva/X.Y.Z/`. `Audriva` is a working name, so the `Audriva.Audriva` identifier is not an official publisher prefix: winget moderation may ask you to rename the identifier or choose a publisher before the first submission. If that happens, update the manifests and the README winget command together.
 
 ## If the workflow fails
 
@@ -165,7 +168,7 @@ git tag -a vX.Y.Z -m "Audriva X.Y.Z"
 git push origin vX.Y.Z
 ```
 
-If the release was created but the assets or notes are wrong: fix the problem on `main`, tell users in a new PATCH release, and do not move the old tag. A moved tag breaks the link between the tag and the binary that people already downloaded.
+If the release was created but the notes are wrong, edit the notes in place (see [Step 6](#step-6--check-the-release-notes)) and do not move the tag. If the assets or the binary are wrong, fix the problem on `main`, tell users in a new PATCH release, and do not move the old tag. A moved tag breaks the link between the tag and the binary that people already downloaded.
 
 ## Manual release (only if Actions is unavailable)
 
@@ -193,12 +196,12 @@ gh release create vX.Y.Z `
 - [ ] Version updated in all files in the table
 - [ ] `CHANGELOG.md` has the `X.Y.Z` section and a fresh `Unreleased` heading
 - [ ] `dotnet build Audriva.sln -c Release` passes with 0 warnings
-- [ ] `.\Test-Quality.ps1 -Build` passes (81/81 + IPC tests), `Audriva.exe` produced
-- [ ] `python .\Test-StaticQuality.py` passes (80/80)
+- [ ] `.\Test-Quality.ps1 -Build` passes (80 static checks plus the 4 IPC tests, reported as 81/81), `Audriva.exe` produced
+- [ ] `python .\Test-StaticQuality.py` passes (82/82)
 - [ ] Hardware checks done or the gap is stated in the commit message
 - [ ] Commit `Release vX.Y.Z` pushed to `main`
 - [ ] Annotated tag `vX.Y.Z` pushed
-- [ ] `Release` workflow passed
-- [ ] Release notes replaced with the changelog section
+- [ ] `Release` workflow passed (tag matches the project and installer version)
+- [ ] Release notes from the changelog section read correctly
 - [ ] Assets present and SHA-256 matches the downloaded exe
 - [ ] Installer tested on a clean Windows PC or VM

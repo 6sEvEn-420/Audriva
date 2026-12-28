@@ -5,16 +5,16 @@ Audriva is a selected working name and has not undergone formal trademark cleara
 ## A. Automated checks available in the source package
 
 - [x] Cross-platform static source QA script added (`python Test-StaticQuality.py`).
-- [x] 80/80 Python static assertions pass.
+- [x] 82/82 Python static assertions pass.
 - [x] 80 PowerShell static checks plus the 4 IPC message tests (reported as check 81) pass with `Test-Quality.ps1`.
 - [x] C# delimiter scan passed for all .cs files.
 - [x] Project and manifest XML parsed successfully.
 - [x] ICO resource directory and image offsets validated.
-- [x] ZIP integrity checked after packaging.
-- [x] CI workflow runs the build, tests, static checks and release publish on GitHub Actions.
-- [ ] Run `Test-Quality.ps1` on Windows PowerShell 5.1 / PowerShell 7.
-- [ ] Run `Test-Quality.ps1 -Build` with the .NET 10 SDK.
-- [ ] Confirm generated `artifacts\win-x64\Audriva.exe` launches.
+- [x] Single-file x64 publish script and SHA-256 generation verified through the CI build.
+- [x] CI workflow builds, tests, runs the static checks and uploads the release artifacts; the Release workflow publishes them on a `v*` tag.
+- [ ] Run `Test-Quality.ps1` on both Windows PowerShell 5.1 and PowerShell 7.
+- [x] `dotnet build Audriva.sln -c Release` passes with 0 warnings and 0 errors on the .NET 10 SDK.
+- [x] Confirm generated `artifacts\win-x64\Audriva.exe` launches.
 
 The static tests verify source structure and safety invariants. They do not compile C#, invoke WinRT/Core Audio COM, render WinForms controls, or exercise actual Bluetooth hardware.
 
@@ -37,8 +37,8 @@ The static tests verify source structure and safety invariants. They do not comp
 - [ ] Play phone and laptop media simultaneously; both sources remain audible.
 - [ ] Pause/resume phone media; Bluetooth audio resumes without restarting Audriva.
 - [ ] Switch Windows default output during playback; verify behaviour and reconnect if Windows replaces the endpoint.
-- [ ] Disconnect Realme Buds Wireless 5 ANC during playback; no crash or stuck state.
-- [ ] Reconnect Realme Buds and select them as default output; audio resumes.
+- [ ] Disconnect the active output device (headphones or earbuds) during playback; no crash or stuck state.
+- [ ] Reconnect that output device and select it as the default output; audio resumes.
 - [ ] Change Windows master volume; normal endpoint-volume behaviour remains intact.
 - [ ] Change default playback devices repeatedly; no stale COM session references.
 - [ ] Play phone audio for at least 30 minutes, then for several hours; no progressive degradation.
@@ -84,9 +84,15 @@ The static tests verify source structure and safety invariants. They do not comp
 - [ ] Move the app between monitors with different DPI; verify per-monitor rescaling.
 - [ ] Minimize and restore using the taskbar; window returns normally.
 - [ ] Close to tray; tray menu and tray double-click restore the window.
+- [ ] While connected, close to tray; audio-session polling stops and the status dot does not pulse. Show the window again; polling resumes and the pulse returns if Audriva is still connecting or retrying.
+- [ ] Drag the **Input gain** slider while connected; the 1.5-second poll never pulls the thumb back under the pointer mid-drag.
 - [ ] Launch a second instance; existing window activates rather than starting another receiver.
 - [ ] Change Audriva theme while running; controls update consistently.
 - [ ] Press `Ctrl+T`; the theme toggles the same as a click on the theme button, and the choice is saved.
+- [ ] Right-click the tray icon in light and dark mode; the menu, hover highlight, separators and check marks match the app theme.
+- [ ] Tray **Check for updates** opens the GitHub Releases page in the default browser; if no browser can start, a tray balloon reports the failure.
+- [ ] With **Start with Windows** enabled and **Auto-connect on launch** off, sign in again; Audriva starts hidden in the tray (`--tray`) with no window, and double-clicking the tray icon shows it.
+- [ ] Toggle **Start with Windows** off; `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Audriva` is removed.
 - [ ] On Windows 11, verify dark title bar and light caption text when Audriva is dark, even if Windows system theme is light.
 - [ ] Verify light title bar in Audriva light mode, even if Windows system theme is dark.
 - [ ] Verify the taskbar/title/tray icon remains the alien-with-headphones icon.
@@ -105,7 +111,7 @@ The static tests verify source structure and safety invariants. They do not comp
 - [ ] Verify tab order, keyboard navigation, Enter/Space activation and slider arrows.
 - [ ] Verify empty list instructions and discovery error messages.
 - [ ] Verify connected label remains normal foreground color (not green).
-- [ ] Verify only the connection state, not volume-session discovery, controls `Phone connected` / `Phone not connected`.
+- [ ] Verify only the connection state, not volume-session discovery, controls the status readout (`Standby`, `Connecting`, `Live`, `Disconnected`).
 
 ## H. Configuration, install and security tests
 
@@ -117,8 +123,8 @@ The static tests verify source structure and safety invariants. They do not comp
 - [ ] App icon appears correctly in Explorer, Start, taskbar and notification area.
 - [ ] Run from a folder path containing spaces.
 - [ ] Run under a standard user account without administrator privileges.
-- [ ] Verify Defender/SmartScreen behaviour on the signed/distribution package.
-- [ ] Verify app creates no telemetry, analytics, network traffic, audio files or persistent diagnostic logs.
+- [ ] Verify Defender/SmartScreen behavior on the unsigned release assets, and that the README hash check matches the release.
+- [ ] Verify app creates no telemetry, analytics, network traffic, audio files or persistent diagnostic logs, and writes only the documented registry keys and `%LOCALAPPDATA%\Audriva\NotificationIcon.png`.
 
 ## I. Performance measurements
 
@@ -140,7 +146,7 @@ Record actual measurements; do not infer them from source code. Suggested accept
 
 Do not call Audriva production-ready until the Windows build, Windows PowerShell tests, WinForms/DWM rendering, Bluetooth hardware tests, stress/fault tests and performance measurements above have been completed on the target laptop. Independent phone volume remains conditional on Windows exposing a distinct Audriva-owned audio session; no shared endpoint-volume fallback is permitted.
 
-### Additional 0.3.6 watcher/resource checks
+### Additional watcher and resource checks
 
 - [ ] Force/observe a DeviceWatcher abort (for example, restart the Windows Bluetooth service) and confirm Audriva reports discovery stopped unexpectedly rather than silently freezing the list.
 - [ ] Refresh devices repeatedly and confirm the old watcher does not update the list after replacement.
@@ -148,15 +154,21 @@ Do not call Audriva production-ready until the Windows build, Windows PowerShell
 
 ### Tray notification wording
 
-- [ ] Verify tray notification title is "Audriva" and body is "Running in the background."
+- [ ] Verify the close-to-tray balloon title is "Audriva" and the body is "Hidden in the tray."
 - [ ] Confirm no promotional wording or instructions appear in the notification.
 
+### Theme-transition regression checks
 
-## 0.3.10 theme-transition-only regression checks
+- [ ] Confirm the app opens with the saved light/dark preference immediately (no startup animation).
+- [ ] Toggle light to dark and dark to light; the native light-mode control layout and button appearances must not change.
+- [ ] Confirm the transition lasts about 220 ms and animates the client colours and Windows 11 caption/text colours where supported.
+- [ ] Click the theme button rapidly more than once; the transition reverses from its current frame without snapping.
+- [ ] Close Audriva during a transition; shutdown completes without a timer callback or disposal exception.
+- [ ] Recheck Bluetooth discovery, connection, reconnection and tray behavior are unchanged.
 
-- Confirm the app opens with the saved light/dark preference immediately (no startup animation).
-- Toggle light to dark and dark to light; the original 0.3.6 control layout and button appearances must not change.
-- Confirm the transition lasts about 220 ms and animates the client colours and Windows 11 caption/text colours where supported.
-- Click the theme button rapidly more than once; the transition should reverse from its current frame without snapping.
-- Close Audriva during a transition; shutdown should complete without a timer callback or disposal exception.
-- Recheck Bluetooth discovery, connection, reconnection and tray behavior are unchanged.
+### Accessibility and reduced motion
+
+- [ ] Turn on a Windows High Contrast theme; Audriva switches to system colours, the sky and celestial events are hidden, and the tray menu uses the system style.
+- [ ] Turn High Contrast off while Audriva is open; the saved light/dark theme returns and the current theme is preserved.
+- [ ] Turn off Settings > Accessibility > Visual effects > Animation effects; the theme toggle is instant, the status dot does not pulse, and no celestial events appear.
+- [ ] With animations on, theme toggle, crossfade and tray notifications behave as before.

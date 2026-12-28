@@ -7,11 +7,29 @@ All notable changes to **Audriva** are documented in this file.
 ### Changed
 - **Tray menu follows the theme:** the right-click menu of the tray icon now uses the current light or dark palette. Before, it used the Windows default light menu. Text, hover, separators, check marks and the submenu arrow use the app colors.
 - **README first-run help:** new section **If Windows shows a SmartScreen warning** explains the hash check and the **More info → Run anyway** steps for the unsigned exe. The troubleshooting section now has groups for install and first run, phone connection, sound, and the app window and tray.
+- **High DPI theme transition:** the crossfade overlay now draws the old and new frames at the panel's real pixel size, so the transition stays sharp and aligned on 125–200% display scaling.
+- **Rapid theme toggles:** pressing the theme button twice quickly now reverses the transition smoothly from the current planet position instead of jumping.
+- **High Contrast:** when a Windows High Contrast theme is on, Audriva uses system colours, hides the sky and celestial events, and uses the system tray menu. Turning High Contrast off restores the saved light or dark theme. A change to Windows contrast, colour or animation settings applies while the app is open.
+- **Reduced motion:** when Windows animation effects are off, the theme toggle applies instantly with no crossfade, the status dot does not pulse, and no celestial events run.
+- **Input gain slider:** releasing the mouse outside the window or disabling the slider no longer leaves it stuck in a drag, and mouse-wheel input over the slider no longer scrolls the page.
+- **Resources and accessibility:** window cleanup now runs from both close and dispose paths, so timers, the tray icon, the menu and the tooltip are always released. Holding Enter or Space on the theme toggle no longer flips the theme repeatedly. The status text length is cached instead of measured on every pulse frame.
 
 ### Added
 - **Start with Windows, hidden in the tray:** when **Start with Windows** is on (tray menu or `Install-Audriva.ps1 -StartWithWindows`), Audriva starts at sign-in with `--tray`. It opens no window and shows only the tray icon. A normal launch still opens the window.
 - **Check for updates:** the tray menu has a new **Check for updates** item. It opens the GitHub Releases page in the default browser. It does not check the version in the background and sends no data. If the browser cannot start, a tray balloon shows the error.
 - **Winget manifest for 0.5.1:** `packaging/winget/manifests/a/Audriva/Audriva/0.5.1/` holds the version, installer and locale files for `Audriva.Audriva`. The installer type is `portable`, the URL points to the 0.5.1 `Audriva.exe` release asset, and the manifest lists the .NET 10 Desktop Runtime as a dependency. The README has a winget install option and `RELEASING.md` explains how to update the manifest for a new version.
+- **Hardware report issue form:** a new issue form lets owners of working phones, adapters and Windows builds share their setup for [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+- **Release workflow checks:** the `Release` workflow now checks that the pushed tag matches the version in `Audriva.csproj` and `Install-Audriva.ps1`, runs the same build and static checks as CI, and fills the release notes from the matching `CHANGELOG.md` section. Existing releases keep their notes; edit them in place if needed.
+
+### Fixed
+- **Headset menu never blocks the window:** each Audriva Eclipse pipe query now has one deadline covering connect, write and read, so a stalled companion app cannot freeze the tray menu. A malformed reply with no headset name no longer throws.
+- **Reconnect status:** the status now stays on `Connecting` with the amber pulse during automatic reconnect backoff instead of briefly showing `Disconnected` between attempts. The pulse also returns when the window is shown from the tray.
+- **Connection close during connect:** a connection that opens and then closes within the same attempt is no longer treated as live.
+- **Hidden-window footprint:** closing to the tray now also stops the audio-session poll; it resumes when the window is shown again. The 1.5-second poll no longer overwrites the Input gain slider while you are dragging it.
+- **Audio-session fallback:** when Windows stops exposing an Audriva session, the percentage readout, mute button text and slider appearance now reset together with the disabled controls.
+- **Install and uninstall scripts:** the uninstaller now removes the empty `%LOCALAPPDATA%\Audriva` folder, deletes its install folder with `Remove-Item -LiteralPath` from a detached PowerShell process instead of `cmd /c ping ... & rmdir`, and the registered uninstall command uses the full Windows PowerShell path. The embedded fallback uninstaller in `Install-Audriva.ps1` matches `Uninstall-Audriva.ps1`.
+- **Release optimization scope:** single-file x64 publish settings (`Optimize`, `DebugType`, `DebugSymbols`) now apply to Release builds only, so Debug builds keep symbols.
+- **Notification icon cache checks:** the quality scripts now verify that only `NotificationIdentity.cs` writes to disk (the cached notification icon) instead of scanning for a few stream types.
 
 ## 0.5.1 — Installer and Release Asset Fixes
 
@@ -34,7 +52,7 @@ All notable changes to **Audriva** are documented in this file.
 - New README with real dark and light screenshots (`docs/images/`), a download section for GitHub Releases, a comparison table, a table of contents, and updated quality-check counts.
 - New `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), `.gitattributes`, pull request template, bug report and feature request issue forms.
 - New GitHub Actions: `CI` builds, tests, runs static checks, and uploads the release binary; `Release` publishes a GitHub Release with `Audriva.exe` and its SHA-256 file on every `v*` tag.
-- `SECURITY.md` now documents GitHub private vulnerability reporting; `CONTRIBUTING.md` and `docs/QA-CHECKLIST.md` match the current 0.4.0 checks.
+- `SECURITY.md` now documents GitHub private vulnerability reporting; `CONTRIBUTING.md` and `docs/QA-CHECKLIST.md` match the current checks.
 - Added `global.json` to pin the .NET 10 SDK, so CI runners with a newer SDK still build with .NET 10.
 - Added `docs/COMPATIBILITY.md`: tested Windows builds, Bluetooth adapters and phones, the A2DP sink requirement in plain words, a PowerShell check for the sink service, known limitations, and how to share your setup. Linked from the README.
 - Added `docs/images/social-preview.png` (1280×640) for the GitHub social preview image.

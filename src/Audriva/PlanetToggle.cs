@@ -4,7 +4,7 @@ namespace Audriva;
 
 /// <summary>
 /// Upgraded Sun &lt;-&gt; Saturn morphing theme toggle matching Audriva's layout,
-/// with warm glowing solar corona, 60-deg spinning tapered rays, 3D-shaded
+/// with warm glowing solar corona, 8 spinning solar rays, 3D-shaded
 /// Saturn sphere, 4 atmospheric cloud bands, dual-band Cassini-division rings,
 /// subtle hover lift, and tactile mid-morph scale pulse.
 /// Supports transparent backgrounds so Saturn floats cleanly over the dark sky.
@@ -31,7 +31,9 @@ internal sealed class PlanetToggle : Control
 
     private double _value;
     private bool _darkMode;
+    private bool _highContrast;
     private bool _hovered;
+    private bool _keyHeld;
 
     public PlanetToggle()
     {
@@ -60,9 +62,10 @@ internal sealed class PlanetToggle : Control
         Invalidate();
     }
 
-    public void SetPalette(bool darkMode)
+    public void SetPalette(bool darkMode, bool highContrast = false)
     {
         _darkMode = darkMode;
+        _highContrast = highContrast;
         if (BackColor != Color.Transparent)
             BackColor = Color.Transparent;
         Invalidate();
@@ -90,6 +93,7 @@ internal sealed class PlanetToggle : Control
 
     protected override void OnLostFocus(EventArgs e)
     {
+        _keyHeld = false;
         base.OnLostFocus(e);
         Invalidate();
     }
@@ -97,10 +101,23 @@ internal sealed class PlanetToggle : Control
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        if (e.KeyCode != Keys.Enter && e.KeyCode != Keys.Space)
+            return;
+        e.Handled = true;
+        // Ignore keyboard auto-repeat: holding Space or Enter toggles once, like a native button.
+        if (_keyHeld)
+            return;
+        _keyHeld = true;
+        OnClick(EventArgs.Empty);
+    }
+
+    protected override void OnKeyUp(KeyEventArgs e)
+    {
+        base.OnKeyUp(e);
         if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space)
         {
+            _keyHeld = false;
             e.Handled = true;
-            OnClick(EventArgs.Empty);
         }
     }
 
@@ -114,7 +131,7 @@ internal sealed class PlanetToggle : Control
         if (Focused && ShowFocusCues)
         {
             using var path = RoundedRect(new RectangleF(1.5f, 1.5f, Width - 3.5f, Height - 3.5f), 4f * scale);
-            using var focusPen = new Pen(_darkMode ? DarkSun : LightSun, 1.4f * scale);
+            using var focusPen = new Pen(_highContrast ? SystemColors.ControlText : (_darkMode ? DarkSun : LightSun), 1.4f * scale);
             g.DrawPath(focusPen, path);
         }
 
@@ -124,12 +141,15 @@ internal sealed class PlanetToggle : Control
         var state = g.Save();
         g.TranslateTransform(Width / 2f, Height / 2f);
         g.ScaleTransform(scale * midPulse * hoverBoost, scale * midPulse * hoverBoost);
-        DrawPlanetGeometry(g, _value, _darkMode);
+        if (_highContrast)
+            DrawHighContrastGlyph(g, _value);
+        else
+            DrawPlanetGeometry(g, _value, _darkMode);
         g.Restore(state);
     }
 
     /// <summary>Draws the exact morphing Sun/Saturn icon at arbitrary coordinates (used by crossfade overlay).</summary>
-    internal static void DrawAt(Graphics g, float cx, float cy, float dpiScale, double value, bool darkMode)
+    internal static void DrawAt(Graphics g, float cx, float cy, float dpiScale, double value, bool darkMode, bool highContrast = false)
     {
         double clamped = Math.Clamp(value, 0d, 1d);
         float midPulse = 1f + (0.12f * MathF.Sin((float)(clamped * Math.PI)));
@@ -138,8 +158,41 @@ internal sealed class PlanetToggle : Control
         g.PixelOffsetMode = PixelOffsetMode.HighQuality;
         g.TranslateTransform(cx, cy);
         g.ScaleTransform(dpiScale * midPulse, dpiScale * midPulse);
-        DrawPlanetGeometry(g, clamped, darkMode);
+        if (highContrast)
+            DrawHighContrastGlyph(g, clamped);
+        else
+            DrawPlanetGeometry(g, clamped, darkMode);
         g.Restore(state);
+    }
+
+    private static void DrawHighContrastGlyph(Graphics g, double t)
+    {
+        float r = 6.0f + (1.7f * (float)t);
+        using var brush = new SolidBrush(SystemColors.ControlText);
+        using var pen = new Pen(SystemColors.ControlText, 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+        g.FillEllipse(brush, -r, -r, r * 2f, r * 2f);
+        if (t < 0.5d)
+        {
+            float inner = r + 2.2f;
+            float outer = inner + 2.6f;
+            for (int i = 0; i < 8; i++)
+            {
+                double angle = i * 45.0 * Math.PI / 180.0;
+                g.DrawLine(
+                    pen,
+                    (float)Math.Cos(angle) * inner,
+                    (float)Math.Sin(angle) * inner,
+                    (float)Math.Cos(angle) * outer,
+                    (float)Math.Sin(angle) * outer);
+            }
+        }
+        else
+        {
+            var state = g.Save();
+            g.RotateTransform(-27f);
+            g.DrawEllipse(pen, -14.5f, -4.6f, 29f, 9.2f);
+            g.Restore(state);
+        }
     }
 
     private static void DrawPlanetGeometry(Graphics g, double t, bool darkMode)
@@ -168,7 +221,7 @@ internal sealed class PlanetToggle : Control
             g.FillPath(pgb, haloPath);
         }
 
-        // 8 tapered solar rays rotating 60 deg as they retract.
+        // 8 round-capped solar rays rotating 60 deg as they retract.
         float rayLen = 3.6f * MathF.Pow(1f - (float)t, 1.1f);
         if (rayLen > 0.14f)
         {

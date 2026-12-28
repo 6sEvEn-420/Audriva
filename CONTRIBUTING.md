@@ -32,7 +32,7 @@ Add a label only when it fits. Maintainers can change labels at any time.
 
 - Windows 10 (build 19041+) or Windows 11
 - [.NET 10 SDK (x64)](https://dotnet.microsoft.com/download/dotnet/10.0)
-- Visual Studio 2022/2025, Rider, or VS Code with C# Dev Kit (open `Audriva.sln`)
+- Visual Studio 2022 17.14+ or Visual Studio 2026, Rider, or VS Code with C# Dev Kit (open `Audriva.sln`)
 - Optional: Python 3.9+ for the cross-platform static checks
 
 ## Build & Verify
@@ -52,7 +52,7 @@ dotnet build Audriva.sln -c Release
 python .\Test-StaticQuality.py
 ```
 
-Continuous integration runs the same build, tests, and checks on every push and pull request.
+Continuous integration runs the same build, tests, and checks on every push to `main` and every pull request.
 
 ### Automated dependency and security checks
 

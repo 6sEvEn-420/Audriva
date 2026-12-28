@@ -3,7 +3,7 @@
     Cleanly uninstalls Audriva and removes all per-user Windows registrations.
 
 .PARAMETER RemoveSettings
-    Also remove the saved theme preference registry key (HKCU\Software\Audriva).
+    Also remove the saved settings registry key (HKCU\Software\Audriva: DarkMode, LastDeviceId, AutoConnect).
 #>
 [CmdletBinding()]
 param(
@@ -55,16 +55,25 @@ if ($RemoveSettings -and (Test-Path -LiteralPath 'HKCU:\Software\Audriva')) {
     Remove-Item -LiteralPath 'HKCU:\Software\Audriva' -Recurse -Force
 }
 
-# Remove notification icon cache & install folder (scheduled if script runs from inside $installDir).
-$notifPng = Join-Path $env:LOCALAPPDATA 'Audriva\NotificationIcon.png'
+# Remove the notification icon cache, then the cache folder if nothing else is in it.
+$notifDir = Join-Path $env:LOCALAPPDATA 'Audriva'
+$notifPng = Join-Path $notifDir 'NotificationIcon.png'
 if (Test-Path -LiteralPath $notifPng) {
     Remove-Item -LiteralPath $notifPng -Force -ErrorAction SilentlyContinue
 }
+if ((Test-Path -LiteralPath $notifDir) -and -not (Get-ChildItem -LiteralPath $notifDir -Force -ErrorAction SilentlyContinue | Select-Object -First 1)) {
+    Remove-Item -LiteralPath $notifDir -Force -ErrorAction SilentlyContinue
+}
 
+# Remove the install folder. When this script runs from inside that folder, a hidden PowerShell
+# process waits for this one to exit and then removes the folder with Remove-Item -LiteralPath.
 if (Test-Path -LiteralPath $installDir) {
     $selfInInstall = $PSScriptRoot.TrimEnd('\') -ieq $installDir.TrimEnd('\')
     if ($selfInInstall) {
-        Start-Process -FilePath 'cmd.exe' -WindowStyle Hidden -ArgumentList "/c ping 127.0.0.1 -n 2 > nul & rmdir /s /q `"$installDir`""
+        $env:AUDRIVA_UNINSTALL_DIR = $installDir
+        $cleanup = 'Set-Location -LiteralPath $env:TEMP; Start-Sleep -Milliseconds 800; if (Test-Path -LiteralPath $env:AUDRIVA_UNINSTALL_DIR) { Remove-Item -LiteralPath $env:AUDRIVA_UNINSTALL_DIR -Recurse -Force -ErrorAction SilentlyContinue }'
+        $powershellExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+        Start-Process -FilePath $powershellExe -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"$cleanup`""
     }
     else {
         Remove-Item -LiteralPath $installDir -Recurse -Force
@@ -73,5 +82,5 @@ if (Test-Path -LiteralPath $installDir) {
 
 Write-Host "Audriva has been uninstalled and unregistered from Windows." -ForegroundColor Green
 if (-not $RemoveSettings) {
-    Write-Host "Theme preference under HKCU:\Software\Audriva was preserved (pass -RemoveSettings to delete it)."
+    Write-Host "Saved settings under HKCU:\Software\Audriva (DarkMode, LastDeviceId, AutoConnect) were preserved (pass -RemoveSettings to delete them)."
 }

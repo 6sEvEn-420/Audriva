@@ -25,7 +25,7 @@ internal enum PeekEdge
 ///
 /// Rarity ranking (total weight = 100):
 ///   - Common     (60%): Single Shooting Star — crisp tapered diagonal streak (0.76-1.12s)
-///   - Uncommon   (28%): Meteor Shower        — 4-7 staggered faint parallel streaks (2.2-3.4s)
+///   - Uncommon   (28%): Meteor Shower        — 4-7 staggered faint parallel streaks (1.6-4.0s)
 ///   - Rare        (9%): UFO Flyby            — tiny subtle dark-slate craft gliding smoothly (3.4-4.6s)
 ///   - Ultra-Rare  (3%): Alien Peek (Mascot!) — Audriva's headphone-wearing icy-aqua alien mascot
 ///                                              with full body, arms & 4-fingered hands:
@@ -96,8 +96,6 @@ internal sealed class CelestialEventController : IDisposable
         _frameTimer.Tick += (_, _) => OnFrameTick();
     }
 
-    public bool HasActiveEvent => _active is not null;
-
     /// <summary>Frees pre-baked sprite bitmaps when hidden in the tray (rebuilt lazily on next event).</summary>
     public void ReleaseSprites()
     {
@@ -157,7 +155,7 @@ internal sealed class CelestialEventController : IDisposable
                 ]
             };
 
-            // Hairline crisp tapered tail using 1 smooth thin core line.
+            // Hairline crisp gradient trail using 1 smooth thin core line.
             using var pen = new Pen(trailBrush, 1.55f)
             {
                 StartCap = LineCap.Round,

@@ -498,15 +498,17 @@ internal sealed class ThemeCrossfadeOverlay : Control
         g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
         g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Default;
 
-        // 1. Base old snapshot (100% opaque).
-        g.DrawImageUnscaled(_fromFrame, 0, 0);
+        // 1. Base old snapshot (100% opaque), mapped pixel-for-pixel at any monitor DPI.
+        //    DrawImageUnscaled would scale a 96-DPI snapshot to the monitor DPI and crop it
+        //    on 125-200% displays, so always pass an explicit destination rectangle.
+        DrawFrame(g, _fromFrame, width, height);
 
         // 2. Smoothly blend the exact new snapshot over it in ONE atomic pass!
         if (_toFrame is not null && _progress > 0.002f)
         {
             if (_progress >= 0.998f)
             {
-                g.DrawImageUnscaled(_toFrame, 0, 0);
+                DrawFrame(g, _toFrame, width, height);
             }
             else
             {
@@ -533,6 +535,13 @@ internal sealed class ThemeCrossfadeOverlay : Control
             PlanetToggle.DrawAt(g, cx, cy, dpiScale, _toggleValue, _darkMode);
         }
     }
+
+    private static void DrawFrame(Graphics g, Bitmap frame, int width, int height) =>
+        g.DrawImage(
+            frame,
+            new Rectangle(0, 0, width, height),
+            0, 0, frame.Width, frame.Height,
+            GraphicsUnit.Pixel);
 
     protected override void Dispose(bool disposing)
     {

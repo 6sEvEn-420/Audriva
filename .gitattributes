@@ -1,8 +1,7 @@
 # Line endings: LF in the repository, CRLF in the Windows working tree.
 * text=auto eol=crlf
 
-# Shell and Python scripts keep LF.
-*.sh text eol=lf
+# Python scripts keep LF.
 *.py text eol=lf
 
 # Binary assets.

@@ -18,5 +18,8 @@ dotnet_sort_system_directives_first = true
 [*.{ps1,py,md,yml,yaml,json,xml,csproj,manifest}]
 indent_size = 4
 
+[*.py]
+end_of_line = lf
+
 [*.md]
 trim_trailing_whitespace = false

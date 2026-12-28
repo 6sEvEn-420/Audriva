@@ -31,7 +31,9 @@ Add-Check 'Windows Forms is enabled' ($project.Project.PropertyGroup.UseWindowsF
 Add-Check 'Windows 10 2004+ API target' ($project.Project.PropertyGroup.TargetFramework -eq 'net10.0-windows10.0.19041.0')
 Add-Check 'x64 target' ($project.Project.PropertyGroup.PlatformTarget -eq 'x64')
 Add-Check 'Per-monitor V2 high-DPI mode is configured' (($project.Project.PropertyGroup.ApplicationHighDpiMode -eq 'PerMonitorV2') -and (Contains $program 'Application.SetHighDpiMode(HighDpiMode.PerMonitorV2)'))
-Add-Check 'Release optimization enabled' ($project.Project.PropertyGroup.Optimize -eq 'true')
+$optimizeNode = $project.SelectSingleNode('//PropertyGroup/Optimize')
+$optimizeCondition = if ($optimizeNode -is [System.Xml.XmlElement]) { $optimizeNode.GetAttribute('Condition') } else { '' }
+Add-Check 'Release optimization enabled' (($optimizeNode.InnerText -eq 'true') -and ($optimizeCondition -like "*'Release'*"))
 Add-Check 'Assembly is named Audriva' ($project.Project.PropertyGroup.AssemblyName -eq 'Audriva')
 Add-Check 'Version metadata is 0.5.1' ($project.Project.PropertyGroup.Version -eq '0.5.1')
 Add-Check 'Custom multi-resolution application icon exists' ((Test-Path (Join-Path $sourceDir 'Audriva.ico')) -and ($project.Project.PropertyGroup.ApplicationIcon -eq 'Audriva.ico'))
@@ -118,12 +120,16 @@ Add-Check 'Unknown connection state is not treated as Closed' (Contains $main 'U
 Add-Check 'Connection label uses minimalist Live readout' ((Contains $main 'SetAudioStatus("Live"') -and (-not (Contains $main 'Phone audio: Connected · volume unavailable')))
 $audioColorMatch = [regex]::Match($main, 'private void ApplyAudioStatusColor\(\)\s*\{(?<body>[\s\S]*?)\n    \}')
 Add-Check 'Live readout uses neutral foreground, not neon green' ($audioColorMatch.Success -and ($audioColorMatch.Groups['body'].Value -notmatch 'DarkGreen|Color\.Green|128, 210, 164'))
-Add-Check 'Idle and disconnected labels use minimalist telemetry copy' ((Contains $main 'SetAudioStatus("Standby")') -and (Contains $main 'SetAudioStatus(_activeConnection is null ? "Standby" : "Disconnected")'))
+Add-Check 'Idle and disconnected labels use minimalist telemetry copy' ((Contains $main 'SetAudioStatus("Standby")') -and (Contains $main 'SetAudioStatus(_activeConnection is null ? "Standby" : _autoReconnectRunning ? "Connecting" : "Disconnected")'))
 Add-Check 'Windows Sound Settings action present' (Contains $main 'ms-settings:sound')
 
 $allSource = (Get-ChildItem $sourceDir -Filter '*.cs' | ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
 Add-Check 'No diagnostic logger references' (-not ($allSource -match 'DiagnosticLog|OpenCurrentLog|StreamWriter|FileStream'))
-Add-Check 'No application-side file writes' (-not ($allSource -match 'File\.Write|File\.Append|StreamWriter|FileStream'))
+$writePattern = 'Directory\.CreateDirectory|File\.Write|File\.Append|StreamWriter|FileStream|\.Save\(\s*[^)\s]'
+$unexpectedWrites = @(Get-ChildItem $sourceDir -Filter '*.cs' | Where-Object { $_.Name -ne 'NotificationIdentity.cs' -and (Get-Content $_.FullName -Raw) -match $writePattern } | ForEach-Object { $_.Name })
+$notificationSource = Get-Content (Join-Path $sourceDir 'NotificationIdentity.cs') -Raw
+$notificationWrites = [regex]::Matches($notificationSource, $writePattern).Count
+Add-Check 'Only the notification icon cache is written to disk' (($unexpectedWrites.Count -eq 0) -and (Contains $notificationSource 'NotificationIcon.png') -and (Contains $notificationSource 'Environment.SpecialFolder.LocalApplicationData') -and ($notificationWrites -eq 2) -and (Contains $notificationSource 'bitmap.Save(path') -and (Contains $notificationSource 'Directory.CreateDirectory'))
 Add-Check 'No telemetry or network client' (-not ($allSource -match 'HttpClient|ApplicationInsights|TelemetryClient|Sentry'))
 $packageReferences = $project.SelectNodes('//PackageReference')
 Add-Check 'No external NuGet package dependencies' ($packageReferences.Count -eq 0)

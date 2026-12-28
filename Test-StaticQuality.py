@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 import struct
 import sys
-import zipfile
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -156,7 +155,7 @@ except ET.ParseError as exc:
 
 check("Windows Forms is enabled", "<UseWindowsForms>true</UseWindowsForms>" in PROJECT_TEXT)
 check("Target framework is Windows .NET 10", "net10.0-windows10.0.19041.0" in PROJECT_TEXT)
-check("x64 release optimization enabled", "<PlatformTarget>x64</PlatformTarget>" in PROJECT_TEXT and "<Optimize>true</Optimize>" in PROJECT_TEXT)
+check("x64 release optimization enabled", "<PlatformTarget>x64</PlatformTarget>" in PROJECT_TEXT and re.search(r"<Optimize\s+Condition=\"'\$\(Configuration\)' == 'Release'\">true</Optimize>", PROJECT_TEXT) is not None and re.search(r"<DebugType\s+Condition=\"'\$\(Configuration\)' == 'Release'\">none</DebugType>", PROJECT_TEXT) is not None)
 check("Version metadata is 0.5.1", "<Version>0.5.1</Version>" in PROJECT_TEXT and "<AssemblyVersion>0.5.1.0</AssemblyVersion>" in PROJECT_TEXT)
 check("PerMonitorV2 high-DPI mode configured", "<ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>" in PROJECT_TEXT and "Application.SetHighDpiMode(HighDpiMode.PerMonitorV2)" in PROGRAM)
 check("Single-file publish retained", "<PublishSingleFile>true</PublishSingleFile>" in PROJECT_TEXT)
@@ -237,7 +236,7 @@ check("Normal minimize is not redirected to tray", not re.search(r"Resize\s*\+=.
 check("Tray restoration normalizes before showing", "private void RestoreFromTray" in MAIN and MAIN.find("WindowState = FormWindowState.Normal;", MAIN.find("private void RestoreFromTray")) < MAIN.find("Show();", MAIN.find("private void RestoreFromTray")))
 check("Tray notification uses minimalist telemetry wording", 'BalloonTipText = "Hidden in the tray.";' in MAIN and "Right-click the icon to disconnect or exit" not in MAIN)
 check("Second launch activates existing app instance", "Local\\Audriva" in PROGRAM and "FindWindow" in PROGRAM and "PostMessage" in PROGRAM and "ActivateExistingMessage" in MAIN)
-check("Shutdown stops watcher and disconnects audio", "StopDeviceWatcher();" in method_body(MAIN, "private void OnFormClosing") and "DisconnectActiveConnection();" in method_body(MAIN, "private void OnFormClosing"))
+check("Shutdown stops watcher and disconnects audio", "ReleaseOwnedResources();" in method_body(MAIN, "private void OnFormClosing") and "StopDeviceWatcher();" in method_body(MAIN, "private void ReleaseOwnedResources") and "DisconnectActiveConnection();" in method_body(MAIN, "private void ReleaseOwnedResources"))
 
 # COM and audio safety.
 manager_body = method_body(VOLUME, "private interface IAudioSessionManager2")
@@ -260,6 +259,20 @@ check("No audio capture, DSP or loopback pipeline added", not re.search(r"Wasapi
 # Error handling, privacy, optimization, and packaging.
 check("Audio timer exceptions are contained", "Core Audio / device-switch failure must not crash the UI timer" in MAIN)
 check("No permanent app logging or direct file writes", not re.search(r"DiagnosticLog|StreamWriter|FileStream|File\.Write|File\.Append", MAIN + PROGRAM + VOLUME))
+write_pattern = re.compile(r"Directory\.CreateDirectory|File\.Write|File\.Append|StreamWriter|FileStream|\.Save\(\s*[^)\s]")
+source_files = {path.name: path.read_text(encoding="utf-8") for path in sorted(SRC.glob("*.cs"))}
+unexpected_writes = [name for name, text in source_files.items() if name != "NotificationIdentity.cs" and write_pattern.search(text)]
+notification_source = source_files.get("NotificationIdentity.cs", "")
+check(
+    "Only the notification icon cache is written to disk",
+    not unexpected_writes
+    and "NotificationIcon.png" in notification_source
+    and "Environment.SpecialFolder.LocalApplicationData" in notification_source
+    and len(write_pattern.findall(notification_source)) == 2
+    and "bitmap.Save(path" in notification_source
+    and "Directory.CreateDirectory" in notification_source,
+    ("Unexpected file writes in: " + ", ".join(unexpected_writes)) if unexpected_writes else "",
+)
 check("No telemetry or network client", not re.search(r"HttpClient|ApplicationInsights|TelemetryClient|Sentry", MAIN + PROGRAM + VOLUME))
 check("No external NuGet package dependencies", "<PackageReference" not in PROJECT_TEXT)
 check("Adaptive audio-session polling retained", "AudioSessionUnavailableRefreshMs = 5000" in MAIN and "AudioSessionAvailableRefreshMs = 1500" in MAIN)

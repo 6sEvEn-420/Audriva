@@ -78,7 +78,7 @@ These are supported by design, but nobody has recorded a test on this repository
 
 If your phone, adapter, or Windows build works or fails, please tell us so this page stays useful:
 
-1. Open a [bug report](https://github.com/6sEvEn-420/Audriva/issues/new/choose) for a failure, or an issue with your configuration for a success.
+1. Open a [hardware report](https://github.com/6sEvEn-420/Audriva/issues/new?template=hardware_report.yml) for a setup that works or fails, or a [bug report](https://github.com/6sEvEn-420/Audriva/issues/new?template=bug_report.yml) if Audriva misbehaves on your setup.
 2. Include these details:
    - Phone model and Android or iOS version
    - Bluetooth adapter name (or PC model if it is built in)
