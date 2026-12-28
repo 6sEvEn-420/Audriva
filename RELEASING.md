@@ -67,10 +67,10 @@ Run these on Windows with the .NET 10 SDK. All must pass:
 # Build with 0 warnings and 0 errors
 dotnet build Audriva.sln -c Release
 
-# 80 static checks plus the unit tests (reported as check 81), then publish artifacts\win-x64\Audriva.exe and .sha256
+# 81 static checks plus the unit tests (reported as check 82), then publish artifacts\win-x64\Audriva.exe and .sha256
 .\Test-Quality.ps1 -Build
 
-# Cross-platform Python static checks (82 checks, Python 3.9+)
+# Cross-platform Python static checks (84 checks, Python 3.9+)
 python .\Test-StaticQuality.py
 ```
 
@@ -196,8 +196,8 @@ gh release create vX.Y.Z `
 - [ ] Version updated in all files in the table
 - [ ] `CHANGELOG.md` has the `X.Y.Z` section and a fresh `Unreleased` heading
 - [ ] `dotnet build Audriva.sln -c Release` passes with 0 warnings
-- [ ] `.\Test-Quality.ps1 -Build` passes (80 static checks plus the unit tests, reported as 81/81), `Audriva.exe` produced
-- [ ] `python .\Test-StaticQuality.py` passes (82/82)
+- [ ] `.\Test-Quality.ps1 -Build` passes (81 static checks plus the unit tests, reported as 82/82), `Audriva.exe` produced
+- [ ] `python .\Test-StaticQuality.py` passes (84/84)
 - [ ] Hardware checks done or the gap is stated in the commit message
 - [ ] Commit `Release vX.Y.Z` pushed to `main`
 - [ ] Annotated tag `vX.Y.Z` pushed

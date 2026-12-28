@@ -1,6 +1,6 @@
 # Audriva Architecture
 
-Audriva is a .NET 10 Windows Forms desktop app targeting `net10.0-windows10.0.19041.0` (`x64`). It has no third-party packages. A small console test project (`tests/Audriva.Tests`) covers the Eclipse IPC client.
+Audriva is a .NET 10 Windows Forms desktop app targeting `net10.0-windows10.0.19041.0` (`x64`). It has no third-party packages. A small console test project (`tests/Audriva.Tests`) covers the Eclipse IPC client, the phone session matcher and timed operations.
 
 ## Component map
 
@@ -10,7 +10,8 @@ Program.cs
  ├── NotificationIdentity.Register() (explicit AppUserModelID: Audriva.Audriva)
  └── MainForm (UI shell, lifecycle owner)
       ├── DeviceWatcher ──► BluetoothSource list (generation-guarded UI marshaling)
-      ├── AudioPlaybackConnection ──► connect, 12s open confirmation, bounded auto-reconnect (≤5)
+      ├── AudioPlaybackConnection ──► connect, 12s open deadline and confirmation, bounded auto-reconnect (≤5)
+      ├── TimedOperation ──► hard timeout/cancellation for OpenAsync, late-fault observation
       ├── AudioSessionVolumeController ──► Core Audio flat-vtable COM (phone A2DP input level/session only)
       ├── TuneBridgeClient ──► local pipe to Audriva Eclipse (headset battery, ANC, show)
       ├── ConstellationHeaderPanel / UniverseBodyPanel
@@ -27,7 +28,7 @@ Program.cs
 
 - Discovery uses `DeviceInformation.CreateWatcher(AudioPlaybackConnection.GetDeviceSelector())`.
 - Callbacks check a thread-safe `_watcherGeneration` (`Interlocked` / `Volatile`) so a stale callback after a restart cannot change UI state.
-- `AudioPlaybackConnection` is created before `StartAsync()` / `OpenAsync()` so early `StateChanged` events are not missed. Opening is confirmed through a `TaskCompletionSource<bool>` with a 12-second timeout. On failure or exit the connection is torn down. A connection that opens and closes in the same attempt does not count as live.
+- `AudioPlaybackConnection` is created before `StartAsync()` / `OpenAsync()` so early `StateChanged` events are not missed. `OpenAsync()` runs through `TimedOperation.RunAsync` with a 12-second hard deadline and the attempt's cancellation token, so a Windows call that never returns cannot hold `_connecting` forever. On timeout the underlying operation is cancelled (best effort), the connection is detached and released, and the status shows `Timed out opening stream. Try reconnecting.`. Late faults from an abandoned call are observed. Opening is otherwise confirmed through a `TaskCompletionSource<bool>` with the same 12-second timeout. On failure or exit the connection is detached and disposed; in the C#/WinRT projection `IDisposable.Dispose()` is the `IClosable.Close()` call, so disconnecting closes the WinRT connection. A connection that opens and closes in the same attempt does not count as live.
 - Unexpected disconnects start a bounded, cancellable reconnect (up to 5 attempts). If reading the connection state throws, the result is `null` and is not treated as `Closed`.
 
 ### Core Audio safety (`AudioSessionVolumeController.cs`)

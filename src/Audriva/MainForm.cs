@@ -27,6 +27,7 @@ internal sealed class MainForm : Form
     private const int AudioSessionAvailableRefreshMs = 1500;
     private const int DevModeClickThreshold = 13;
     private const long DevModeClickWindowMs = 650;
+    private static readonly TimeSpan ConnectionOpenTimeout = TimeSpan.FromSeconds(12);
 
     private const int WmSetRedraw = 0x000B;
     private const uint SpiGetClientAreaAnimation = 0x1042;
@@ -2012,7 +2013,21 @@ internal sealed class MainForm : Form
                 return;
 
             SetStatus("Opening audio stream…");
-            var result = await connection.OpenAsync();
+            AudioPlaybackConnectionOpenResult result;
+            try
+            {
+                result = await TimedOperation.RunAsync(
+                    token => connection.OpenAsync().AsTask(token),
+                    ConnectionOpenTimeout,
+                    cancellationToken);
+            }
+            catch (TimeoutException)
+            {
+                if (ReferenceEquals(connection, _activeConnection))
+                    DisconnectActiveConnection("Timed out opening stream. Try reconnecting.", StatusTone.Warning);
+                return;
+            }
+
             cancellationToken.ThrowIfCancellationRequested();
             if (!ReferenceEquals(connection, _activeConnection))
                 return;
@@ -2042,7 +2057,7 @@ internal sealed class MainForm : Form
             }
 
             SetStatus("Awaiting signal…");
-            var timeoutTask = Task.Delay(TimeSpan.FromSeconds(12), cancellationToken);
+            var timeoutTask = Task.Delay(ConnectionOpenTimeout, cancellationToken);
             var completedTask = await Task.WhenAny(openedSignal.Task, timeoutTask);
             cancellationToken.ThrowIfCancellationRequested();
             if (completedTask == openedSignal.Task && openedSignal.Task.IsCompletedSuccessfully &&
@@ -2254,6 +2269,8 @@ internal sealed class MainForm : Form
         {
             try { connection.StateChanged -= OnConnectionStateChanged; }
             catch (Exception) { }
+            // AudioPlaybackConnection implements WinRT IClosable. The C# projection maps
+            // IClosable.Close() to Dispose(), so this is the close call.
             try { connection.Dispose(); }
             catch (Exception) { }
         }

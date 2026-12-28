@@ -4,8 +4,8 @@ Audriva is a selected working name and has not undergone formal trademark cleara
 
 ## A. Automated checks in the source tree
 
-- [x] `python Test-StaticQuality.py` passes (82/82).
-- [x] PowerShell static checks plus the unit tests pass with `Test-Quality.ps1` (81/81).
+- [x] `python Test-StaticQuality.py` passes (84/84).
+- [x] PowerShell static checks plus the unit tests pass with `Test-Quality.ps1` (82/82).
 - [x] C# delimiter scan passed for all `.cs` files.
 - [x] Project and manifest XML parsed successfully.
 - [x] ICO resource directory and image offsets validated.
@@ -22,6 +22,8 @@ The static tests check source structure and safety invariants. They do not compi
 - [ ] 50 connect/disconnect cycles in a row without a crash or stale connection.
 - [ ] Click Connect repeatedly; only one attempt stays active.
 - [ ] Disconnect the phone while a connection attempt is in progress; no stuck UI or orphaned connection.
+- [ ] Rapid Disconnect/Connect while the phone is streaming; `Opening audio stream…` ends within 12 seconds with `Timed out opening stream. Try reconnecting.` if Windows stalls, and the connection is released.
+- [ ] Cancel automatic reconnect while it is waiting on the open deadline; the attempt stops and no further retries run.
 - [ ] Refresh the device list while connecting; stale watcher callbacks are ignored.
 - [ ] Turn the Bluetooth adapter off during playback; the status is clear and recovery is bounded.
 - [ ] Turn Bluetooth back on; it recovers or offers a clear manual retry.

@@ -227,6 +227,8 @@ check("Tray ContextMenuStrip is owned and disposed during shutdown", "private re
 # Bluetooth connection protection and taskbar behaviour.
 check("Bluetooth AudioPlaybackConnection receiver path retained", "AudioPlaybackConnection.TryCreateFromId" in MAIN and "connection.StartAsync()" in MAIN and "connection.OpenAsync()" in MAIN)
 check("Open state confirmation and timeout retained", "Task.WhenAny" in MAIN and "AudioPlaybackConnectionState.Opened" in MAIN and "Timed out opening stream" in MAIN)
+TIMED_OPERATION = (SRC / "TimedOperation.cs").read_text(encoding="utf-8")
+check("OpenAsync wait is bounded by a hard timeout", "TimedOperation.RunAsync(" in MAIN and "connection.OpenAsync().AsTask(token)" in MAIN and "ConnectionOpenTimeout" in MAIN and "catch (TimeoutException)" in MAIN and "Task.WhenAny(operationTask, timeoutTask)" in TIMED_OPERATION and "OnlyOnFaulted" in TIMED_OPERATION)
 check("Double-click hit-tests an actual device row", "MouseDoubleClick" in MAIN and "IndexFromPoint(e.Location)" in MAIN and "ListBox.NoMatches" in MAIN)
 check("Already-open selected device does not reconnect", "Already connected" in MAIN and "activeState == AudioPlaybackConnectionState.Opened" in MAIN)
 check("Different active device cannot be silently replaced", "Disconnect the active device before switching." in MAIN)

@@ -64,6 +64,9 @@ Add-Check 'DeviceWatcher Updated events refresh current metadata asynchronously'
 Add-Check 'Bluetooth start and open sequence present' ((Contains $main 'connection.StartAsync()') -and (Contains $main 'connection.OpenAsync()'))
 Add-Check 'Connection waits for Opened state' ((Contains $main 'Task.WhenAny') -and (Contains $main 'AudioPlaybackConnectionState.Opened'))
 Add-Check 'Stuck half-open connection is released after timeout' (Contains $main 'Timed out opening stream')
+$timedOperationPath = Join-Path $sourceDir 'TimedOperation.cs'
+$timedOperation = if (Test-Path $timedOperationPath) { Get-Content $timedOperationPath -Raw } else { '' }
+Add-Check 'OpenAsync wait is bounded by a hard timeout' ((Contains $main 'TimedOperation.RunAsync(') -and (Contains $main 'connection.OpenAsync().AsTask(token)') -and (Contains $main 'ConnectionOpenTimeout') -and (Contains $main 'catch (TimeoutException)') -and (Contains $timedOperation 'Task.WhenAny(operationTask, timeoutTask)') -and (Contains $timedOperation 'OnlyOnFaulted'))
 Add-Check 'Connection state events are detached during teardown' (Contains $main 'StateChanged -= OnConnectionStateChanged')
 Add-Check 'Automatic reconnection is bounded and cancellable' ((Contains $main 'attempt <= 5') -and (Contains $main 'CancelAutoReconnect') -and (Contains $main 'CancellationToken'))
 Add-Check 'Phone volume uses session-level Core Audio control' ((Contains $volume 'ISimpleAudioVolume') -and (Contains $volume 'SetMasterVolume') -and (Contains $volume 'SetMute'))

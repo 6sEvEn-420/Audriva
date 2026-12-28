@@ -81,7 +81,7 @@ A few things it does not do:
 
 | Area | Details |
 | --- | --- |
-| Bluetooth relay | Event-driven `DeviceWatcher` discovery and an `AudioPlaybackConnection` lifecycle with a 12-second open confirmation. Connect by double-clicking a row or pressing `Enter`. Remembers the last device, with opt-in auto-connect on launch and cancellable auto-reconnect (up to 5 attempts). |
+| Bluetooth relay | Event-driven `DeviceWatcher` discovery and an `AudioPlaybackConnection` lifecycle with a 12-second open deadline and state confirmation. Connect by double-clicking a row or pressing `Enter`. Remembers the last device, with opt-in auto-connect on launch and cancellable auto-reconnect (up to 5 attempts). |
 | Input gain | Controls the phone's hidden "A2DP SNK" capture input level (the device Windows lists as a microphone). Slider 100% maps to 90% of the Windows capture level, leaving headroom that reduces distortion, clipping and static; it resets to 100% when a connection starts. The custom flat slider (`FlatVolumeSlider`) is labelled **Input gain** and dims when muted. If that capture endpoint is unavailable, it falls back to adjusting the phone's Core Audio session volume (`ISimpleAudioVolume`). Output endpoint master volume and other apps are never touched. |
 | Controls and tray | `Segoe UI Variable` on Windows 11, a 6 px status dot (pulses amber only while connecting or retrying), and a flat owner-drawn device list with an empty state. The tray menu follows the app theme and includes quick-connect, `Auto-connect on launch`, `Start with Windows`, and `Check for updates`. With the Audriva Eclipse companion app running, it also shows headset battery and ANC controls over a local pipe. |
 | Deep-universe dark mode | A 55%-height procedural sky (`#05070C` → `#1E1E1E`), 420 stars placed deterministically, 3 constellations (`Cass`, `Cygnus`, `Sagitta`) and distant deep-space objects. Text and controls sit over a readability mask. |
@@ -299,11 +299,11 @@ Local commands:
 # Or open Audriva.sln in Visual Studio, or run dotnet build directly
 dotnet build Audriva.sln -c Release
 
-# Run all quality checks: 80 static checks plus the unit tests (reported as check 81)
+# Run all quality checks: 81 static checks plus the unit tests (reported as check 82)
 .\Test-Quality.ps1
 .\Test-Quality.ps1 -Build
 
-# Unit tests only (private test pipe for the IPC tests; no hardware, no running Eclipse needed)
+# Unit tests only (Eclipse IPC, session matcher and timed operations; no hardware needed)
 dotnet run --project tests\Audriva.Tests -c Release
 
 # Optional cross-platform Python static QA (requires Python 3.9+)
@@ -343,7 +343,7 @@ Audriva/
 │   ├── CelestialEventController.cs     # Rare celestial events and mascot Easter egg
 │   ├── StudioControls.cs               # Variable fonts, flat slider, status dot and list box
 │   └── TrayMenuRenderer.cs             # Themed tray context-menu renderer
-├── tests/Audriva.Tests/                # Unit tests for the Eclipse bridge client and session matcher
+├── tests/Audriva.Tests/                # Unit tests for Eclipse IPC, session matcher and timed operations
 ├── docs/
 │   ├── ARCHITECTURE.md                 # System design and Windows integration map
 │   ├── COMPATIBILITY.md                # Tested phones, adapters, Windows builds and A2DP sink guide

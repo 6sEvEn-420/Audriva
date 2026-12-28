@@ -5,9 +5,9 @@ using System.Text.Json;
 namespace Audriva.Tests;
 
 /// <summary>
-/// Unit tests for the Audriva Eclipse bridge client and the phone audio
-/// session matcher. A fake Eclipse server listens on a private test pipe,
-/// checks the request JSON, and sends the reply JSON back.
+/// Unit tests for the Audriva Eclipse bridge client, the phone audio session
+/// matcher and timed operations. A fake Eclipse server listens on a private
+/// test pipe, checks the request JSON, and sends the reply JSON back.
 /// </summary>
 internal static class Program
 {
@@ -27,6 +27,10 @@ internal static class Program
         await RunAsync("similar phone names do not match another phone's session", TestMusicSessionRejectsSimilarNames);
         await RunAsync("non-A2DP sessions are never treated as phone music", TestMusicSessionRejectsOtherStreams);
         await RunAsync("empty names and surrounding whitespace are handled safely", TestMusicSessionInputHandling);
+        await RunAsync("timed operation returns the result when it finishes in time", TestTimedOperationResult);
+        await RunAsync("timed operation times out when the task never finishes", TestTimedOperationTimeout);
+        await RunAsync("timed operation stops waiting when cancelled", TestTimedOperationCancellation);
+        await RunAsync("timed operation does not start for an already cancelled token", TestTimedOperationAlreadyCancelled);
 
         Console.WriteLine();
         Console.WriteLine($"Results: {_passed} passed, {_failed} failed.");
@@ -246,5 +250,82 @@ internal static class Program
         Assert(AudioSessionVolumeController.IsPhoneMusicSession(
             "Microphone (Pixel 8 A2DP SNK)", "  Pixel 8  "), "surrounding whitespace in phone name");
         return Task.CompletedTask;
+    }
+
+    private static async Task TestTimedOperationResult()
+    {
+        var result = await TimedOperation.RunAsync(
+            _ => Task.FromResult("opened"),
+            TimeSpan.FromSeconds(1),
+            CancellationToken.None);
+        AssertEq("opened", result, "timed result");
+    }
+
+    private static async Task TestTimedOperationTimeout()
+    {
+        var never = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = DateTime.UtcNow;
+        var timedOut = false;
+
+        try
+        {
+            await TimedOperation.RunAsync(_ => never.Task, TimeSpan.FromMilliseconds(40), CancellationToken.None);
+        }
+        catch (TimeoutException)
+        {
+            timedOut = true;
+        }
+
+        Assert(timedOut, "a task that never finishes should raise TimeoutException");
+        Assert(DateTime.UtcNow - started < TimeSpan.FromSeconds(2), "timeout should not wait for the stuck task");
+
+        // Let the abandoned task fault after the timeout to confirm it is observed and does not crash.
+        never.SetException(new InvalidOperationException("late failure"));
+        await Task.Delay(20);
+    }
+
+    private static async Task TestTimedOperationCancellation()
+    {
+        var never = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(40));
+        var cancelled = false;
+
+        try
+        {
+            await TimedOperation.RunAsync(_ => never.Task, TimeSpan.FromSeconds(5), cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            cancelled = true;
+        }
+
+        Assert(cancelled, "caller cancellation should stop the wait");
+    }
+
+    private static async Task TestTimedOperationAlreadyCancelled()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        var started = false;
+        var cancelled = false;
+
+        try
+        {
+            await TimedOperation.RunAsync(
+                _ =>
+                {
+                    started = true;
+                    return Task.FromResult(1);
+                },
+                TimeSpan.FromSeconds(1),
+                cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            cancelled = true;
+        }
+
+        Assert(cancelled, "pre-cancelled token should throw before running the operation");
+        Assert(!started, "operation should not start for a pre-cancelled token");
     }
 }

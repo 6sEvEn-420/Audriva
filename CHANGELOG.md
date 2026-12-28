@@ -4,6 +4,10 @@ All notable changes to **Audriva** are documented in this file.
 
 ## Unreleased
 
+### Fixed
+
+- **Connection attempts cannot hang on "Opening audio stream…".** `OpenAsync` now runs with a hard 12-second deadline and the attempt's cancellation token. If Windows never returns, the wait is cancelled, the connection is detached and released, and the status shows `Timed out opening stream. Try reconnecting.` instead of blocking Disconnect. Late faults from an abandoned call are observed. As before, the connection is closed on disconnect through `Dispose()`, which is the C#/WinRT projection of `IClosable.Close()`. Unit tests cover timeout, caller cancellation and pre-cancelled calls.
+
 ## 0.6.1 — Input gain fix
 
 ### Fixed
