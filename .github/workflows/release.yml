@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish GitHub Release
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Run quality checks (static QA + IPC tests)
+        run: .\Test-Quality.ps1
+
+      - name: Publish release binary
+        run: .\Build-Release.ps1
+
+      - name: Create GitHub Release and attach assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = $tag.TrimStart('v')
+          $notes = "Audriva $version. See CHANGELOG.md in the repository for details."
+          gh release create $tag `
+            artifacts/win-x64/Audriva.exe `
+            artifacts/win-x64/Audriva.exe.sha256 `
+            --title "Audriva $version" `
+            --notes "$notes" `
+            --verify-tag

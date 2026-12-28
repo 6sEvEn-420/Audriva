@@ -10,19 +10,58 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/6sEvEn-420/Audriva/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/6sEvEn-420/Audriva/actions/workflows/ci.yml/badge.svg?branch=main" /></a>
   <img alt="Version" src="https://img.shields.io/badge/version-0.4.0-58a6ff" />
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078d4" />
   <img alt="Framework" src="https://img.shields.io/badge/.NET-10%20Desktop-512bd4" />
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3fb950" />
+  <img alt="Dependencies" src="https://img.shields.io/badge/NuGet-0%20packages-brightgreen" />
 </p>
+
+<p align="center">
+  <img src="docs/images/audriva-dark.png" width="49%" alt="Audriva in dark mode" />
+  <img src="docs/images/audriva-light.png" width="49%" alt="Audriva in light mode" />
+</p>
+
+<p align="center"><sub>Dark mode with the deep-universe sky and Saturn toggle on the left; light mode with the Sun toggle on the right.</sub></p>
+
+---
+
+## Contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [System requirements](#system-requirements)
+- [Download and install](#download-and-install)
+- [Usage](#usage)
+- [Troubleshooting](#troubleshooting)
+- [Building and verification](#building-and-verification)
+- [Project structure](#project-structure)
+- [Privacy and security](#privacy-and-security)
+- [Contributing](#contributing)
+- [Notice and license](#notice-and-license)
 
 ---
 
 ## Overview
 
-**Audriva** uses Windows' native `AudioPlaybackConnection` API to receive Bluetooth (A2DP) audio from a paired smartphone and mix it seamlessly with normal PC audio through your default playback device (speakers, headset, or wireless earbuds).
+**Audriva** uses the native Windows `AudioPlaybackConnection` API to receive Bluetooth (A2DP) audio from a paired smartphone and mix it with normal PC audio on your default playback device (speakers, headset, or wireless earbuds).
+
+Why people choose Audriva over a virtual audio cable:
+
+| | Audriva | Typical virtual audio cable |
+| --- | --- | --- |
+| Extra driver install | None | Kernel audio driver |
+| Administrator rights | Never | Usually required |
+| Background services | None | One or more |
+| Network access or telemetry | None | Often bundled |
+| Settings on disk | 3 small registry values | Config files and logs |
+| License | MIT | Often closed |
+
+**0.4.0** is the current version. See [CHANGELOG.md](CHANGELOG.md) for the full history and [Releases](https://github.com/6sEvEn-420/Audriva/releases) for ready-to-run binaries.
 
 Built to stay small, predictable, and out of your way:
+
 - **Zero virtual audio drivers**, no administrator privileges, no background services, and **zero NuGet dependencies**.
 - **Zero telemetry, no network access, and no diagnostic log files.**
 - **Light mode** keeps the clean, native Windows Forms look.
@@ -34,31 +73,57 @@ Built to stay small, predictable, and out of your way:
 
 | Area | Details |
 | --- | --- |
-| **Bluetooth Audio Relay** | Event-driven `DeviceWatcher` discovery, safe `AudioPlaybackConnection` lifecycle with 8-second open confirmation, row hit-tested double-click/`Enter` connect, remembered last device, opt-in launch auto-connect, and bounded cancellable auto-reconnect (up to 5 attempts). |
-| **Per-Session Volume** | Uses Core Audio (`ISimpleAudioVolume`) strictly on Audriva-owned sessions with a custom flat slider (`FlatVolumeSlider`) and muted dimming — excludes mixed-process sessions and never touches endpoint master volume or other apps. |
-| **Studio Controls & Tray** | Optical Windows 11 `Segoe UI Variable` fonts, crisp `6px` status dot (gentle amber pulse while connecting only), flat owner-drawn `Audio devices` list with empty state, hairline footer rule, hover-only `Audio settings` link, tray quick-connect, `Auto-connect on launch`, live `Start with Windows` toggle, and a tray headset menu (battery, ANC modes, `Open Audriva Eclipse`) fed by Audriva Eclipse over the local `Audriva.Eclipse.Ipc` pipe. |
+| **Bluetooth Audio Relay** | Event-driven `DeviceWatcher` discovery, safe `AudioPlaybackConnection` lifecycle with an 8-second open confirmation, row hit-tested double-click / `Enter` connect, remembered last device, opt-in launch auto-connect, and bounded cancellable auto-reconnect (up to 5 attempts). |
+| **Per-Session Volume** | Uses Core Audio (`ISimpleAudioVolume`) strictly on Audriva-owned sessions with a custom flat slider (`FlatVolumeSlider`) and muted dimming. Excludes mixed-process sessions and never touches endpoint master volume or other apps. |
+| **Studio Controls and Tray** | Windows 11 `Segoe UI Variable` typography, crisp `6px` status dot (amber pulse only while connecting), flat owner-drawn `Audio devices` list with empty state, hairline footer rule, hover-only `Audio settings` link, tray quick-connect, `Auto-connect on launch`, live `Start with Windows` toggle, and a tray headset menu (battery, ANC modes, `Open Audriva Eclipse`) fed by the companion app over a local pipe. |
 | **Deep-Universe Dark Mode** | Seamless 55%-height procedural sky (`#05070C` → `#1E1E1E`), 420 deterministic stars, 3 balanced constellations (`Cass`, `Cygnus`, `Sagitta`), and subtle deep-space phenomena with readability masking behind text and controls. |
-| **Sun ↔ Saturn Theme Toggle** | 220 ms smoothstep atomic bitmap crossfade (`ThemeCrossfadeOverlay`) with live sky gradient interpolation and synced Windows 11 DWM title-bar caption/text colors. Rapid toggles reverse smoothly mid-flight. |
-| **Rare Celestial Events** | Dark mode & visible window only (0% timer CPU when idle, suspended in tray): Shooting Star (60%), Meteor Shower (28%), UFO Flyby (9%), and the ultra-rare Audriva mascot (3%). |
-| **Native Windows Integration** | Single-instance mutex (`Local\Audriva`) activates the existing window on repeat launch. Per-user installer registers Start Menu (`AppUserModelID: Audriva.Audriva`), **Settings → Apps → Installed apps**, `Win+R → Audriva`, and `Applications\Audriva.exe` friendly name. |
+| **Sun ↔ Saturn Theme Toggle** | 220 ms smoothstep bitmap crossfade with live sky gradient interpolation and synced Windows 11 title-bar caption and text colors. Rapid toggles reverse smoothly mid-flight. |
+| **Rare Celestial Events** | Dark mode and visible window only (no timer CPU when idle, suspended in the tray): Shooting Star (60%), Meteor Shower (28%), UFO Flyby (9%), and the ultra-rare Audriva mascot (3%). |
+| **Native Windows Integration** | Single-instance mutex (`Local\Audriva`) activates the existing window on repeat launch. The per-user installer registers the Start Menu entry (`AppUserModelID: Audriva.Audriva`), **Settings → Apps → Installed apps**, `Win+R → Audriva`, and the friendly name `Applications\Audriva.exe`. |
 
 ---
 
-## System Requirements
+## System requirements
 
-- **OS:** Windows 11 recommended (Windows 10 version 2004 / build 19041 or newer supported)
-- **Runtime:** [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0)
-- **SDK (building from source):** .NET 10 SDK (x64)
-- **Hardware:** Bluetooth adapter and driver supporting A2DP sink/receiver audio alongside your output device
+| | Requirement |
+| --- | --- |
+| **Operating system** | Windows 11 (recommended) or Windows 10 version 2004 (build 19041) or newer, x64 |
+| **Runtime** | [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0) |
+| **To build from source** | [.NET 10 SDK (x64)](https://dotnet.microsoft.com/download/dotnet/10.0) |
+| **Hardware** | A Bluetooth adapter and driver that support A2DP sink (audio receiver) mode, plus an output device |
+| **Phone** | Any phone paired to Windows with media audio enabled |
+
+The app does not need administrator rights, a GPU, or an internet connection.
 
 ---
 
-## Installation (Per-User, No Admin Required)
+## Download and install
 
-From the `Audriva` repository root in PowerShell:
+### Option A — Download a release (recommended)
+
+1. Open [Releases](https://github.com/6sEvEn-420/Audriva/releases) and download the latest `Audriva.exe` and `Audriva.exe.sha256`.
+2. Optional but recommended — check the file hash in PowerShell:
+   ```powershell
+   Get-FileHash .\Audriva.exe -Algorithm SHA256
+   ```
+   The result must match the value in `Audriva.exe.sha256`.
+3. Install the runtime if you do not have it: [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0).
+4. Register Audriva with Windows (Start Menu, `Win+R`, Installed apps) from the repository folder:
+   ```powershell
+   Set-ExecutionPolicy -Scope Process Bypass -Force
+   .\Install-Audriva.ps1 -SourceExe .\Audriva.exe
+   ```
+   You can also skip step 4 and just run `Audriva.exe` directly.
+
+The installer copies files to `%LOCALAPPDATA%\Programs\Audriva` and needs no admin rights.
+
+### Option B — Build and install from source
+
+From the repository root in PowerShell:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass -Force
+.\Build-Release.ps1
 .\Install-Audriva.ps1
 ```
 
@@ -71,10 +136,11 @@ Optional switches:
 ```
 
 After installation:
-- **Start Menu / Search:** Press `Win` and search **Audriva**
-- **Run dialog:** Press `Win + R` and type `Audriva`
-- **Apps list:** **Settings → Apps → Installed apps → Audriva**
-- **Uninstall:** Uninstall from Windows Settings, or run `.\Uninstall-Audriva.ps1` (add `-RemoveSettings` to also delete `HKCU\Software\Audriva`)
+
+- **Start Menu / Search:** press `Win` and search **Audriva**
+- **Run dialog:** press `Win + R` and type `Audriva`
+- **Installed apps:** **Settings → Apps → Installed apps → Audriva**
+- **Uninstall:** use Windows Settings, or run `.\Uninstall-Audriva.ps1` (add `-RemoveSettings` to also delete `HKCU\Software\Audriva`)
 
 ---
 
@@ -84,11 +150,11 @@ After installation:
 2. Pair your phone in **Settings → Bluetooth & devices**.
 3. Open **Audriva**.
 4. Select your device in **Audio devices** and click **Connect** (or press `Enter` / double-click its row).
-5. Play media on your phone — it mixes automatically with PC/game audio.
+5. Play media on your phone — it mixes automatically with PC and game audio.
 6. **Keyboard shortcuts:** `Enter` to connect, `F5` / `Ctrl+R` to scan, `Ctrl+M` to toggle mute.
-7. **Minimize** keeps Audriva on the taskbar. **Close (`×`)** hides it to the tray (`Hidden in the tray.`) and pauses all visual timers/caches. Right-click the tray icon to quick-connect, disconnect, toggle **Auto-connect on launch** or **Start with Windows**, or quit. When **Audriva Eclipse** is running with a headset connected, the same menu shows the headset name and battery, an ANC mode submenu (Off, Transparency, ANC Light / Medium / Deep / Smart), and **Open Audriva Eclipse**.
+7. **Minimize** keeps Audriva on the taskbar. **Close (`×`)** hides it to the tray (`Hidden in the tray.`) and pauses all visual timers and caches. Right-click the tray icon to quick-connect, disconnect, toggle **Auto-connect on launch** or **Start with Windows**, or quit. When **Audriva Eclipse** is running with a headset connected, the same menu shows the headset name and battery, an ANC mode submenu (Off, Transparency, ANC Light / Medium / Deep / Smart), and **Open Audriva Eclipse**.
 
-### Phone Volume Limitation
+### Phone volume limitation
 
 `AudioPlaybackConnection` does not expose a direct per-connection volume property. Audriva inspects Core Audio sessions on the default render endpoint and adjusts only sessions owned by the Audriva process. If Windows routes the incoming Bluetooth stream through a system-owned or mixed-process session instead, the volume slider and Mute button **remain disabled** with an explanatory tooltip rather than modifying your headset's master volume.
 
@@ -98,24 +164,30 @@ After installation:
 
 | Symptom | What to try |
 | --- | --- |
-| Phone does not appear in the list | Verify the phone is paired in Windows Bluetooth settings, then click **Scan**. |
-| Connection times out or stays closed | Check your phone's Bluetooth settings to ensure media audio routing is enabled, then disconnect and reconnect. |
-| Volume slider and Mute are disabled | Windows did not expose a separate Audriva-owned Core Audio session for this stream. Adjust volume on your phone or use **Audio settings**. |
-| Installer says Audriva is already running | Right-click the Audriva tray icon → **Quit**, then rerun `.\Install-Audriva.ps1`. |
+| Phone does not appear in the list | Check that the phone is paired in Windows Bluetooth settings, then click **Scan**. |
+| Connection times out or stays closed | Check your phone's Bluetooth settings to make sure media audio routing is on, then disconnect and reconnect. |
+| Volume slider and Mute are disabled | Windows did not expose a separate Audriva-owned Core Audio session for this stream. Adjust the volume on your phone or use **Audio settings**. |
+| Installer says Audriva is already running | Right-click the Audriva tray icon → **Quit**, then run `.\Install-Audriva.ps1` again. |
 | Launch fails asking for .NET | Install the **.NET 10 Desktop Runtime (x64)** from Microsoft. |
+
+Still stuck? [Open an issue](https://github.com/6sEvEn-420/Audriva/issues/new/choose) and include your Windows build, Audriva version, and phone model.
 
 ---
 
-## Building & Verification
+## Building and verification
+
+Continuous integration runs on every push and pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)): it builds the solution, runs the IPC tests, runs the static quality checks, and publishes `Audriva.exe` plus `Audriva.exe.sha256` as build artifacts.
+
+Local commands:
 
 ```powershell
-# Build & publish single-file framework-dependent x64 executable + SHA-256 -> artifacts\win-x64\
+# Build and publish single-file framework-dependent x64 executable + SHA-256 -> artifacts\win-x64\
 .\Build-Release.ps1
 
-# Or open Audriva.sln in Visual Studio / run dotnet build directly
+# Or open Audriva.sln in Visual Studio, or run dotnet build directly
 dotnet build Audriva.sln -c Release
 
-# Run all quality checks: 80 static checks + IPC unit tests (add -Build to publish too)
+# Run all quality checks: 80 static checks plus the 4 IPC message tests (reported as check 81)
 .\Test-Quality.ps1
 .\Test-Quality.ps1 -Build
 
@@ -126,59 +198,85 @@ dotnet run --project tests\Audriva.Tests -c Release
 python .\Test-StaticQuality.py
 ```
 
+The static checks verify source structure and safety invariants. They do not replace manual hardware testing — see [docs/QA-CHECKLIST.md](docs/QA-CHECKLIST.md).
+
 ---
 
-## Project Structure
+## Project structure
 
 ```text
 Audriva/
+├── .github/
+│   ├── workflows/ci.yml                # CI: build, tests, static QA, publish artifact
+│   ├── workflows/release.yml           # Release: publish and attach assets on a v* tag
+│   ├── ISSUE_TEMPLATE/                 # Bug report and feature request forms
+│   └── PULL_REQUEST_TEMPLATE.md        # PR checklist
 ├── Audriva.sln                         # Standard .NET solution file
 ├── src/Audriva/                        # Main .NET 10 WinForms project
 │   ├── Audriva.csproj                  # Single-file x64 project configuration
 │   ├── Audriva.ico                     # Multi-resolution application icon
 │   ├── app.manifest                    # Standard asInvoker manifest
-│   ├── Program.cs                      # Single-instance mutex, DPI & error guards
-│   ├── MainForm.cs                     # UI layout, Bluetooth, tray & theme state
+│   ├── Program.cs                      # Single-instance mutex, DPI and error guards
+│   ├── MainForm.cs                     # UI layout, Bluetooth, tray and theme state
 │   ├── BluetoothSource.cs              # Device list item record
 │   ├── AudioSessionVolumeController.cs # Flat-vtable Core Audio session volume
 │   ├── NotificationIdentity.cs         # Explicit AppUserModelID registration
+│   ├── TuneBridgeClient.cs             # Local pipe client for the companion app
 │   ├── PlanetToggle.cs                 # Sun <-> Saturn morphing toggle
 │   ├── ConstellationHeaderRenderer.cs  # Procedural deep-universe renderer
-│   ├── ConstellationHeaderPanel.cs     # Header, body, buffered & crossfade panels
-│   ├── CelestialEventController.cs     # Rare celestial events & mascot Easter egg
-│   └── StudioControls.cs               # Variable fonts, flat slider, status dot & list box
+│   ├── ConstellationHeaderPanel.cs     # Header, body, buffered and crossfade panels
+│   ├── CelestialEventController.cs     # Rare celestial events and mascot Easter egg
+│   └── StudioControls.cs               # Variable fonts, flat slider, status dot and list box
 ├── tests/Audriva.Tests/                # IPC message tests for the Eclipse bridge client
 ├── docs/
-│   ├── ARCHITECTURE.md                 # System design & Windows integration map
-│   └── QA-CHECKLIST.md                 # Manual & hardware release checklist
+│   ├── ARCHITECTURE.md                 # System design and Windows integration map
+│   ├── QA-CHECKLIST.md                 # Manual and hardware release checklist
+│   └── images/                         # Screenshots used in this README
 ├── Build-Release.ps1                   # Single-file x64 publish script
-├── Install-Audriva.ps1                 # Per-user Windows installer & registrar
+├── Install-Audriva.ps1                 # Per-user Windows installer and registrar
 ├── Uninstall-Audriva.ps1               # Clean Windows uninstaller
-├── Test-Quality.ps1                    # 80-check PowerShell static QA suite
+├── Test-Quality.ps1                    # PowerShell quality suite (static checks + IPC tests)
 ├── Test-StaticQuality.py               # Cross-platform Python static QA suite
-├── .editorconfig                       # C# formatting & style rules
+├── .editorconfig                       # C# formatting and style rules
+├── .gitattributes                      # Line-ending and binary file rules
 ├── .gitignore                          # Git ignore rules
-├── CHANGELOG.md                        # Version history & release notes
-├── CONTRIBUTING.md                     # Contributor & verification guidelines
-├── SECURITY.md                         # Security model & reporting policy
+├── CHANGELOG.md                        # Version history and release notes
+├── CODE_OF_CONDUCT.md                  # Community standards
+├── CONTRIBUTING.md                     # Contributor and verification guidelines
+├── SECURITY.md                         # Security model and reporting policy
 ├── LICENSE.txt                         # MIT License
 └── README.md                           # This file
 ```
 
----
-
-## Privacy & Security
-
-- **Local only:** Stores only user preferences under `HKCU\Software\Audriva` (`DarkMode`, `LastDeviceId`, `AutoConnect`) and optionally `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Audriva` when **Start with Windows** is enabled. No audio or usage data leaves your machine.
-- **No elevated permissions:** Runs strictly as `asInvoker`.
-- **Single-instance safety:** Uses `Local\Audriva` mutex and activates the running window on duplicate launches.
-- **Zero third-party dependencies:** Built solely on .NET 10, WinForms, WinRT Bluetooth APIs, and documented Win32/COM interfaces.
-
-See [SECURITY.md](SECURITY.md) for details and vulnerability reporting.
+For the internal design, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ---
 
-## Notice & License
+## Privacy and security
+
+- **Local only:** stores only user preferences under `HKCU\Software\Audriva` (`DarkMode`, `LastDeviceId`, `AutoConnect`) and, when **Start with Windows** is enabled, `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Audriva`. No audio or usage data leaves your machine.
+- **No elevated permissions:** runs strictly as `asInvoker`.
+- **Single-instance safety:** uses the `Local\Audriva` mutex and activates the running window on duplicate launches.
+- **Zero third-party dependencies:** built only on .NET 10, WinForms, WinRT Bluetooth APIs, and documented Win32/COM interfaces.
+- **Verifiable releases:** every release ships `Audriva.exe.sha256` for hash checking.
+
+Found a security problem? Report it privately — see [SECURITY.md](SECURITY.md).
+
+---
+
+## Contributing
+
+Ideas, bug reports, and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), follow the [Code of Conduct](CODE_OF_CONDUCT.md), and look for issues labelled `good first issue`.
+
+Good first contributions:
+
+- Report a bug with exact steps and your Windows build.
+- Improve the troubleshooting table or docs.
+- Test on a phone or Bluetooth adapter that is not listed yet.
+
+---
+
+## Notice and license
 
 - **Working Name Notice:** **Audriva** is a selected working name and has **not undergone formal trademark clearance**. Verify relevant trademark registers before commercial distribution.
 - **License:** [MIT License](LICENSE.txt) — Copyright © 2026 Audriva contributors.

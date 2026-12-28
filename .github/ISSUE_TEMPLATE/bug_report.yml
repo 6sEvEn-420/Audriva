@@ -1,0 +1,92 @@
+name: Bug report
+description: Report a problem with Audriva.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping make Audriva better. Please do **not** use this form for security problems — see SECURITY.md instead.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear and short description of the problem.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the exact steps that show the problem.
+      placeholder: |
+        1. Open Audriva
+        2. Select ...
+        3. Click ...
+        4. See ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Audriva version
+      description: Find it in the installed apps list or the Release page.
+      placeholder: "0.4.0"
+    validations:
+      required: true
+
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version and build
+      description: Press Win+R, type winver, and copy the version and build number.
+      placeholder: "Windows 11 24H2, build 26100"
+    validations:
+      required: true
+
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Bluetooth adapter
+      description: Phone model and, if known, your PC Bluetooth adapter.
+      placeholder: "Nothing Phone (4a) Pro, Intel AX211"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run Audriva?
+      options:
+        - Installed with Install-Audriva.ps1
+        - Run Audriva.exe directly
+        - Built from source
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Extra context
+      description: Screenshots, audio behavior, or anything else that helps.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues and did not find the same problem.
+        - label: This is not a security problem (those go through SECURITY.md).
+        - label: I understand Audriva writes no log files, so I did not attach logs.

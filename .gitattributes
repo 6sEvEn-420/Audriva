@@ -1,0 +1,17 @@
+# Line endings: LF in the repository, CRLF in the Windows working tree.
+* text=auto eol=crlf
+
+# Shell and Python scripts keep LF.
+*.sh text eol=lf
+*.py text eol=lf
+
+# Binary assets.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.zip binary
+*.exe binary
+*.dll binary
+*.nupkg binary

@@ -7,9 +7,43 @@
 | `0.4.0` | Yes |
 | `< 0.4.0` | No |
 
+## Reporting a Vulnerability
+
+**Do not open a public issue for security problems.**
+
+Use GitHub private vulnerability reporting:
+
+1. Open the [Security tab](https://github.com/6sEvEn-420/Audriva/security) of the repository.
+2. Click **Report a vulnerability**.
+3. Describe the problem.
+
+Please include:
+
+1. Affected version and Windows build.
+2. Minimal steps to reproduce.
+3. Observed vs. expected behavior and potential impact.
+
+You can expect an acknowledgement within a few days. Please give the maintainer time to release a fix before public disclosure.
+
+## Scope
+
+In scope:
+
+- Audriva.exe and the PowerShell scripts in this repository.
+- Unintended audio-session or endpoint-volume modification.
+- Privilege escalation, unsafe registry or shortcut handling.
+- Unwanted network access, telemetry, or file writes.
+
+Out of scope:
+
+- Windows Bluetooth or audio driver defects.
+- Problems that need administrator rights or physical access to an unlocked PC.
+- Third-party apps that read the same public registry keys.
+
 ## Security Model
 
 Audriva is designed for a minimal attack surface:
+
 - Runs strictly as **`asInvoker`** — never requests administrator privileges.
 - Makes **no network connections**, sends **no telemetry**, and writes **no diagnostic log files**.
 - Stores only local user preferences under `HKCU\Software\Audriva`: `DarkMode` (DWORD), `AutoConnect` (DWORD, default `0`), and `LastDeviceId` (string).
@@ -18,12 +52,4 @@ Audriva is designed for a minimal attack surface:
 - Uses **zero third-party NuGet packages**.
 - Only adjusts Core Audio sessions whose owning PID matches `Environment.ProcessId`, explicitly rejecting multi-process sessions (`AUDCLNT_S_NO_SINGLE_PROCESS`).
 - Enforces single-instance execution via the per-session mutex `Local\Audriva`.
-
-## Reporting a Vulnerability
-
-If you discover a security or privacy issue (for example, unintended audio-session modification, privilege escalation, or unsafe registry/shortcut handling), please document:
-1. Affected version and Windows build.
-2. Minimal steps to reproduce.
-3. Observed vs. expected behavior and potential impact.
-
-Share the report privately with the project maintainer before public disclosure.
+- The optional local pipe `Audriva.Eclipse.Ipc` talks only to the companion app on the same computer and carries no audio data.
