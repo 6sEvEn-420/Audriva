@@ -15,6 +15,7 @@ namespace Audriva;
 internal sealed class MainForm : Form
 {
     private const string AppTitle = "Audriva";
+    private const string ReleasesUrl = "https://github.com/6sEvEn-420/Audriva/releases";
     private const string ThemeRegistryPath = @"Software\Audriva";
     private const string RunRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const int DwmwaUseImmersiveDarkMode = 20;
@@ -177,6 +178,7 @@ internal sealed class MainForm : Form
         {
             Checked = IsStartWithWindowsEnabled()
         };
+        var checkUpdatesItem = new ToolStripMenuItem("Check for updates", null, (_, _) => OpenReleasesPage());
         var exitItem = new ToolStripMenuItem("Quit", null, (_, _) => ExitApplication());
         _trayMenu.Items.Add(showItem);
         _trayMenu.Items.Add(_trayConnectItem);
@@ -189,6 +191,7 @@ internal sealed class MainForm : Form
         _trayMenu.Items.Add(_trayAutoConnectItem);
         _trayMenu.Items.Add(_trayStartupItem);
         _trayMenu.Items.Add(new ToolStripSeparator());
+        _trayMenu.Items.Add(checkUpdatesItem);
         _trayMenu.Items.Add(exitItem);
         BuildHeadsetAncSubmenu();
         _trayOpenTuneItem.Click += (_, _) => TuneBridgeClient.TryShowWindow();
@@ -2255,6 +2258,18 @@ internal sealed class MainForm : Form
         catch (Exception ex)
         {
             SetStatus($"Could not open audio settings: {FriendlyError(ex)}", StatusTone.Error);
+        }
+    }
+
+    private void OpenReleasesPage()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(ReleasesUrl) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Could not open the Releases page: {FriendlyError(ex)}", StatusTone.Error);
         }
     }
 
