@@ -35,7 +35,7 @@ $optimizeNode = $project.SelectSingleNode('//PropertyGroup/Optimize')
 $optimizeCondition = if ($optimizeNode -is [System.Xml.XmlElement]) { $optimizeNode.GetAttribute('Condition') } else { '' }
 Add-Check 'Release optimization enabled' (($optimizeNode.InnerText -eq 'true') -and ($optimizeCondition -like "*'Release'*"))
 Add-Check 'Assembly is named Audriva' ($project.Project.PropertyGroup.AssemblyName -eq 'Audriva')
-Add-Check 'Version metadata is 0.5.1' ($project.Project.PropertyGroup.Version -eq '0.5.1')
+Add-Check 'Version metadata is 0.6.0' ($project.Project.PropertyGroup.Version -eq '0.6.0')
 Add-Check 'Custom multi-resolution application icon exists' ((Test-Path (Join-Path $sourceDir 'Audriva.ico')) -and ($project.Project.PropertyGroup.ApplicationIcon -eq 'Audriva.ico'))
 Add-Check 'Studio WinForms layout and custom controls configured' ((Contains $main 'SeamFreeGroupBox') -and (Contains $main 'StudioDeviceListBox') -and (Contains $main 'FlatVolumeSlider') -and (Contains $main 'StatusIndicatorLabel') -and (Contains $main 'StudioFonts') -and (Contains $main 'Size = new System.Drawing.Size(660, 500)') -and (Contains $main 'MinimumSize = new System.Drawing.Size(560, 430)'))
 Add-Check 'WinForms Size references are fully qualified to avoid Windows.Foundation ambiguity' ((Contains $main 'new System.Drawing.Size(660, 500)') -and (Contains $main 'new System.Drawing.Size(560, 430)') -and (-not ($main -match '\bnew\s+Size\s*\(')))

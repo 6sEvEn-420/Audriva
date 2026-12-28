@@ -4,6 +4,8 @@ All notable changes to **Audriva** are documented in this file.
 
 ## Unreleased
 
+## 0.6.0 — Tray polish, accessibility and reliability
+
 ### Changed
 
 - **Tray menu follows the theme.** The tray icon's right-click menu now uses the current light or dark palette instead of the default Windows menu. Text, hover, separators, check marks and the submenu arrow all use the app colours.
