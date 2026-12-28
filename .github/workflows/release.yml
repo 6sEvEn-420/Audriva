@@ -39,6 +39,8 @@ jobs:
           gh release create $tag `
             artifacts/win-x64/Audriva.exe `
             artifacts/win-x64/Audriva.exe.sha256 `
+            Install-Audriva.ps1 `
+            Uninstall-Audriva.ps1 `
             --title "Audriva $version" `
             --notes "$notes" `
             --verify-tag

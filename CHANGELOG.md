@@ -6,6 +6,12 @@ All notable changes to **Audriva** are documented in this file.
 
 ### Added
 - **Keyboard shortcut `Ctrl+T`:** switches between light and dark mode, the same as a click on the theme button. The README keyboard shortcuts list names it.
+- **Release assets:** the `Release` workflow now attaches `Install-Audriva.ps1` and `Uninstall-Audriva.ps1` next to `Audriva.exe` and its SHA-256 file.
+
+### Fixed
+- **Install from release files:** `Install-Audriva.ps1` now also finds `Audriva.exe` next to itself, so a release download does not need `-SourceExe`. The error message now says where to put the file.
+- **Uninstall from Settings:** the installer always copies `Uninstall-Audriva.ps1` to `%LOCALAPPDATA%\Programs\Audriva`, so **Settings → Installed apps → Audriva → Uninstall** works even when the installer runs alone.
+- **README during a clean install:** Option A tells users where to get the installer and uninstaller scripts for 0.5.0, and says that hash letter case does not matter.
 
 ## 0.5.0 — Tray Headset Menu & IPC Tests
 

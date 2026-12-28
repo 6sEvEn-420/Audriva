@@ -123,19 +123,20 @@ Windows 10 and most adapters and phones are **not tested yet**. The full tables,
 
 ### Option A — Download a release (recommended)
 
-1. Open [Releases](https://github.com/6sEvEn-420/Audriva/releases) and download the latest `Audriva.exe` and `Audriva.exe.sha256`.
+1. Open [Releases](https://github.com/6sEvEn-420/Audriva/releases) and download the latest `Audriva.exe` and `Audriva.exe.sha256`. Put the files in one folder.
+   New releases also include `Install-Audriva.ps1` and `Uninstall-Audriva.ps1`. Release 0.5.0 does not include them: download [Install-Audriva.ps1](Install-Audriva.ps1) and [Uninstall-Audriva.ps1](Uninstall-Audriva.ps1) from the repository root and put them in the same folder.
 2. Optional but recommended — check the file hash in PowerShell:
    ```powershell
    Get-FileHash .\Audriva.exe -Algorithm SHA256
    ```
-   The result must match the value in `Audriva.exe.sha256`.
+   The result must match the value in `Audriva.exe.sha256`. Letter case does not matter: `Get-FileHash` prints the hash in uppercase, and the `.sha256` file uses lowercase.
 3. Install the runtime if you do not have it: [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0).
-4. Register Audriva with Windows (Start Menu, `Win+R`, Installed apps) from the repository folder:
+4. Register Audriva with Windows (Start Menu, `Win+R`, Installed apps) from the folder with the files:
    ```powershell
    Set-ExecutionPolicy -Scope Process Bypass -Force
-   .\Install-Audriva.ps1 -SourceExe .\Audriva.exe
+   .\Install-Audriva.ps1
    ```
-   You can also skip step 4 and just run `Audriva.exe` directly.
+   The installer finds `Audriva.exe` in the same folder. To use another file, add `-SourceExe <path>`. You can also skip step 4 and just run `Audriva.exe` directly.
 
 The installer copies files to `%LOCALAPPDATA%\Programs\Audriva` and needs no admin rights.
 
@@ -164,7 +165,7 @@ After installation:
 - **Start Menu / Search:** press `Win` and search **Audriva**
 - **Run dialog:** press `Win + R` and type `Audriva`
 - **Installed apps:** **Settings → Apps → Installed apps → Audriva**
-- **Uninstall:** use Windows Settings, or run `.\Uninstall-Audriva.ps1` (add `-RemoveSettings` to also delete `HKCU\Software\Audriva`)
+- **Uninstall:** use Windows Settings, or run `Uninstall-Audriva.ps1` from `%LOCALAPPDATA%\Programs\Audriva` (add `-RemoveSettings` to also delete `HKCU\Software\Audriva`)
 
 ---
 

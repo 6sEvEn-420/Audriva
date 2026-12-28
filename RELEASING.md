@@ -11,6 +11,8 @@ Releases are made from `main` only. If you are not a maintainer, you do not need
 3. The `Release` workflow ([.github/workflows/release.yml](.github/workflows/release.yml)) runs on any `v*` tag. It runs `Test-Quality.ps1`, builds with `Build-Release.ps1`, and creates a GitHub Release with:
    - `Audriva.exe`
    - `Audriva.exe.sha256`
+   - `Install-Audriva.ps1`
+   - `Uninstall-Audriva.ps1`
 4. You check the result on the Releases page.
 
 The `CI` workflow ([.github/workflows/ci.yml](.github/workflows/ci.yml)) must be green on `main` before you tag.
@@ -106,7 +108,7 @@ The workflow creates the release with a short placeholder note. Replace it with 
    ```markdown
    ---
 
-   **Download:** `Audriva.exe` (needs the .NET 10 Desktop Runtime x64) and `Audriva.exe.sha256` for hash checking. See the README for install steps.
+   **Download:** `Audriva.exe` (needs the .NET 10 Desktop Runtime x64), `Audriva.exe.sha256` for hash checking, `Install-Audriva.ps1` and `Uninstall-Audriva.ps1`. See the README for install steps.
    ```
 3. Save the notes:
    ```powershell
@@ -121,7 +123,7 @@ You can also edit the notes in the browser: Releases → **Audriva X.Y.Z** → E
 Open the [Releases page](https://github.com/6sEvEn-420/Audriva/releases) and confirm:
 
 - Title is `Audriva X.Y.Z`, tag is `vX.Y.Z`, and it is not a draft or pre-release.
-- Assets are `Audriva.exe` and `Audriva.exe.sha256`.
+- Assets are `Audriva.exe`, `Audriva.exe.sha256`, `Install-Audriva.ps1` and `Uninstall-Audriva.ps1`.
 - The notes read correctly.
 
 Then check the hash. Download both assets and compare:
@@ -131,7 +133,7 @@ Get-FileHash .\Audriva.exe -Algorithm SHA256
 Get-Content .\Audriva.exe.sha256
 ```
 
-Both hashes must match. Also install the release on a clean Windows PC or VM once per MINOR version: run `.\Install-Audriva.ps1 -SourceExe .\Audriva.exe`, start Audriva, and connect a phone.
+Both hashes must match (letter case does not matter). Also install the release on a clean Windows PC or VM once per MINOR version: put the release files in one folder, run `.\Install-Audriva.ps1` (it finds `Audriva.exe` next to it), start Audriva, and connect a phone.
 
 ## If the workflow fails
 
@@ -156,6 +158,8 @@ Run the same steps the workflow runs, from a clean checkout of the tagged commit
 gh release create vX.Y.Z `
   artifacts/win-x64/Audriva.exe `
   artifacts/win-x64/Audriva.exe.sha256 `
+  Install-Audriva.ps1 `
+  Uninstall-Audriva.ps1 `
   --title "Audriva X.Y.Z" `
   --notes-file notes.md `
   --verify-tag
