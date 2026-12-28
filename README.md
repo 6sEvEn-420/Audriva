@@ -174,7 +174,7 @@ After installation:
 3. Open **Audriva**.
 4. Select your device in **Audio devices** and click **Connect** (or press `Enter` / double-click its row).
 5. Play media on your phone — it mixes automatically with PC and game audio.
-6. **Keyboard shortcuts:** `Enter` to connect, `F5` / `Ctrl+R` to scan, `Ctrl+M` to toggle mute.
+6. **Keyboard shortcuts:** `Enter` to connect, `F5` / `Ctrl+R` to scan, `Ctrl+M` to toggle mute, `Ctrl+T` to switch between light and dark mode.
 7. **Minimize** keeps Audriva on the taskbar. **Close (`×`)** hides it to the tray (`Hidden in the tray.`) and pauses all visual timers and caches. Right-click the tray icon to quick-connect, disconnect, toggle **Auto-connect on launch** or **Start with Windows**, or quit. When **Audriva Eclipse** is running with a headset connected, the same menu shows the headset name and battery, an ANC mode submenu (Off, Transparency, ANC Light / Medium / Deep / Smart), and **Open Audriva Eclipse**.
 
 ### Phone volume limitation

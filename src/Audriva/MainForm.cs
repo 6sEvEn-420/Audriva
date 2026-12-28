@@ -301,6 +301,14 @@ internal sealed class MainForm : Form
             return;
         }
 
+        if (e.Control && e.KeyCode == Keys.T)
+        {
+            ToggleTheme();
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+            return;
+        }
+
         if (!_devMode)
             return;
 
