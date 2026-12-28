@@ -66,7 +66,7 @@ internal static class StudioFonts
 }
 
 /// <summary>
-/// Minimal flat studio volume slider replacing the chunky native Win32 TrackBar.
+/// Flat volume slider replacing the native Win32 TrackBar.
 /// Eliminates the bright white bar/thumb in dark mode and prevents any flicker
 /// during theme transitions while keeping full mouse, wheel, and keyboard control.
 /// </summary>
@@ -377,7 +377,7 @@ internal sealed class FlatVolumeSlider : Control
             g.DrawLine(fillPen, trackLeft, cy, thumbX, cy);
         }
 
-        // Crisp circular thumb (subtle lift on hover/drag).
+        // Thumb grows slightly on hover or drag.
         float diameter = ((_hovered || _dragging) && Enabled ? 12f : 10f) * scale;
         float r = diameter / 2f;
         if (Focused && ShowFocusCues && Enabled)
@@ -393,8 +393,8 @@ internal sealed class FlatVolumeSlider : Control
 }
 
 /// <summary>
-/// Right-aligned connection telemetry label featuring a crisp 6px status dot
-/// (muted slate = Standby, ice-white / ink = Live, soft amber = Connecting/Retry).
+/// Right-aligned connection status label with a 6 px status dot
+/// (muted slate for Standby, light or ink for Live, amber for Connecting/Retry).
 /// </summary>
 internal sealed class StatusIndicatorLabel : Control
 {
@@ -562,7 +562,7 @@ internal sealed class StatusIndicatorLabel : Control
 }
 
 /// <summary>
-/// Subtle flat studio ListBox replacing the harsh default Windows blue selection
+/// Flat owner-drawn list box replacing the default Windows blue selection
 /// bar with generous row height, calm slate highlight, and a quiet right-aligned
 /// "Connected" tag on the active device row.
 /// </summary>
@@ -700,9 +700,9 @@ internal sealed class StudioDeviceListBox : ListBox
 }
 
 /// <summary>
-/// Flat studio button that keeps native keyboard/focus/hover behavior while
-/// rendering crisp, legible muted text when disabled (avoiding WinForms' overly
-/// dark system disabled text on dark backgrounds).
+/// Flat button that keeps native keyboard, focus and hover behaviour, with
+/// readable disabled text. WinForms' default disabled colour is too dark on
+/// the dark palette.
 /// </summary>
 internal sealed class StudioButton : Button
 {

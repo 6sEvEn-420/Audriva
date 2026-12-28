@@ -5,19 +5,17 @@ using System.Runtime.InteropServices;
 namespace Audriva;
 
 /// <summary>
-/// Procedural deep-universe renderer for Audriva's dark-mode header.
+/// Procedural deep-universe renderer for the dark-mode header.
 ///
-/// Seam-free architecture (verified across Light &lt;-&gt; Dark transitions):
-///   1. The background sky gradient is painted LIVE in shared band coordinates
-///      (0, -sliceTop, fullWidth, bandHeight) ending on exact currentBackground,
-///      making any horizontal seam at header/body or bandHeight mathematically impossible.
-///   2. All stars, constellations, and deep-space wonders are cached ONCE per size/DPI
-///      in a pure transparent straight-alpha (Format32bppArgb) bitmap masked to exact
-///      alpha 0 before the bottom edge.
-///   3. During Light &lt;-&gt; Dark crossfades, ColorMatrix.Matrix33 scales ONLY the straight
-///      alpha channel (no premultiplied RGB darkening, no bilinear edge bleed).
-///   4. When hidden in the system tray, ReleaseCache() frees the cached bitmap to keep
-///      RAM minimal for gamers.
+/// Notes:
+///   1. The sky gradient is painted live in shared band coordinates
+///      (0, -sliceTop, fullWidth, bandHeight) and ends on currentBackground, so
+///      there is no seam between header and body during transitions.
+///   2. Stars, constellations and deep-space objects are cached per size/DPI in
+///      a straight-alpha (Format32bppArgb) bitmap, masked to alpha 0 at the bottom edge.
+///   3. During Light &lt;-&gt; Dark crossfades, ColorMatrix.Matrix33 scales only the
+///      alpha channel. That avoids premultiplied RGB darkening and edge bleed.
+///   4. ReleaseCache() frees the cached bitmap while hidden in the tray.
 /// </summary>
 internal static class ConstellationHeaderRenderer
 {
@@ -270,7 +268,7 @@ internal static class ConstellationHeaderRenderer
             attrs.SetWrapMode(WrapMode.TileFlipXY);
             if (universeOpacity < 0.998f)
             {
-                // Format32bppArgb is straight alpha, so Matrix33 scales ONLY alpha — no RGB darkening.
+                // Format32bppArgb is straight alpha, so Matrix33 scales alpha without darkening RGB.
                 var matrix = new ColorMatrix { Matrix33 = universeOpacity };
                 attrs.SetColorMatrix(matrix, ColorMatrixFlag.Default, ColorAdjustType.Bitmap);
             }
@@ -392,7 +390,7 @@ internal static class ConstellationHeaderRenderer
         RectangleF toggleBounds,
         RectangleF titleBounds)
     {
-        // Render on premultiplied canvas for crisp GDI+ antialiasing & PathGradientBrushes.
+        // Render on a premultiplied canvas for GDI+ antialiasing and PathGradientBrushes.
         using var work = new Bitmap(width, height, PixelFormat.Format32bppPArgb);
         using (var cg = Graphics.FromImage(work))
         {
@@ -429,7 +427,7 @@ internal static class ConstellationHeaderRenderer
         }
 
         // Convert masked premultiplied pixels to straight-alpha Format32bppArgb so
-        // ColorMatrix.Matrix33 fades ONLY alpha with zero RGB/seam distortion.
+        // Matrix33 fades only alpha, without RGB darkening or edge bleed.
         return ApplyMaskToStraightArgb(work, width, height, dpiScale, toggleBounds, titleBounds);
     }
 

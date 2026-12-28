@@ -4,9 +4,9 @@ using System.Drawing.Text;
 namespace Audriva;
 
 /// <summary>
-/// Full-width header panel painting the top slice of the continuous deep-universe
-/// sky (live seam-free gradient + straight-alpha celestial layer) plus transient
-/// celestial events and Audriva's title/subtitle text with no opaque Label boxes.
+/// Full-width header panel. Paints the top slice of the deep-universe sky (live
+/// gradient plus the straight-alpha celestial layer), any active celestial event,
+/// and the title and subtitle text without opaque Label backgrounds.
 /// </summary>
 internal sealed class ConstellationHeaderPanel : Panel
 {
@@ -226,8 +226,8 @@ internal sealed class ConstellationHeaderPanel : Panel
 }
 
 /// <summary>
-/// Body TableLayoutPanel that renders the seamless lower continuation of the
-/// deep-universe sky band (ending on exact currentBackground — zero seam).
+/// Body TableLayoutPanel. Continues the sky band below the header and ends on
+/// currentBackground so the two panels line up during transitions.
 /// </summary>
 internal sealed class UniverseBodyPanel : TableLayoutPanel
 {
@@ -397,12 +397,12 @@ internal sealed class SeamFreeGroupBox : GroupBox
 }
 
 /// <summary>
-/// Full-client atomic bitmap crossfade overlay used ONLY during the 220 ms
+/// Full-client bitmap crossfade overlay, used only during the 220 ms
 /// Light &lt;-&gt; Dark transition. Eliminates every blocky native Win32 control
 /// repaint (buttons, GroupBox, ListBox, TrackBar, LinkLabel, labels) by fading
 /// two exact snapshots together in a single double-buffered pass, with the
 /// Sun &lt;-&gt; Saturn icon morphing smoothly on top.
-/// Both bitmaps are disposed immediately when the transition finishes (0 B RAM at rest).
+/// Both bitmaps are disposed as soon as the transition finishes.
 /// </summary>
 internal sealed class ThemeCrossfadeOverlay : Control
 {
@@ -503,7 +503,7 @@ internal sealed class ThemeCrossfadeOverlay : Control
         //    on 125-200% displays, so always pass an explicit destination rectangle.
         DrawFrame(g, _fromFrame, width, height);
 
-        // 2. Smoothly blend the exact new snapshot over it in ONE atomic pass!
+        // 2. Blend the new snapshot over it in one pass.
         if (_toFrame is not null && _progress > 0.002f)
         {
             if (_progress >= 0.998f)
@@ -525,8 +525,8 @@ internal sealed class ThemeCrossfadeOverlay : Control
             }
         }
 
-        // 3. Draw the crisp live morphing Sun <-> Saturn on top.
-        //    Because neither snapshot contains the icon, zero patch square is ever needed!
+        // 3. Draw the live Sun <-> Saturn toggle on top.
+        //    Neither snapshot contains the icon, so no patch square is needed.
         if (includeToggle && !_toggleBounds.IsEmpty)
         {
             float dpiScale = DeviceDpi / 96f;

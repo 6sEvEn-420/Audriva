@@ -5,9 +5,9 @@ using System.Text.Json;
 namespace Audriva;
 
 /// <summary>
-/// Minimal, zero-polling, zero-network local named-pipe client for Audriva Eclipse.
-/// Queries live headset battery and ANC mode only
-/// when the user opens Audriva's tray menu or clicks an ANC quick-toggle.
+/// Named-pipe client for the Audriva Eclipse companion app. Queries headset
+/// battery and ANC mode only when the tray menu opens or an ANC toggle is
+/// clicked. No polling and no network access.
 /// </summary>
 internal static class TuneBridgeClient
 {

@@ -1,13 +1,13 @@
 # Security Policy
 
-## Supported Versions
+## Supported versions
 
 | Version | Supported |
 | --- | --- |
 | `0.5.1` | Yes |
 | `< 0.5.1` | No |
 
-## Reporting a Vulnerability
+## Reporting a vulnerability
 
 **Do not open a public issue for security problems.**
 
@@ -21,7 +21,7 @@ Please include:
 
 1. Affected version and Windows build.
 2. Minimal steps to reproduce.
-3. Observed vs. expected behavior and potential impact.
+3. Observed vs. expected behavior, and the impact you see.
 
 You can expect an acknowledgement within a few days. Please give the maintainer time to release a fix before public disclosure.
 
@@ -30,27 +30,27 @@ You can expect an acknowledgement within a few days. Please give the maintainer 
 In scope:
 
 - Audriva.exe and the PowerShell scripts in this repository.
-- Unintended audio-session or endpoint-volume modification.
+- Unintended audio-session or endpoint-volume changes.
 - Privilege escalation, unsafe registry or shortcut handling.
 - Unexpected file writes outside the documented notification icon cache.
 
 Out of scope:
 
 - Windows Bluetooth or audio driver defects.
-- Problems that need administrator rights or physical access to an unlocked PC.
+- Problems that require administrator rights or physical access to an unlocked PC.
 - Third-party apps that read the same public registry keys.
 
-## Security Model
+## Security model
 
-Audriva is designed for a minimal attack surface:
+Audriva is built to keep its attack surface small:
 
-- Runs strictly as **`asInvoker`** — never requests administrator privileges.
-- Makes **no network connections**, sends **no telemetry**, and writes **no diagnostic log files**.
-- Stores only local user preferences under `HKCU\Software\Audriva`: `DarkMode` (DWORD), `AutoConnect` (DWORD, default `0`), and `LastDeviceId` (string).
-- Writes one cached copy of its own icon to `%LOCALAPPDATA%\Audriva\NotificationIcon.png` at each launch and registers `HKCU\Software\Classes\AppUserModelId\Audriva.Audriva` (`DisplayName`, `IconUri`) so tray notifications show the Audriva name and icon. It writes no other files and no logs.
-- Writes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Audriva` only when the user explicitly enables **Start with Windows** (via the tray menu or `Install-Audriva.ps1 -StartWithWindows`).
-- Release builds emit `Audriva.exe.sha256` alongside the executable for tamper verification.
-- Uses **zero third-party NuGet packages**.
-- Only adjusts Core Audio sessions whose owning PID matches `Environment.ProcessId`, explicitly rejecting multi-process sessions (`AUDCLNT_S_NO_SINGLE_PROCESS`).
-- Enforces single-instance execution via the per-session mutex `Local\Audriva`.
-- The optional local pipe `Audriva.Eclipse.Ipc` talks only to the companion app on the same computer and carries no audio data.
+- Runs as **`asInvoker`** and never requests administrator privileges.
+- Makes no network connections, sends no telemetry, and writes no diagnostic log files.
+- Stores local preferences under `HKCU\Software\Audriva`: `DarkMode` (DWORD), `AutoConnect` (DWORD, default `0`), and `LastDeviceId` (string).
+- At each launch, writes a cached copy of its own icon to `%LOCALAPPDATA%\Audriva\NotificationIcon.png` and registers `HKCU\Software\Classes\AppUserModelId\Audriva.Audriva` (`DisplayName`, `IconUri`) so tray notifications show the Audriva name and icon. It writes no other files and no logs.
+- Writes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Audriva` only when the user turns on **Start with Windows** (tray menu or `Install-Audriva.ps1 -StartWithWindows`).
+- Release builds ship `Audriva.exe.sha256` next to the executable.
+- Uses no third-party NuGet packages.
+- Only adjusts Core Audio sessions whose owning PID matches `Environment.ProcessId`, and rejects multi-process sessions (`AUDCLNT_S_NO_SINGLE_PROCESS`).
+- Enforces single-instance execution with the per-session mutex `Local\Audriva`.
+- The optional local pipe `Audriva.Eclipse.Ipc` only talks to the companion app on the same computer and carries no audio.

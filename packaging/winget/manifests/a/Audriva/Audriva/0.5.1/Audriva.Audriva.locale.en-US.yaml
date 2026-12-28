@@ -12,8 +12,8 @@ PackageUrl: https://github.com/6sEvEn-420/Audriva
 License: MIT
 LicenseUrl: https://github.com/6sEvEn-420/Audriva/blob/main/LICENSE.txt
 Copyright: Copyright (c) 2026 Audriva contributors
-ShortDescription: Bluetooth audio relay for Windows that plays phone audio on your PC speakers.
-Description: Audriva uses the native Windows AudioPlaybackConnection API to receive Bluetooth audio from a paired phone and mix it with PC audio. It needs no administrator rights, no virtual audio drivers, no background service, and no network access.
+ShortDescription: Play audio from your paired phone on your Windows PC.
+Description: Audriva uses the Windows AudioPlaybackConnection API to receive Bluetooth audio from a paired phone and mix it with PC audio. It needs no administrator rights, virtual audio drivers, background service or network access.
 Tags:
   - bluetooth
   - audio

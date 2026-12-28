@@ -20,37 +20,29 @@ internal enum PeekEdge
 }
 
 /// <summary>
-/// Manages rare, understated celestial events drawn on a lightweight transient
-/// layer OVER the cached deep-universe sky (and BEHIND Audriva text / Saturn).
+/// Draws occasional celestial events on a transient layer above the cached sky
+/// and behind Audriva's text and theme toggle.
 ///
-/// Rarity ranking (total weight = 100):
-///   - Common     (60%): Single Shooting Star — crisp tapered diagonal streak (0.76-1.12s)
-///   - Uncommon   (28%): Meteor Shower        — 4-7 staggered faint parallel streaks (1.6-4.0s)
-///   - Rare        (9%): UFO Flyby            — tiny subtle dark-slate craft gliding smoothly (3.4-4.6s)
-///   - Ultra-Rare  (3%): Alien Peek (Mascot!) — Audriva's headphone-wearing icy-aqua alien mascot
-///                                              with full body, arms & 4-fingered hands:
-///                                              1. Grips window edge with both 4-fingered hands
-///                                              2. Pulls body up/out bobbing to his headphones
-///                                              3. Releases one hand & flips a crisp middle finger
-///                                              4. Drops smoothly back behind the edge (4.1s)
+/// Weights (out of 100):
+///   - 60%: Shooting Star. Tapered diagonal streak, 0.76-1.12s.
+///   - 28%: Meteor Shower. 4-7 staggered parallel streaks, 1.6-4.0s.
+///   - 9%:  UFO Flyby. Small dark-slate craft crossing the sky, 3.4-4.6s.
+///   - 3%:  Alien Peek. The headphone-wearing mascot pulls itself up from the
+///          window edge, bobs along to its music, raises a finger at the viewer,
+///          then drops back out of sight (4.1s).
 ///
-/// Lifecycle & performance:
-///   - Dirty-rectangle damage tracking: invalidates ONLY the small bounding box moved
-///     each frame (cuts pixels painted by ~80-95% during shooting stars, UFO &amp; peeks).
-///   - Pre-baked straight-alpha sprites (meteor plasma flare, metallic UFO saucer,
-///     mascot ambient halo) + reused ImageAttributes eliminate per-frame PathGradientBrush
-///     &amp; GraphicsPath allocations (released immediately when hidden in the tray).
-///   - Frame timer (16 ms / ~60 FPS) runs ONLY while an event is actively visible (0% CPU when idle).
-///   - Cooldown pauses in place (freezing remaining time) whenever minimized, hidden in tray,
-///     closed, in light mode, or when Windows UI effects/animations are disabled.
-///   - Rarity rolls NEVER happen while minimized or hidden in the tray.
+/// The frame timer (16 ms) only runs while an event is visible. Dirty-rectangle
+/// invalidation limits repaints to the area that moved. Pre-baked sprites avoid
+/// per-frame brush and path allocations and are freed while hidden in the tray.
+/// Cooldowns pause while minimized, hidden, closed, in light mode, or when
+/// Windows animation effects are off. Nothing is rolled while hidden or minimized.
 /// </summary>
 internal sealed class CelestialEventController : IDisposable
 {
     private const int CommonShootingStarWeight = 60;
     private const int UncommonMeteorShowerWeight = 28;
     private const int RareUfoWeight = 9;
-    // Remaining 3% = Ultra-Rare AlienPeek.
+    // Remaining 3% goes to AlienPeek.
 
     private const int FirstEventMinMs = 10_000;
     private const int FirstEventMaxMs = 18_000;
@@ -118,10 +110,8 @@ internal sealed class CelestialEventController : IDisposable
     }
 
     /// <summary>
-    /// Pre-bakes the exact original premium razor-sharp shooting star trail
-    /// (true multi-stop LinearGradientBrush + ColorBlend + tiny pinpoint head glow,
-    /// zero chunky starburst cross) into a 5 KB reusable sprite.
-    /// Runtime drawing is ONE rotated sprite blit per streak — zero Pen/Brush allocations!
+    /// Builds the shooting star trail sprite once: a multi-stop gradient with a
+    /// small bright head. Runtime drawing is a single rotated bitmap blit.
     /// </summary>
     private static Bitmap BuildMeteorStreakSprite(int width, int height)
     {
@@ -135,7 +125,7 @@ internal sealed class CelestialEventController : IDisposable
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.PixelOffsetMode = PixelOffsetMode.HighQuality;
 
-        // Crisp continuous gradient trail (tail -> mid -> glowing head).
+        // Gradient trail from tail to glowing head.
         using (var trailBrush = new LinearGradientBrush(
                    new PointF(tailX, cy),
                    new PointF(headX, cy),
@@ -155,7 +145,7 @@ internal sealed class CelestialEventController : IDisposable
                 ]
             };
 
-            // Hairline crisp gradient trail using 1 smooth thin core line.
+            // Thin core line along the trail.
             using var pen = new Pen(trailBrush, 1.55f)
             {
                 StartCap = LineCap.Round,
@@ -178,7 +168,7 @@ internal sealed class CelestialEventController : IDisposable
             g.FillPath(pgb, haloPath);
         }
 
-        // Tiny crisp white-hot meteor head dot.
+        // Bright meteor head.
         float coreD = 2.4f;
         using (var coreBrush = new SolidBrush(Color.FromArgb(255, 0xF6, 0xFA, 0xFF)))
             g.FillEllipse(coreBrush, headX - (coreD * 0.5f), cy - (coreD * 0.5f), coreD, coreD);
@@ -667,8 +657,8 @@ internal sealed class CelestialEventController : IDisposable
         if (sprite is null)
             return;
 
-        // Exact crisp original look via ONE rotated pre-baked gradient sprite blit per streak
-        // (zero Pen/Brush/LinearGradientBrush allocations per frame!).
+        // One rotated pre-baked gradient sprite per streak
+        // without allocating a Pen, Brush or LinearGradientBrush per frame.
         var prevInterp = g.InterpolationMode;
         g.InterpolationMode = InterpolationMode.Bilinear;
 
@@ -763,7 +753,7 @@ internal sealed class CelestialEventController : IDisposable
     /// Audriva mascot Easter egg: iconic icy-aqua alien wearing over-ear headphones,
     /// full torso + articulated arms + 4-fingered hands.
     /// Timeline (4.1s):
-    ///   0.00-0.16: Both 4-fingered hands grab the window edge first!
+    ///   0.00-0.16: Both hands grip the window edge.
     ///   0.16-0.36: Pulls body/head out with slight spring settle.
     ///   0.36-0.50: One hand stays gripping; other releases & raises middle finger.
     ///   0.50-0.78: Deadpan stare + subtle head-bob to headphones while holding finger.
@@ -802,7 +792,7 @@ internal sealed class CelestialEventController : IDisposable
         else
             bodyOut = 1f - SmoothStep(0.86f, 0.97f, t);
 
-        // 3. One hand lets go and raises the middle finger!
+        // 3. One hand lets go and raises a middle finger.
         float flipPhase;
         if (t < 0.38f)
             flipPhase = 0f;
@@ -871,7 +861,7 @@ internal sealed class CelestialEventController : IDisposable
         float soundPulse,
         MascotPalette p)
     {
-        // Upright peeking alien mascot in a sculpted sci-fi EVA spacesuit!
+        // Upright peeking alien mascot in a sci-fi EVA-style suit.
         float dir = peek.Edge == PeekEdge.Left ? 1f : -1f;
         float edgeX = peek.Edge == PeekEdge.Left ? 0f : fullWidth;
         float baseY = peek.PositionFrac * headerHeight;
@@ -911,7 +901,7 @@ internal sealed class CelestialEventController : IDisposable
             // 3. Head + Audriva.ico over-ear headphones (overlapping collar naturally)
             DrawMascotHead(g, 0f, -35f + headBob, headTilt * 0.7f, bodyOut, soundPulse, universeOpacity, p);
 
-            // 4. Front (flipping) sculpted curved arm with seamless deltoid pauldron & wrist cuff
+            // 4. Front (flipping) curved arm with deltoid pauldron and wrist cuff
             float fShoulderX = dir * 13.5f;
             float fShoulderY = -10f;
             float fHandX = Lerp(dir * (-bodyX + 3f), dir * 24.5f, flipPhase);
@@ -936,13 +926,13 @@ internal sealed class CelestialEventController : IDisposable
                 }
             }
 
-            // Soft shoulder pauldron cap overlapping the flipping arm root for zero seam!
+            // Shoulder pauldron overlaps the arm root so there is no gap.
             DrawShoulderPauldron(g, dir, p);
 
             g.Restore(bodyState);
         }
 
-        // Edge-gripping 4-fingered hands (ALWAYS drawn ON the vertical window border!).
+        // Hands grip the vertical window border.
         if (gripIn > 0.01f)
         {
             float upperGripY = -3f;
@@ -975,7 +965,7 @@ internal sealed class CelestialEventController : IDisposable
         float soundPulse,
         MascotPalette p)
     {
-        // Peeks down playfully from the top edge wearing a sculpted sci-fi EVA spacesuit!
+        // Peeks down from the top edge in a sci-fi EVA-style suit.
         float anchorX = peek.PositionFrac * fullWidth;
         var rootState = g.Save();
         g.TranslateTransform(anchorX, 0f);
@@ -1001,7 +991,7 @@ internal sealed class CelestialEventController : IDisposable
             DrawSculptedArmSegment(g, -14.5f, torsoY + 12f, -23.5f, torsoY + 8f, -20f, 3.2f,
                 shoulderW: 6.2f, elbowW: 4.8f, wristW: 3.8f, p);
 
-            // Flipping right sculpted arm curving smoothly down to show upright middle finger!
+            // Right arm curving down with the middle finger raised.
             if (flipPhase > 0.02f)
             {
                 float sX = 14.5f;
@@ -1026,7 +1016,7 @@ internal sealed class CelestialEventController : IDisposable
             }
             else
             {
-                // Both hands gripping before releasing the right hand!
+                // Both hands grip before the right one lets go.
                 DrawSculptedArmSegment(g, 14.5f, torsoY + 12f, 23.5f, torsoY + 8f, 20f, 3.2f,
                     shoulderW: 6.2f, elbowW: 4.8f, wristW: 3.8f, p);
             }
@@ -1035,7 +1025,7 @@ internal sealed class CelestialEventController : IDisposable
             DrawMascotHead(g, 0f, headY, headTilt, bodyOut, soundPulse, universeOpacity, p);
         }
 
-        // Gripping 4-fingered hands right on the top border (y = 0)!
+        // Hands grip the top border (y = 0).
         if (gripIn > 0.01f)
         {
             float gripY = 1.0f + (2.8f * gripIn);
@@ -1111,7 +1101,7 @@ internal sealed class CelestialEventController : IDisposable
             var clipState = g.Save();
             g.SetClip(body);
 
-            // Sculpted central chestplate contour (gives real athletic depth!)
+            // Central chestplate contour.
             using (var chest = new GraphicsPath())
             {
                 chest.AddBezier(new PointF(-13f, -11f), new PointF(-10f, -4f), new PointF(-8.5f, 5f), new PointF(-6.5f, 12f));
@@ -1160,7 +1150,7 @@ internal sealed class CelestialEventController : IDisposable
             g.DrawPath(collarRim, collarPath);
         }
 
-        // Inner collar shadow so neck sits realistically inside the spacesuit!
+        // Inner collar shadow around the neck.
         using (var holeBrush = new SolidBrush(Color.FromArgb(p.Alpha, 0x0A, 0x0E, 0x15)))
             g.FillEllipse(holeBrush, -6.8f, -17.6f, 13.6f, 4.2f);
 
@@ -1189,7 +1179,7 @@ internal sealed class CelestialEventController : IDisposable
 
     /// <summary>
     /// Draws a continuous, tapered, organically-curved spacesuit arm sleeve
-    /// from shoulder -> elbow -> wrist + metallic wrist cuff ring (zero Lego tubes!).
+    /// from shoulder to elbow to wrist, with a metallic wrist cuff.
     /// </summary>
     private static void DrawSculptedArmSegment(
         Graphics g,
@@ -1268,7 +1258,7 @@ internal sealed class CelestialEventController : IDisposable
         g.TranslateTransform(cx, cy);
         g.RotateTransform(tiltDeg);
 
-        // Faint pulsing soundwave arcs beside the earcups while vibing!
+        // Faint soundwave arcs beside the earcups while bobbing.
         if (bodyOut > 0.65f)
         {
             int waveA = Math.Clamp((int)(soundPulse * 105f * universeOpacity), 0, 255);
@@ -1282,13 +1272,13 @@ internal sealed class CelestialEventController : IDisposable
             g.DrawArc(wavePen, r1 - 5f, -6f, 6f, 12f, -55f, 110f);
         }
 
-        // Thick curved headband arch (matches Audriva.ico!)
+        // Curved headband arch (matches Audriva.ico).
         using (var bandPen = new Pen(p.PhoneLight, 3.0f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
             g.DrawArc(bandPen, -14.2f, -18.5f, 28.4f, 25.0f, 188f, 164f);
         using (var bandShade = new Pen(p.PhoneDark, 1.0f))
             g.DrawArc(bandShade, -14.2f, -18.5f, 28.4f, 25.0f, 195f, 150f);
 
-        // Iconic inverted-teardrop alien cranium (matches Audriva.ico!)
+        // Inverted-teardrop alien head (matches Audriva.ico).
         using (var headPath = new GraphicsPath())
         {
             headPath.AddBezier(
@@ -1337,7 +1327,7 @@ internal sealed class CelestialEventController : IDisposable
 
     private static void DrawSideEdgeGripHand4Fingers(Graphics g, float edgeX, float cy, float dir, MascotPalette p)
     {
-        // Four icy-aqua fingers curling tightly inward over the left/right vertical border!
+        // Four fingers curl inward over the left and right vertical borders.
         var state = g.Save();
         g.TranslateTransform(edgeX, cy);
         g.RotateTransform(dir > 0 ? -90f : 90f);
@@ -1357,7 +1347,7 @@ internal sealed class CelestialEventController : IDisposable
             g.DrawPath(padPen, padPath);
         }
 
-        // Outer rounded shell with dark dividing seam (matches Audriva.ico!)
+        // Outer rounded shell with a dark dividing seam (matches Audriva.ico).
         float shellX = side < 0 ? -17.0f : 13.6f;
         using (var shellPath = RoundedRect(new RectangleF(shellX, -5.2f, 3.4f, 10.4f), 1.6f))
         {
@@ -1391,7 +1381,7 @@ internal sealed class CelestialEventController : IDisposable
             g.FillPath(eyeBrush, eye);
         }
 
-        // Tiny crisp aqua glint giving him life & character
+        // Small aqua glint
         using var glint = new SolidBrush(eyeGlint);
         g.FillEllipse(glint, (side * 5.6f) - 0.85f, -1.6f, 1.7f, 1.25f);
     }
@@ -1438,7 +1428,7 @@ internal sealed class CelestialEventController : IDisposable
         //   1. Curled index knuckle (left)
         //   2. TALL EXTENDED MIDDLE FINGER (center-left)
         //   3. Curled pinky/ring knuckle (right)
-        //   4. Curled thumb crossing front lower side!
+        //   4. Curled thumb across the lower front.
         using (var indexF = RoundedRect(new RectangleF(-4.8f, -2.9f, 2.7f, 3.6f), 1.2f))
         {
             g.FillPath(curledBrush, indexF);
@@ -1457,7 +1447,7 @@ internal sealed class CelestialEventController : IDisposable
             g.DrawPath(outline, outerF);
         }
 
-        // Tucked thumb curving across the front of the palm (4th digit!)
+        // Tucked thumb curving across the front of the palm.
         float thumbX = side < 0 ? 1.6f : -4.4f;
         using (var thumb = RoundedRect(new RectangleF(thumbX, 0.8f, 4.6f, 2.6f), 1.2f))
         {

@@ -104,7 +104,7 @@ internal sealed class MainForm : Form
     private bool _startHiddenApplied;
 
     // Hidden Dev Mode: click Scan 13 times rapidly.
-    // Confirmed ONLY via the Alien mascot flipping the middle finger (zero text/popups).
+    // Confirmed only by the mascot peek animation; there is no text or popup.
     private readonly Stopwatch _devClickClock = new();
     private int _devClickCount;
     private bool _devMode;
@@ -290,7 +290,7 @@ internal sealed class MainForm : Form
             _devMode = !_devMode;
             if (_devMode)
             {
-                // Silent confirmation: ONLY the alien mascot showing the middle finger.
+                // Silent confirmation: play the mascot peek, nothing else.
                 _events?.TriggerPreview(CelestialEventKind.AlienPeek, forceVisible: true);
             }
             else
@@ -377,8 +377,8 @@ internal sealed class MainForm : Form
 
     /// <summary>
     /// Stops visual timers, pauses the audio-session poll and frees the cached
-    /// deep-universe bitmap ONLY when hidden in the notification area / tray so
-    /// gamers lose zero CPU/RAM.
+    /// deep-universe bitmap only while hidden in the notification area, so the
+    /// window uses nothing while it sits in the tray.
     /// </summary>
     private void PauseAllWorkForTray()
     {
@@ -981,8 +981,8 @@ internal sealed class MainForm : Form
         var bmp = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
         using var g = Graphics.FromImage(bmp);
 
-        // Offscreen draw of the exact control tree (never flickers the live screen,
-        // and lets us exclude the toggle icon so neither snapshot has a ghost icon!).
+        // Draw the control tree offscreen so the live screen does not flicker. The
+        // toggle icon is excluded so neither snapshot has a ghost icon.
         if (_bodyPanel is not null && _bodyPanel.Width > 0 && _bodyPanel.Height > 0)
         {
             using var bodyBmp = new Bitmap(_bodyPanel.Width, _bodyPanel.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
@@ -1049,8 +1049,8 @@ internal sealed class MainForm : Form
         {
             bool wasOverlayActive = _crossfadeOverlay.IsActive;
 
-            // Suppress native Win32 redraws for the entire snapshot+swap so ZERO frame
-            // ever flashes the GroupBox, TrackBar, or Buttons live during transition setup.
+            // Suppress native Win32 redraws during the snapshot and swap so the
+            // GroupBox, TrackBar or Buttons never flash mid-transition.
             SendMessage(Handle, WmSetRedraw, IntPtr.Zero, IntPtr.Zero);
             try
             {
@@ -1356,8 +1356,8 @@ internal sealed class MainForm : Form
             return;
 
         // DWMWA_USE_IMMERSIVE_DARK_MODE (20) follows the app's theme.
-        // During crossfade, flip the title-bar glyph polarity at the 50% luminance
-        // midpoint so —/□/× icons never snap harshly at frame 0.
+        // During crossfade, switch the title-bar glyph polarity near the 50% midpoint
+        // so the caption buttons do not snap at frame 0.
         var highContrast = SystemInformation.HighContrast;
         var effectiveDark = !highContrast && (transitionComplete ? _darkMode : (darkModeFlagOverride ?? _darkMode));
         var enabled = effectiveDark ? 1 : 0;

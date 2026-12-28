@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping grow the compatibility list. Do **not** include your Bluetooth address, phone number, or other personal data. Please do not use this form for security problems — see SECURITY.md instead.
+        Thanks for adding to the compatibility list. Please leave out your Bluetooth address, phone number and other personal data. For security problems, see SECURITY.md instead.
 
   - type: dropdown
     id: result

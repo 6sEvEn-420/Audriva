@@ -1,6 +1,6 @@
 # Hardware compatibility
 
-Audriva receives phone audio with the Windows `AudioPlaybackConnection` API. If your PC and phone support that, Audriva usually works. This page lists what has been tested and what you can check before you install.
+Audriva receives phone audio through the Windows `AudioPlaybackConnection` API. If your PC and phone support that, Audriva usually works. This page lists what has been tested and what you can check before installing.
 
 All entries were last checked on **2026-12-28** with **Audriva 0.5.1**.
 
@@ -11,15 +11,15 @@ Bluetooth audio has two sides:
 - A **source** sends audio. Your phone is the source.
 - A **sink** receives audio. Your headphones and speakers are normal sinks.
 
-For Audriva, **your PC must act as a sink**. The phone sends its audio to the PC, and Audriva mixes it with the PC's own sound. This Bluetooth profile is called **A2DP sink** (also written as "A2DP SNK" in Windows).
+For Audriva, your PC has to be the sink. The phone sends audio to the PC, and Audriva mixes it with the PC's own sound. The Bluetooth profile for this is **A2DP sink** (Windows also writes it as "A2DP SNK").
 
-Many Bluetooth adapters can only act as a source. They send PC audio to a speaker, but they cannot receive audio from a phone. Those adapters cannot work with Audriva, and no app can fix that. It is a limit of the adapter and its driver.
+Many Bluetooth adapters only work as a source. They can send PC audio to a speaker, but they cannot receive audio from a phone. Those adapters will not work with Audriva, and no app can change that. It is a limit of the adapter and its driver.
 
 ### How to check before you install
 
 1. Open **Settings → Bluetooth & devices** and pair your phone.
-2. Open Audriva. Your phone should appear in the **Audio devices** list when its media audio is on. If the list stays empty, the PC likely cannot act as a sink.
-3. For a closer look, open **Device Manager** (or run this in PowerShell):
+2. Open Audriva and turn on media audio for the phone. It should show up in the **Audio devices** list. If the list stays empty, the PC probably cannot act as a sink.
+3. For a closer look, open **Device Manager**, or run this in PowerShell:
 
    ```powershell
    Get-PnpDevice -ErrorAction SilentlyContinue |
@@ -27,20 +27,20 @@ Many Bluetooth adapters can only act as a source. They send PC audio to a speake
        Select-Object Status, FriendlyName
    ```
 
-   An entry with status `OK` and the phone name shows that Windows has the sink service for that phone.
+   An entry with status `OK` and the phone name means Windows has the sink service for that phone.
 
 Common reasons it does not work:
 
-- The Bluetooth adapter is old or its driver does not include the sink service.
-- The phone has media audio turned off for this PC, or it is not paired for media.
-- A phone that is already connected to another sink (for example, earbuds) does not send audio to the PC at the same time.
-- A desktop PC has no Bluetooth adapter at all. Add a USB adapter that supports A2DP sink.
+- The Bluetooth adapter is old, or its driver does not include the sink service.
+- The phone has media audio turned off for this PC, or is not paired for media.
+- The phone is already connected to another sink (earbuds, for example). Most phones do not send audio to two sinks at once.
+- A desktop PC has no Bluetooth adapter. Add a USB adapter that supports A2DP sink.
 
 ## Tested Windows builds
 
 | Windows edition | Version and build | Architecture | Result |
 | --- | --- | --- | --- |
-| Windows 11 Home Single Language | 10.0.26300 (build 26300) | x64 | Works. Used for daily testing and for the README screenshots. |
+| Windows 11 Home Single Language | 10.0.26300 (build 26300) | x64 | Works. Used for daily testing and the README screenshots. |
 
 ## Tested Bluetooth adapters
 
@@ -56,7 +56,7 @@ Common reasons it does not work:
 
 ## Not yet tested
 
-These are supported by design, but nobody has recorded a test on this repository yet. Your report is welcome.
+These should work, but nobody has recorded a test on this repository yet. Reports are welcome.
 
 | Item | Status |
 | --- | --- |
@@ -69,22 +69,22 @@ These are supported by design, but nobody has recorded a test on this repository
 
 ## Known limitations
 
-- **One audio path:** The PC must be the phone's audio sink. A phone that is playing to earbuds or a speaker will not also play to Audriva.
-- **Volume control is conditional:** Audriva changes volume only for sound sessions owned by Audriva. If Windows mixes the phone stream into a shared session, the slider and Mute stay disabled. See the README section "Phone volume limitation".
+- **One audio path:** the PC has to be the phone's audio sink. A phone playing to earbuds or a speaker will not also play to Audriva.
+- **Volume control is conditional:** Audriva only changes volume for sound sessions it owns. If Windows mixes the phone stream into a shared session, the slider and Mute stay disabled. See "Phone volume limitation" in the README.
 - **Windows only:** Audriva uses Windows-only APIs and does not run on Linux or macOS.
-- **No virtual driver fallback:** If your adapter cannot act as a sink, Audriva does not and will not install a driver to work around it.
+- **No virtual driver fallback:** if your adapter cannot act as a sink, Audriva will not install a driver to work around it.
 
 ## How to share your setup
 
-If your phone, adapter, or Windows build works or fails, please tell us so this page stays useful:
+If your phone, adapter or Windows build works or fails, tell us so this page stays useful:
 
-1. Open a [hardware report](https://github.com/6sEvEn-420/Audriva/issues/new?template=hardware_report.yml) for a setup that works or fails, or a [bug report](https://github.com/6sEvEn-420/Audriva/issues/new?template=bug_report.yml) if Audriva misbehaves on your setup.
-2. Include these details:
+1. Open a [hardware report](https://github.com/6sEvEn-420/Audriva/issues/new?template=hardware_report.yml) for a setup that works or fails. If Audriva misbehaves on your setup, use a [bug report](https://github.com/6sEvEn-420/Audriva/issues/new?template=bug_report.yml) instead.
+2. Include:
    - Phone model and Android or iOS version
    - Bluetooth adapter name (or PC model if it is built in)
-   - Windows edition, version, and build (press `Win+R`, run `winver`)
+   - Windows edition, version and build (press `Win+R`, run `winver`)
    - Audriva version
-   - What happened, and any message that Audriva showed
-3. Do not include your Bluetooth address or other personal data.
+   - What happened, and any message Audriva showed
+3. Leave out your Bluetooth address and other personal data.
 
-We add entries to the tables above after a maintainer confirms the report.
+We add entries to the tables above once a maintainer confirms the report.

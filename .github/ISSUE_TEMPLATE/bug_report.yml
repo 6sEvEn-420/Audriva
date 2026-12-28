@@ -6,13 +6,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping make Audriva better. Please do **not** use this form for security problems — see SECURITY.md instead.
+        Thanks for filing a bug. Please do not use this form for security problems; see SECURITY.md instead.
 
   - type: textarea
     id: what-happened
     attributes:
       label: What happened?
-      description: A clear and short description of the problem.
+      description: What went wrong, in a sentence or two.
     validations:
       required: true
 

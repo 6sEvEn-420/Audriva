@@ -3,11 +3,9 @@ using System.Drawing.Drawing2D;
 namespace Audriva;
 
 /// <summary>
-/// Upgraded Sun &lt;-&gt; Saturn morphing theme toggle matching Audriva's layout,
-/// with warm glowing solar corona, 8 spinning solar rays, 3D-shaded
-/// Saturn sphere, 4 atmospheric cloud bands, dual-band Cassini-division rings,
-/// subtle hover lift, and tactile mid-morph scale pulse.
-/// Supports transparent backgrounds so Saturn floats cleanly over the dark sky.
+/// Sun &lt;-&gt; Saturn theme toggle. Draws a glowing corona with 8 rotating rays
+/// on one end and a shaded Saturn with cloud bands and Cassini-division rings
+/// on the other. Supports a transparent background so it sits over the dark sky.
 /// </summary>
 internal sealed class PlanetToggle : Control
 {

@@ -1,21 +1,21 @@
 # Releasing Audriva
 
-This page explains how to publish a new Audriva version. Follow the steps in order. The release workflow does the build and upload for you; you only change versions, write notes, and push a tag.
+How to publish a new Audriva version. Go through the steps in order. The release workflow builds and uploads everything; you update the version, write the notes, and push a tag.
 
-Releases are made from `main` only. If you are not a maintainer, you do not need this page.
+Releases come from `main` only. If you are not a maintainer, you can skip this page.
 
 ## How a release works
 
-1. You update the version numbers and `CHANGELOG.md` in one commit.
-2. You create an annotated tag named `vX.Y.Z` (for example `v0.5.0`) and push it.
-3. The `Release` workflow ([.github/workflows/release.yml](.github/workflows/release.yml)) runs on any `v*` tag. It first checks that the tag matches the `<Version>` in `Audriva.csproj` and `$appVersion` in `Install-Audriva.ps1`. Then it builds with 0 warnings, runs `Test-Quality.ps1` and `Test-StaticQuality.py`, publishes with `Build-Release.ps1`, and creates a GitHub Release with the matching `CHANGELOG.md` section as the notes and these assets:
+1. Update the version numbers and `CHANGELOG.md` in one commit.
+2. Create an annotated tag named `vX.Y.Z` (for example `v0.5.0`) and push it.
+3. The `Release` workflow ([.github/workflows/release.yml](.github/workflows/release.yml)) runs on any `v*` tag. First it checks that the tag matches `<Version>` in `Audriva.csproj` and `$appVersion` in `Install-Audriva.ps1`. Then it builds, runs `Test-Quality.ps1` and `Test-StaticQuality.py`, publishes with `Build-Release.ps1`, and creates a GitHub Release with the matching `CHANGELOG.md` section as notes and these assets:
    - `Audriva.exe`
    - `Audriva.exe.sha256`
    - `Install-Audriva.ps1`
    - `Uninstall-Audriva.ps1`
-4. You check the result on the Releases page.
+4. Check the result on the Releases page.
 
-The `CI` workflow ([.github/workflows/ci.yml](.github/workflows/ci.yml)) must be green on `main` before you tag.
+The `CI` workflow ([.github/workflows/ci.yml](.github/workflows/ci.yml)) should be green on `main` before you tag.
 
 ## Version rules
 
@@ -29,22 +29,22 @@ The tag is the version with a `v` in front: version `0.5.0` becomes tag `v0.5.0`
 
 ## Step 1 — Update the version
 
-Change the version in every place below. Keep them all the same.
+Change the version everywhere below. They all need to match.
 
 | File | What to change |
 | --- | --- |
 | `src/Audriva/Audriva.csproj` | `<Version>`, `<AssemblyVersion>` (four parts, ending in `.0`), `<FileVersion>` (four parts, ending in `.0`) |
 | `Install-Audriva.ps1` | `$appVersion = 'X.Y.Z'` |
 | `README.md` | The version badge (`version-X.Y.Z`) and the sentence "**X.Y.Z** is the latest tagged release." |
-| `SECURITY.md` | The supported-versions table (`X.Y.Z` = Yes, `< X.Y.Z` = No) |
+| `SECURITY.md` | The supported versions table (`X.Y.Z` = Yes, `< X.Y.Z` = No) |
 | `docs/QA-CHECKLIST.md` | The title line `# Audriva X.Y.Z — QA and release checklist` |
 | `docs/COMPATIBILITY.md` | The line "last checked on … with **Audriva X.Y.Z**" when you re-test hardware |
 | `Test-Quality.ps1` | The version check `Version metadata is X.Y.Z` |
-| `Test-StaticQuality.py` | The version check `Version metadata is X.Y.Z` (update it in both places) |
+| `Test-StaticQuality.py` | The version check `Version metadata is X.Y.Z` (update both places) |
 | `.github/ISSUE_TEMPLATE/bug_report.yml` | The `version` field placeholder |
 | `packaging/winget/` | A new `manifests/a/Audriva/Audriva/X.Y.Z/` folder (see [Winget manifest](#winget-manifest)) |
 
-Do not change the version of a release that is already published. If a published release is broken, release a new PATCH version instead.
+Do not change the version of an already published release. If a published release is broken, cut a new PATCH version instead.
 
 ## Step 2 — Write the changelog
 
@@ -56,7 +56,7 @@ Do not change the version of a release that is already published. If a published
    - ...
    ```
 2. Keep `## Unreleased` at the top for the next cycle, with an empty `### Added` placeholder or no items.
-3. Write in the same style as the existing entries: what changed and why it matters to users.
+3. Match the style of the existing entries: what changed and why it matters to users.
 4. If the static check counts changed, update the numbers in `README.md`, `CONTRIBUTING.md`, and `docs/QA-CHECKLIST.md`.
 
 ## Step 3 — Verify locally
@@ -74,7 +74,7 @@ dotnet build Audriva.sln -c Release
 python .\Test-StaticQuality.py
 ```
 
-If you changed audio, Bluetooth, tray, or window code, walk through the matching items in [docs/QA-CHECKLIST.md](docs/QA-CHECKLIST.md) on real hardware. Say in the commit message what you tested and what you could not test.
+If you changed audio, Bluetooth, tray or window code, work through the matching items in [docs/QA-CHECKLIST.md](docs/QA-CHECKLIST.md) on real hardware. Say in the commit message what you tested and what you could not test.
 
 ## Step 4 — Commit and tag
 
@@ -91,11 +91,11 @@ git push origin main
 git push origin vX.Y.Z
 ```
 
-Use an annotated tag (`-a`), not a lightweight tag. Push `main` first, then the tag. This way the Release workflow runs on a commit that CI already knows.
+Use an annotated tag (`-a`), not a lightweight tag. Push `main` first, then the tag, so the Release workflow runs on a commit CI already knows about.
 
 ## Step 5 — Watch the Release workflow
 
-Open the [Actions page](https://github.com/6sEvEn-420/Audriva/actions) and wait for the `Release` run for tag `vX.Y.Z` to finish. With the GitHub CLI:
+Open the [Actions page](https://github.com/6sEvEn-420/Audriva/actions) and wait for the `Release` run for `vX.Y.Z`. With the GitHub CLI:
 
 ```powershell
 gh run list -R 6sEvEn-420/Audriva
@@ -106,13 +106,13 @@ If the run fails, read the failed step with `gh run view <run-id> --log-failed`.
 
 ## Step 6 — Check the release notes
 
-The workflow fills the release notes from the `## X.Y.Z` section of `CHANGELOG.md` (without the heading line) and adds a short download footer. Look at the release page and edit the notes if the wording needs a fix:
+The workflow fills the release notes from the `## X.Y.Z` section of `CHANGELOG.md` (without the heading line) and adds a short download footer. Check the release page and edit the notes if the wording is off:
 
 ```powershell
 gh release view vX.Y.Z -R 6sEvEn-420/Audriva
 ```
 
-You can edit in the browser: Releases → **Audriva X.Y.Z** → Edit. For a larger rewrite, save the text to `notes.md` and run:
+You can also edit in the browser: Releases → **Audriva X.Y.Z** → Edit. For a bigger rewrite, save the text to `notes.md` and run:
 
 ```powershell
 gh release edit vX.Y.Z -R 6sEvEn-420/Audriva --notes-file notes.md
@@ -140,7 +140,7 @@ Both hashes must match (letter case does not matter). Also install the release o
 
 ## Winget manifest
 
-The winget manifest lives in `packaging/winget/manifests/a/Audriva/Audriva/<version>/`. It is not submitted to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) by this repository.
+The winget manifest lives in `packaging/winget/manifests/a/Audriva/Audriva/<version>/`. This repository does not submit it to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs).
 
 After the release is published, add a folder for the new version with three files (copy the previous version and change the values):
 
@@ -154,7 +154,7 @@ Then validate the folder and commit:
 winget validate --manifest .\packaging\winget\manifests\a\Audriva\Audriva\X.Y.Z
 ```
 
-To publish the package, open a pull request to `microsoft/winget-pkgs` with the folder copied to `manifests/a/Audriva/Audriva/X.Y.Z/`. `Audriva` is a working name, so the `Audriva.Audriva` identifier is not an official publisher prefix: winget moderation may ask you to rename the identifier or choose a publisher before the first submission. If that happens, update the manifests and the README winget command together.
+To publish the package, open a pull request to `microsoft/winget-pkgs` with the folder copied to `manifests/a/Audriva/Audriva/X.Y.Z/`. `Audriva` is a working name, so the `Audriva.Audriva` identifier is not an official publisher prefix: winget moderation may ask you to rename the identifier or pick a publisher before the first submission. If that happens, update the manifests and the README winget command together.
 
 ## If the workflow fails
 
@@ -168,7 +168,7 @@ git tag -a vX.Y.Z -m "Audriva X.Y.Z"
 git push origin vX.Y.Z
 ```
 
-If the release was created but the notes are wrong, edit the notes in place (see [Step 6](#step-6--check-the-release-notes)) and do not move the tag. If the assets or the binary are wrong, fix the problem on `main`, tell users in a new PATCH release, and do not move the old tag. A moved tag breaks the link between the tag and the binary that people already downloaded.
+If the release was created but the notes are wrong, edit the notes in place (see [Step 6](#step-6--check-the-release-notes)) and leave the tag alone. If the assets or the binary are wrong, fix the problem on `main`, tell users in a new PATCH release, and do not move the old tag. A moved tag breaks the link between the tag and the binary people already downloaded.
 
 ## Manual release (only if Actions is unavailable)
 
@@ -188,8 +188,8 @@ gh release create vX.Y.Z `
 
 ## Optional repo settings after a release
 
-- Keep the **social preview image** (`docs/images/social-preview.png`) current: Settings → Social preview → Edit → Upload an image.
-- Confirm CodeQL and Dependabot have no open alerts: Security → **Code scanning** and **Dependabot**.
+- Keep the social preview image (`docs/images/social-preview.png`) current: Settings → Social preview → Edit → Upload an image.
+- Confirm CodeQL and Dependabot have no open alerts: Security → Code scanning and Dependabot.
 
 ## Checklist
 
