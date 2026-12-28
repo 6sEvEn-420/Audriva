@@ -168,7 +168,7 @@ After installation:
 
 ### Option C — Install with winget
 
-The 0.5.1 winget manifest lives in [packaging/winget](packaging/winget/manifests/a/Audriva/Audriva/0.5.1). It has not been submitted to the winget community repository yet. Once it is, install with:
+The 0.6.0 winget manifest lives in [packaging/winget](packaging/winget/manifests/a/Audriva/Audriva/0.6.0). It has not been submitted to the winget community repository yet. Once it is, install with:
 
 ```powershell
 winget install Audriva.Audriva
