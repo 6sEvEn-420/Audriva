@@ -13,6 +13,7 @@ All notable changes to **Audriva** are documented in this file.
 - New `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), `.gitattributes`, pull request template, bug report and feature request issue forms.
 - New GitHub Actions: `CI` builds, tests, runs static checks, and uploads the release binary; `Release` publishes a GitHub Release with `Audriva.exe` and its SHA-256 file on every `v*` tag.
 - `SECURITY.md` now documents GitHub private vulnerability reporting; `CONTRIBUTING.md` and `docs/QA-CHECKLIST.md` match the current 0.4.0 checks.
+- Added `global.json` to pin the .NET 10 SDK, so CI runners with a newer SDK still build with .NET 10.
 
 ### Fixed
 - Tray headset client used the old pipe name `Audriva.Tune.Ipc` and could never reach Audriva Eclipse. It now uses `Audriva.Eclipse.Ipc`.
