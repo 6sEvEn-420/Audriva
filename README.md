@@ -168,7 +168,7 @@ After installation:
 
 ### Option C — Install with winget
 
-The 0.6.2 winget manifest lives in [packaging/winget](packaging/winget/manifests/a/Audriva/Audriva/0.6.2). It has not been submitted to the winget community repository yet. Once it is, install with:
+The 0.6.2 winget manifest lives in [packaging/winget](packaging/winget/manifests/a/Audriva/Audriva/0.6.2). It is submitted to the winget community repository as [microsoft/winget-pkgs#519988](https://github.com/microsoft/winget-pkgs/pull/519988). The package cannot be installed through winget until that pull request is merged. Once it is, install with:
 
 ```powershell
 winget install Audriva.Audriva
@@ -225,7 +225,7 @@ Start with the group that matches your symptom.
 | Installer says Audriva is already running | Right-click the Audriva tray icon → **Quit**, then run `.\Install-Audriva.ps1` again. |
 | Installer says it cannot find `Audriva.exe` | Put `Install-Audriva.ps1` in the same folder as `Audriva.exe`, or pass the path: `.\Install-Audriva.ps1 -SourceExe C:\path\Audriva.exe`. |
 | Launch fails asking for .NET | Install the **.NET 10 Desktop Runtime (x64)** from Microsoft. |
-| `winget install Audriva.Audriva` finds no package | The manifest is not in the winget community repository yet. Use Option A or Option B. See [Option C](#option-c--install-with-winget). |
+| `winget install Audriva.Audriva` finds no package | The package is still pending review in [microsoft/winget-pkgs#519988](https://github.com/microsoft/winget-pkgs/pull/519988). Use Option A or Option B until it is merged. See [Option C](#option-c--install-with-winget). |
 
 ### Phone does not appear or does not connect
 

@@ -42,7 +42,7 @@ Change the version everywhere below. They all need to match.
 | `Test-Quality.ps1` | The version check `Version metadata is X.Y.Z` |
 | `Test-StaticQuality.py` | The version check `Version metadata is X.Y.Z` (update both places) |
 | `.github/ISSUE_TEMPLATE/bug_report.yml` | The `version` field placeholder |
-| `packaging/winget/` | A new `manifests/a/Audriva/Audriva/X.Y.Z/` folder (see [Winget manifest](#winget-manifest)) |
+| `packaging/winget/` | A new `manifests/a/Audriva/Audriva/X.Y.Z/` folder (see [Winget manifest and submission](#winget-manifest-and-submission)) |
 
 Do not change the version of an already published release. If a published release is broken, cut a new PATCH version instead.
 
@@ -138,9 +138,9 @@ Get-Content .\Audriva.exe.sha256
 
 Both hashes must match (letter case does not matter). Also install the release on a clean Windows PC or VM once per MINOR version: put the release files in one folder, run `.\Install-Audriva.ps1` (it finds `Audriva.exe` next to it), start Audriva, and connect a phone.
 
-## Winget manifest
+## Winget manifest and submission
 
-The winget manifest lives in `packaging/winget/manifests/a/Audriva/Audriva/<version>/`. This repository does not submit it to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs).
+The winget manifest lives in `packaging/winget/manifests/a/Audriva/Audriva/<version>/` and the same folder is submitted to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs).
 
 After the release is published, add a folder for the new version with three files (copy the previous version and change the values):
 
@@ -154,7 +154,7 @@ Then validate the folder and commit:
 winget validate --manifest .\packaging\winget\manifests\a\Audriva\Audriva\X.Y.Z
 ```
 
-To publish the package, open a pull request to `microsoft/winget-pkgs` with the folder copied to `manifests/a/Audriva/Audriva/X.Y.Z/`. `Audriva` is a working name, so the `Audriva.Audriva` identifier is not an official publisher prefix: winget moderation may ask you to rename the identifier or pick a publisher before the first submission. If that happens, update the manifests and the README winget command together.
+To submit the manifest, open a pull request to `microsoft/winget-pkgs` with the folder copied to `manifests/a/Audriva/Audriva/X.Y.Z/`. Title a new package `New package: Audriva.Audriva version X.Y.Z`; once the package is in the repository, title later version PRs `Update: Audriva.Audriva version X.Y.Z`. For a first-time contribution, reply to the CLA bot on the pull request or sign through the link it posts; merging stays blocked until Microsoft's Contributor License Agreement is accepted. `Audriva` is a working name, so the `Audriva.Audriva` identifier is not an official publisher prefix: winget moderation may ask you to rename the identifier or pick a publisher before the first submission is merged. If that happens, update the manifests, the README winget command and the open submission together.
 
 ## If the workflow fails
 
@@ -204,4 +204,5 @@ gh release create vX.Y.Z `
 - [ ] `Release` workflow passed (tag matches the project and installer version)
 - [ ] Release notes from the changelog section read correctly
 - [ ] Assets present and SHA-256 matches the downloaded exe
+- [ ] Winget manifest for `X.Y.Z` added, validated and submitted to `microsoft/winget-pkgs`
 - [ ] Installer tested on a clean Windows PC or VM
