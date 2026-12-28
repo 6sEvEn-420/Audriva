@@ -138,6 +138,8 @@ Windows 10 and most adapters and phones are **not tested yet**. The full tables,
 
 The installer copies files to `%LOCALAPPDATA%\Programs\Audriva` and needs no admin rights.
 
+> **Note:** Windows may show a SmartScreen warning when you run `Audriva.exe`, because the file is not code-signed. Click **More info**, then **Run anyway**, only if the SHA-256 hash of the file matches the `Audriva.exe.sha256` file in the same release.
+
 ### Option B — Build and install from source
 
 From the repository root in PowerShell:
