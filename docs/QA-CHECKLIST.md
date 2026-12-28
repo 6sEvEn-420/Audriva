@@ -47,6 +47,7 @@ The static tests check source structure and safety invariants. They do not compi
 - [ ] Confirm the Input gain slider and Mute stay disabled when no A2DP capture endpoint or audio session matching the phone name exists.
 - [ ] While connected, open Windows Sound settings: the hidden A2DP SNK input level starts at 90% while Audriva shows 100%, and dragging **Input gain** to 50% sets the Windows level to 45%. The Windows master volume and other apps do not change.
 - [ ] The phone stream's Windows Volume mixer session stays at 100% while Input gain controls the capture level.
+- [ ] At 100% Input gain (90% raw capture level), phone audio plays without static, distortion or clipping.
 - [ ] Change the phone's volume in the Windows Volume Mixer; Audriva's slider follows it on the next poll.
 - [ ] Mute and unmute while phone audio is playing; only the phone stream is silenced and resumed.
 
