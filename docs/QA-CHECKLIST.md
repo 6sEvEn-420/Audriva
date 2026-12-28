@@ -1,15 +1,17 @@
-# Audriva 0.3.10 — QA and release checklist
+# Audriva 0.4.0 — QA and release checklist
 
 Audriva is a selected working name and has not undergone formal trademark clearance.
 
 ## A. Automated checks available in the source package
 
 - [x] Cross-platform static source QA script added (`python Test-StaticQuality.py`).
-- [x] 61/61 static assertions passed in the packaging environment.
+- [x] 80/80 Python static assertions pass.
+- [x] 80 PowerShell static checks plus the 4 IPC message tests (reported as check 81) pass with `Test-Quality.ps1`.
 - [x] C# delimiter scan passed for all .cs files.
 - [x] Project and manifest XML parsed successfully.
 - [x] ICO resource directory and image offsets validated.
 - [x] ZIP integrity checked after packaging.
+- [x] CI workflow runs the build, tests, static checks and release publish on GitHub Actions.
 - [ ] Run `Test-Quality.ps1` on Windows PowerShell 5.1 / PowerShell 7.
 - [ ] Run `Test-Quality.ps1 -Build` with the .NET 10 SDK.
 - [ ] Confirm generated `artifacts\win-x64\Audriva.exe` launches.

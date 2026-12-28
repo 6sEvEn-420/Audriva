@@ -1,0 +1,39 @@
+name: Feature request
+description: Suggest an idea or improvement for Audriva.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Audriva keeps a small footprint: no NuGet packages, no background services, no telemetry, no admin rights. Ideas that fit these rules are the easiest to accept.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the situation where you miss this feature.
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: What do you want to happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you tried
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Project fit
+      options:
+        - label: This does not need a third-party package, a background service, network access, or admin rights.
+        - label: I searched existing issues and did not find the same idea.
