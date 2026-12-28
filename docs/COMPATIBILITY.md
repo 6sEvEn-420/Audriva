@@ -70,7 +70,7 @@ These should work, but nobody has recorded a test on this repository yet. Report
 ## Known limitations
 
 - **One audio path:** the PC has to be the phone's audio sink. A phone playing to earbuds or a speaker will not also play to Audriva.
-- **Volume control is conditional:** Audriva only changes volume for sound sessions it owns. If Windows mixes the phone stream into a shared session, the slider and Mute stay disabled. See "Phone volume limitation" in the README.
+- **Volume control needs a matching session:** Audriva adjusts only the Windows A2DP audio session named after the connected phone (for example `Microphone (Nothing Phone (4a) Pro A2DP SNK)`). If Windows does not create a session that matches the phone name, the slider and Mute stay disabled. See "Phone volume limitation" in the README.
 - **Windows only:** Audriva uses Windows-only APIs and does not run on Linux or macOS.
 - **No virtual driver fallback:** if your adapter cannot act as a sink, Audriva will not install a driver to work around it.
 

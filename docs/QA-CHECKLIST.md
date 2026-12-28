@@ -5,7 +5,7 @@ Audriva is a selected working name and has not undergone formal trademark cleara
 ## A. Automated checks in the source tree
 
 - [x] `python Test-StaticQuality.py` passes (82/82).
-- [x] PowerShell static checks plus the 4 IPC message tests pass with `Test-Quality.ps1` (81/81).
+- [x] PowerShell static checks plus the unit tests pass with `Test-Quality.ps1` (81/81).
 - [x] C# delimiter scan passed for all `.cs` files.
 - [x] Project and manifest XML parsed successfully.
 - [x] ICO resource directory and image offsets validated.
@@ -44,7 +44,10 @@ The static tests check source structure and safety invariants. They do not compi
 - [ ] Trigger phone notification sounds; no crash.
 - [ ] Measure latency, dropouts, clipping or distortion, sample-rate changes and unexpected interruptions.
 - [ ] Confirm Audriva never changes shared endpoint master volume.
-- [ ] Confirm the phone slider and mute stay disabled when no safe, distinct Audriva-owned session exists.
+- [ ] Confirm the Input gain slider and Mute stay disabled when no A2DP audio session matching the phone name exists.
+- [ ] While connected, drag **Input gain**; the phone audio level follows the slider and the Windows master volume and other apps do not change.
+- [ ] Change the phone's volume in the Windows Volume Mixer; Audriva's slider follows it on the next poll.
+- [ ] Mute and unmute while phone audio is playing; only the phone stream is silenced and resumed.
 
 ## D. Debugging and fault-injection tests
 
@@ -143,7 +146,7 @@ Record real measurements; do not infer them from the source. Suggested targets f
 
 ## J. Release gate
 
-Do not call a release production-ready until the Windows build, PowerShell tests, WinForms/DWM rendering, Bluetooth hardware tests, stress and fault tests and performance measurements above have been done on the target laptop. Phone volume stays conditional on Windows exposing a distinct Audriva-owned audio session; there is no shared endpoint-volume fallback.
+Do not call a release production-ready until the Windows build, PowerShell tests, WinForms/DWM rendering, Bluetooth hardware tests, stress and fault tests and performance measurements above have been done on the target laptop. Phone volume stays conditional on Windows exposing an A2DP audio session matching the connected phone; there is no shared endpoint-volume fallback.
 
 ### Additional watcher and resource checks
 

@@ -5,9 +5,9 @@ using System.Text.Json;
 namespace Audriva.Tests;
 
 /// <summary>
-/// IPC message tests for the Audriva Eclipse bridge client.
-/// A fake Eclipse server listens on a private test pipe, checks the request JSON,
-/// and sends the reply JSON back.
+/// Unit tests for the Audriva Eclipse bridge client and the phone audio
+/// session matcher. A fake Eclipse server listens on a private test pipe,
+/// checks the request JSON, and sends the reply JSON back.
 /// </summary>
 internal static class Program
 {
@@ -16,13 +16,17 @@ internal static class Program
 
     private static async Task<int> Main()
     {
-        Console.WriteLine("Audriva IPC Message Tests");
-        Console.WriteLine("=========================");
+        Console.WriteLine("Audriva Unit Tests");
+        Console.WriteLine("==================");
 
         await RunAsync("status request parses the reply into headset status", TestStatusAsync);
         await RunAsync("set_anc request sends mode and level and parses the reply", TestSetAncAsync);
         await RunAsync("show request returns true only when Eclipse replies ok", TestShowAsync);
         await RunAsync("status request returns null when Eclipse is not running", TestNoServerAsync);
+        await RunAsync("phone A2DP sink session matches the connected phone", TestMusicSessionMatches);
+        await RunAsync("similar phone names do not match another phone's session", TestMusicSessionRejectsSimilarNames);
+        await RunAsync("non-A2DP sessions are never treated as phone music", TestMusicSessionRejectsOtherStreams);
+        await RunAsync("empty names and surrounding whitespace are handled safely", TestMusicSessionInputHandling);
 
         Console.WriteLine();
         Console.WriteLine($"Results: {_passed} passed, {_failed} failed.");
@@ -178,6 +182,69 @@ internal static class Program
         TuneBridgeClient.PipeName = NewTestPipe();
         var status = TuneBridgeClient.TryGetStatus();
         Assert(status is null, "no server should return null");
+        return Task.CompletedTask;
+    }
+
+    private static Task TestMusicSessionMatches()
+    {
+        Assert(AudioSessionVolumeController.IsPhoneMusicSession(
+            "Microphone (Nothing Phone (4a) Pro A2DP SNK)", "Nothing Phone (4a) Pro"),
+            "exact phone in A2DP sink session should match");
+        Assert(AudioSessionVolumeController.IsPhoneMusicSession(
+            "Mikrofon (nothing phone (4A) pro a2dp sink)", "Nothing Phone (4a) Pro"),
+            "match should ignore case");
+        Assert(AudioSessionVolumeController.IsPhoneMusicSession(
+            "Mikrofon （Nothing Phone (4a) Pro A2DP SNK）", "Nothing Phone (4a) Pro"),
+            "full-width parentheses around the phone name should match");
+        Assert(AudioSessionVolumeController.IsPhoneMusicSession(
+            "Pixel 8 A2DP SNK", "Pixel 8"),
+            "session name beginning with the phone name should match");
+        return Task.CompletedTask;
+    }
+
+    private static Task TestMusicSessionRejectsSimilarNames()
+    {
+        Assert(!AudioSessionVolumeController.IsPhoneMusicSession(
+            "Microphone (Pixel 8 A2DP SNK)", "Pixel"),
+            "shorter name must not claim a longer phone's session");
+        Assert(!AudioSessionVolumeController.IsPhoneMusicSession(
+            "Microphone (Alice's Pixel A2DP SNK)", "Pixel"),
+            "name inside another word must not match");
+        Assert(!AudioSessionVolumeController.IsPhoneMusicSession(
+            "Microphone (Pixel 8 Pro A2DP SNK)", "Pixel 8"),
+            "phone name must fill the space before the A2DP marker");
+        Assert(!AudioSessionVolumeController.IsPhoneMusicSession(
+            "Microphone (Pixel 8 A2DP SNK)", "Pixel 8 Pro"),
+            "longer name must not match a shorter phone");
+        return Task.CompletedTask;
+    }
+
+    private static Task TestMusicSessionRejectsOtherStreams()
+    {
+        Assert(!AudioSessionVolumeController.IsPhoneMusicSession(
+            "Microphone (Pixel 8 Hands-Free HF Audio)", "Pixel 8"),
+            "hands-free call stream is not the music stream");
+        Assert(!AudioSessionVolumeController.IsPhoneMusicSession(
+            "Microphone (Pixel 8)", "Pixel 8"),
+            "session without the A2DP marker is not the music stream");
+        Assert(!AudioSessionVolumeController.IsPhoneMusicSession(
+            "Speakers (Realtek(R) Audio)", "Realtek"),
+            "ordinary output sessions are ignored");
+        Assert(!AudioSessionVolumeController.IsPhoneMusicSession(
+            "Microphone (Pixel 8 A2DP SNK)", "Realtek"),
+            "unrelated phone name is ignored");
+        return Task.CompletedTask;
+    }
+
+    private static Task TestMusicSessionInputHandling()
+    {
+        Assert(!AudioSessionVolumeController.IsPhoneMusicSession(null, "Pixel 8"), "null session name");
+        Assert(!AudioSessionVolumeController.IsPhoneMusicSession("", "Pixel 8"), "empty session name");
+        Assert(!AudioSessionVolumeController.IsPhoneMusicSession("Microphone (Pixel 8 A2DP SNK)", null), "null phone name");
+        Assert(!AudioSessionVolumeController.IsPhoneMusicSession("Microphone (Pixel 8 A2DP SNK)", "   "), "blank phone name");
+        Assert(!AudioSessionVolumeController.IsPhoneMusicSession("Microphone ( A2DP SNK)", "   "), "blank phone name inside match");
+        Assert(AudioSessionVolumeController.IsPhoneMusicSession(
+            "Microphone (Pixel 8 A2DP SNK)", "  Pixel 8  "), "surrounding whitespace in phone name");
         return Task.CompletedTask;
     }
 }

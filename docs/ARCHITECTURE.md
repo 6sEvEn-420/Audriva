@@ -11,7 +11,7 @@ Program.cs
  └── MainForm (UI shell, lifecycle owner)
       ├── DeviceWatcher ──► BluetoothSource list (generation-guarded UI marshaling)
       ├── AudioPlaybackConnection ──► connect, 12s open confirmation, bounded auto-reconnect (≤5)
-      ├── AudioSessionVolumeController ──► Core Audio flat-vtable COM (Audriva PID only)
+      ├── AudioSessionVolumeController ──► Core Audio flat-vtable COM (phone A2DP session only)
       ├── TuneBridgeClient ──► local pipe to Audriva Eclipse (headset battery, ANC, show)
       ├── ConstellationHeaderPanel / UniverseBodyPanel
       │    ├── ConstellationHeaderRenderer (live gradient + cached straight-alpha bitmap)
@@ -33,8 +33,9 @@ Program.cs
 ### Core Audio safety (`AudioSessionVolumeController.cs`)
 
 - `IAudioSessionManager2` and `IAudioSessionControl2` are declared as flat `IUnknown` interfaces with base members in native vtable order. This avoids inheritance layout problems with the .NET COM importer.
-- Sessions that return `AUDCLNT_S_NO_SINGLE_PROCESS` or belong to another PID are skipped.
-- There is no fallback to `IAudioEndpointVolume` (master volume).
+- Windows plays the phone's A2DP audio in a system session on an active render endpoint, named after the phone's "A2DP SNK" capture endpoint (for example `Microphone (Pixel 8 A2DP SNK)`). The controller scans every active render endpoint and matches the session display name with `IsPhoneMusicSession`: the connected phone name must sit after `(` (or `（`) and be followed by whitespace and the `A2DP` marker.
+- Expired sessions and mixed-process sessions (`AUDCLNT_S_NO_SINGLE_PROCESS`) are skipped. There is no fallback to `IAudioEndpointVolume` (master volume).
+- Volume and mute changes apply to every matching session. If a cached session disappears between polls, the scan runs again once before reporting the control unavailable.
 - Polling runs only while connected: every 1500 ms when a session is available, every 5000 ms when it is not.
 
 ### Theme transitions and tray behaviour

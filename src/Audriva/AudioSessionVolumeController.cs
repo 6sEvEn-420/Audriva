@@ -3,117 +3,194 @@ using System.Runtime.InteropServices;
 namespace Audriva;
 
 /// <summary>
-/// Controls only audio sessions owned by Audriva. It deliberately refuses to
-/// change the output endpoint volume or sessions owned by other processes.
-/// AudioPlaybackConnection does not expose a per-connection volume property;
-/// this uses Core Audio's per-session volume when Windows exposes a distinct
-/// Audriva session for the incoming stream.
+/// Controls the volume of the phone music stream that Windows plays on an active
+/// render device. Windows renders AudioPlaybackConnection audio itself, in a
+/// system audio session named after the phone's "A2DP SNK" capture endpoint,
+/// for example "Microphone (Pixel 8 A2DP SNK)".
+///
+/// Only sessions whose display name strictly identifies the connected phone
+/// and an A2DP stream are adjusted. Endpoint master volume and other apps'
+/// sessions are never touched.
 /// </summary>
 internal sealed class AudioSessionVolumeController : IDisposable
 {
     private const int AudclntSNoSingleProcess = 0x0889000D;
+    private const uint DeviceStateActive = 0x1;
 
     private readonly List<IAudioSessionControl2> _sessions = new();
+    private string? _phoneName;
     private bool _disposed;
 
-    public AudioSessionSnapshot Refresh()
+    public AudioSessionSnapshot Refresh(string? phoneName)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        _phoneName = phoneName;
+        return Scan();
+    }
+
+    /// <summary>
+    /// True when this Core Audio session is the music stream Windows creates
+    /// for <paramref name="phoneName"/>. The phone name must sit inside the
+    /// endpoint parentheses, followed by the A2DP marker. Merely containing the
+    /// name would let "Pixel" match "Pixel 8" or "Alice's Pixel".
+    /// </summary>
+    internal static bool IsPhoneMusicSession(string? sessionDisplayName, string? phoneName)
+    {
+        if (string.IsNullOrWhiteSpace(sessionDisplayName) || string.IsNullOrWhiteSpace(phoneName))
+            return false;
+
+        var name = phoneName.Trim();
+        for (var at = sessionDisplayName.IndexOf(name, StringComparison.OrdinalIgnoreCase);
+             at >= 0;
+             at = sessionDisplayName.IndexOf(name, at + 1, StringComparison.OrdinalIgnoreCase))
+        {
+            var before = sessionDisplayName.AsSpan(0, at).TrimEnd();
+            var after = sessionDisplayName.AsSpan(at + name.Length);
+            var opensHere = before.IsEmpty || before[^1] is '(' or '（';
+            if (opensHere && after.Length > 0 && char.IsWhiteSpace(after[0]) &&
+                after.TrimStart().StartsWith("A2DP", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private AudioSessionSnapshot Scan()
+    {
         ReleaseSessions();
+        var phoneName = _phoneName;
+        if (string.IsNullOrWhiteSpace(phoneName))
+            return AudioSessionSnapshot.Unavailable;
 
         IMMDeviceEnumerator? deviceEnumerator = null;
-        IMMDevice? device = null;
-        IAudioSessionManager2? manager = null;
-        object? managerObject = null;
-        IAudioSessionEnumerator? sessionEnumerator = null;
+        IMMDeviceCollection? devices = null;
         string? sessionReadError = null;
 
         try
         {
             deviceEnumerator = (IMMDeviceEnumerator)new MMDeviceEnumeratorComObject();
-            Check(deviceEnumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia, out device));
-
-            var managerId = typeof(IAudioSessionManager2).GUID;
-            Check(device.Activate(ref managerId, ClassContext.All, IntPtr.Zero, out managerObject));
-            manager = managerObject as IAudioSessionManager2
-                ?? throw new InvalidCastException("The activated device did not expose IAudioSessionManager2.");
-
-            Check(manager.GetSessionEnumerator(out sessionEnumerator));
-            Check(sessionEnumerator.GetCount(out var sessionCount));
+            Check(deviceEnumerator.EnumAudioEndpoints(DataFlow.Render, DeviceStateActive, out var enumeratedDevices));
+            devices = enumeratedDevices;
+            Check(devices.GetCount(out var deviceCount));
 
             var activeCount = 0;
-            var volumeTotal = 0f;
-            var volumeCount = 0;
-            var isMuted = false;
+            var candidates = new List<SessionCandidate>();
 
-            for (var index = 0; index < sessionCount; index++)
+            for (var deviceIndex = 0; deviceIndex < deviceCount; deviceIndex++)
             {
-                IAudioSessionControl? session = null;
-                var retained = false;
+                IMMDevice? device = null;
+                IAudioSessionManager2? manager = null;
+                object? managerObject = null;
+                IAudioSessionEnumerator? sessionEnumerator = null;
                 try
                 {
-                    Check(sessionEnumerator.GetSession(index, out session));
-                    if (session is null)
-                        continue;
+                    Check(devices.Item(deviceIndex, out device));
+                    var managerId = typeof(IAudioSessionManager2).GUID;
+                    Check(device.Activate(ref managerId, ClassContext.All, IntPtr.Zero, out managerObject));
+                    manager = managerObject as IAudioSessionManager2
+                        ?? throw new InvalidCastException("The activated device did not expose IAudioSessionManager2.");
 
-                    var session2 = (IAudioSessionControl2)session;
-                    var processIdResult = session2.GetProcessId(out var processId);
-                    // Windows returns this success code when a session spans multiple
-                    // processes; the reported PID is only the initial creator. Do not
-                    // control that session because it may include another application's audio.
-                    if (processIdResult == AudclntSNoSingleProcess)
-                        continue;
-                    Check(processIdResult);
-                    if (processId != (uint)Environment.ProcessId)
-                        continue;
+                    Check(manager.GetSessionEnumerator(out sessionEnumerator));
+                    Check(sessionEnumerator.GetCount(out var sessionCount));
 
-                    Check(session2.GetState(out var state));
-                    var simpleVolume = (ISimpleAudioVolume)session2;
-                    Check(simpleVolume.GetMasterVolume(out var currentVolume));
-                    Check(simpleVolume.GetMute(out var currentMute));
+                    for (var index = 0; index < sessionCount; index++)
+                    {
+                        IAudioSessionControl? session = null;
+                        var retained = false;
+                        try
+                        {
+                            Check(sessionEnumerator.GetSession(index, out session));
+                            if (session is null)
+                                continue;
 
-                    _sessions.Add(session2);
-                    retained = true;
-                    if (state == AudioSessionState.Active)
-                        activeCount++;
-                    volumeTotal += currentVolume;
-                    volumeCount++;
-                    isMuted |= currentMute;
+                            var session2 = (IAudioSessionControl2)session;
+                            Check(session2.GetState(out var state));
+                            if (state == AudioSessionState.Expired)
+                                continue;
+
+                            var processIdResult = session2.GetProcessId(out _);
+                            // Windows returns this success code when a session spans multiple
+                            // processes; the reported PID is only the initial creator. Do not
+                            // control that session because it may include another application's audio.
+                            if (processIdResult == AudclntSNoSingleProcess)
+                                continue;
+                            Check(processIdResult);
+
+                            if (!TryGetDisplayName(session2, out var displayName) ||
+                                !IsPhoneMusicSession(displayName, phoneName))
+                                continue;
+
+                            var simpleVolume = (ISimpleAudioVolume)session2;
+                            Check(simpleVolume.GetMasterVolume(out var currentVolume));
+                            Check(simpleVolume.GetMute(out var currentMute));
+
+                            _sessions.Add(session2);
+                            retained = true;
+                            if (state == AudioSessionState.Active)
+                                activeCount++;
+                            candidates.Add(new SessionCandidate(currentVolume, currentMute, state == AudioSessionState.Active));
+                        }
+                        catch (COMException ex)
+                        {
+                            // A session can disappear while Windows is enumerating it. Keep a
+                            // useful error only when no controllable session survives the scan.
+                            sessionReadError ??= FormatError(ex);
+                        }
+                        catch (InvalidCastException ex)
+                        {
+                            // A session may not expose the optional volume interface.
+                            sessionReadError ??= FormatError(ex);
+                        }
+                        catch (InvalidComObjectException ex)
+                        {
+                            // Windows can expire a session while the enumerator is being read.
+                            sessionReadError ??= FormatError(ex);
+                        }
+                        finally
+                        {
+                            if (!retained && session is not null)
+                                ReleaseComObject(session);
+                        }
+                    }
                 }
-                catch (COMException ex)
+                catch (Exception ex) when (ex is COMException or InvalidCastException or InvalidComObjectException)
                 {
-                    // A session can disappear while Windows is enumerating it. Keep a
-                    // useful error only when no controllable session survives the scan.
-                    sessionReadError ??= FormatError(ex);
-                }
-                catch (InvalidCastException ex)
-                {
-                    // A session may not expose the optional volume interface.
-                    sessionReadError ??= FormatError(ex);
-                }
-                catch (InvalidComObjectException ex)
-                {
-                    // Windows can expire a session while the enumerator is being read.
+                    // One output can disappear while another still carries the phone stream.
                     sessionReadError ??= FormatError(ex);
                 }
                 finally
                 {
-                    if (!retained && session is not null)
-                        ReleaseComObject(session);
+                    ReleaseComObject(sessionEnumerator);
+                    if (manager is not null)
+                        ReleaseComObject(manager);
+                    else
+                        ReleaseComObject(managerObject);
+                    ReleaseComObject(device);
                 }
             }
 
-            if (volumeCount == 0)
+            if (candidates.Count == 0)
                 return sessionReadError is null
                     ? AudioSessionSnapshot.Unavailable
                     : AudioSessionSnapshot.Failed(sessionReadError);
 
+            // A previous link's stream can linger briefly beside the new one. Show the
+            // loudest unmuted stream, or the first muted one if everything is muted.
+            var primary = candidates[0];
+            for (var i = 1; i < candidates.Count; i++)
+            {
+                if (IsBetterPrimary(candidates[i], primary))
+                    primary = candidates[i];
+            }
+
             return new AudioSessionSnapshot(
                 Available: true,
                 StreamActive: activeCount > 0,
-                Volume: Math.Clamp(volumeTotal / volumeCount, 0f, 1f),
-                Muted: isMuted,
-                SessionCount: volumeCount,
+                Volume: Math.Clamp(primary.Volume, 0f, 1f),
+                Muted: primary.Muted,
+                SessionCount: candidates.Count,
                 Error: null);
         }
         catch (Exception ex)
@@ -124,13 +201,37 @@ internal sealed class AudioSessionVolumeController : IDisposable
         }
         finally
         {
-            ReleaseComObject(sessionEnumerator);
-            if (manager is not null)
-                ReleaseComObject(manager);
-            else
-                ReleaseComObject(managerObject);
-            ReleaseComObject(device);
+            ReleaseComObject(devices);
             ReleaseComObject(deviceEnumerator);
+        }
+    }
+
+    private static bool IsBetterPrimary(SessionCandidate candidate, SessionCandidate current)
+    {
+        if (candidate.Muted != current.Muted)
+            return !candidate.Muted;
+        if (Math.Abs(candidate.Volume - current.Volume) > 0.0001f)
+            return candidate.Volume > current.Volume;
+        return candidate.Active && !current.Active;
+    }
+
+    private static bool TryGetDisplayName(IAudioSessionControl2 session, out string displayName)
+    {
+        displayName = string.Empty;
+        if (session.GetDisplayName(out var namePtr) < 0)
+            return false;
+
+        try
+        {
+            if (namePtr == IntPtr.Zero)
+                return false;
+            displayName = Marshal.PtrToStringUni(namePtr) ?? string.Empty;
+            return displayName.Length > 0;
+        }
+        finally
+        {
+            if (namePtr != IntPtr.Zero)
+                Marshal.FreeCoTaskMem(namePtr);
         }
     }
 
@@ -138,7 +239,7 @@ internal sealed class AudioSessionVolumeController : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         var clamped = Math.Clamp(volume, 0f, 1f);
-        return ApplyToSessions(session =>
+        return ApplyWithRescan(session =>
         {
             var simpleVolume = (ISimpleAudioVolume)session;
             var eventContext = Guid.Empty;
@@ -149,12 +250,24 @@ internal sealed class AudioSessionVolumeController : IDisposable
     public bool SetMuted(bool muted)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        return ApplyToSessions(session =>
+        return ApplyWithRescan(session =>
         {
             var simpleVolume = (ISimpleAudioVolume)session;
             var eventContext = Guid.Empty;
             Check(simpleVolume.SetMute(muted, ref eventContext));
         });
+    }
+
+    private bool ApplyWithRescan(Action<IAudioSessionControl2> action)
+    {
+        if (ApplyToSessions(action))
+            return true;
+        if (string.IsNullOrWhiteSpace(_phoneName))
+            return false;
+
+        // The phone stream can be recreated after a pause, call or reconnect.
+        Scan();
+        return ApplyToSessions(action);
     }
 
     private bool ApplyToSessions(Action<IAudioSessionControl2> action)
@@ -183,6 +296,7 @@ internal sealed class AudioSessionVolumeController : IDisposable
     public void Reset()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        _phoneName = null;
         ReleaseSessions();
     }
 
@@ -225,6 +339,8 @@ internal sealed class AudioSessionVolumeController : IDisposable
         ReleaseSessions();
     }
 
+    private readonly record struct SessionCandidate(float Volume, bool Muted, bool Active);
+
     internal readonly record struct AudioSessionSnapshot(
         bool Available,
         bool StreamActive,
@@ -260,11 +376,20 @@ internal sealed class AudioSessionVolumeController : IDisposable
     [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IMMDeviceEnumerator
     {
-        [PreserveSig] int EnumAudioEndpoints(DataFlow dataFlow, uint stateMask, out IntPtr devices);
+        [PreserveSig] int EnumAudioEndpoints(DataFlow dataFlow, uint stateMask, out IMMDeviceCollection devices);
         [PreserveSig] int GetDefaultAudioEndpoint(DataFlow dataFlow, Role role, out IMMDevice endpoint);
         [PreserveSig] int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IMMDevice device);
         [PreserveSig] int RegisterEndpointNotificationCallback(IntPtr client);
         [PreserveSig] int UnregisterEndpointNotificationCallback(IntPtr client);
+    }
+
+    [ComImport]
+    [Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IMMDeviceCollection
+    {
+        [PreserveSig] int GetCount(out int count);
+        [PreserveSig] int Item(int index, out IMMDevice device);
     }
 
     [ComImport]

@@ -4,6 +4,11 @@ All notable changes to **Audriva** are documented in this file.
 
 ## Unreleased
 
+### Fixed
+
+- **Input gain controls the phone stream.** Windows plays Bluetooth AudioPlaybackConnection audio in its own system session named after the phone's A2DP SNK input (for example `Microphone (Nothing Phone (4a) Pro A2DP SNK)`). Audriva now finds that session by matching the connected phone name and the "A2DP" marker across active output devices, so the Input gain slider and Mute work. Endpoint master volume and other apps are still never touched. If no matching session exists, the controls stay disabled.
+- **Unit tests cover session matching.** `tests/Audriva.Tests` now also checks the phone audio session name matcher, including similar phone names, non-A2DP streams and blank names.
+
 ## 0.6.0 — Tray polish, accessibility and reliability
 
 ### Changed

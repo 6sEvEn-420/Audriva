@@ -82,7 +82,7 @@ A few things it does not do:
 | Area | Details |
 | --- | --- |
 | Bluetooth relay | Event-driven `DeviceWatcher` discovery and an `AudioPlaybackConnection` lifecycle with a 12-second open confirmation. Connect by double-clicking a row or pressing `Enter`. Remembers the last device, with opt-in auto-connect on launch and cancellable auto-reconnect (up to 5 attempts). |
-| Per-session volume | Uses Core Audio (`ISimpleAudioVolume`) only on sessions owned by Audriva. The custom flat slider (`FlatVolumeSlider`) is labelled **Input gain** and dims when muted. Mixed-process sessions are skipped, and endpoint master volume is never touched. |
+| Input gain | Controls the phone's own Windows audio session (`ISimpleAudioVolume`), the "A2DP SNK" stream Windows creates for the connected phone. The custom flat slider (`FlatVolumeSlider`) is labelled **Input gain** and dims when muted. Endpoint master volume and other apps are never touched. |
 | Controls and tray | `Segoe UI Variable` on Windows 11, a 6 px status dot (pulses amber only while connecting or retrying), and a flat owner-drawn device list with an empty state. The tray menu follows the app theme and includes quick-connect, `Auto-connect on launch`, `Start with Windows`, and `Check for updates`. With the Audriva Eclipse companion app running, it also shows headset battery and ANC controls over a local pipe. |
 | Deep-universe dark mode | A 55%-height procedural sky (`#05070C` → `#1E1E1E`), 420 stars placed deterministically, 3 constellations (`Cass`, `Cygnus`, `Sagitta`) and distant deep-space objects. Text and controls sit over a readability mask. |
 | Sun ↔ Saturn toggle | 220 ms smoothstep crossfade with interpolated sky gradient and matching Windows 11 title-bar colours. Pressing it again mid-transition reverses from the current state. |
@@ -208,7 +208,7 @@ Right-click the tray icon to quick-connect, disconnect, toggle **Auto-connect on
 
 ### Phone volume limitation
 
-`AudioPlaybackConnection` does not expose a per-connection volume property. Audriva looks for Core Audio sessions on the default render endpoint and adjusts only sessions owned by the Audriva process. If Windows routes the incoming Bluetooth stream through a system-owned or mixed-process session instead, the **Input gain** slider and Mute button **remain disabled** with a tooltip explaining why, rather than changing your headset's master volume.
+`AudioPlaybackConnection` does not expose a per-connection volume property, and Windows plays the incoming audio itself rather than through Audriva's process. Windows creates an audio session for the phone named after its A2DP sink input, for example `Microphone (Nothing Phone (4a) Pro A2DP SNK)`, and Audriva adjusts that session's volume and mute through Core Audio. It matches the session to the connected phone name and the "A2DP" marker, so other apps and system sounds are left alone. If Windows does not list a matching session, the **Input gain** slider and Mute button **remain disabled** with a tooltip explaining why, rather than changing your headset's master volume.
 
 ---
 
@@ -244,7 +244,7 @@ Start with the group that matches your symptom.
 | Connected, but no sound from the PC | Check the Windows default playback device (speakers or headphones), the volume on the phone, and the volume on the PC. Click **Audio settings** in the app to open Windows Sound settings. |
 | Phone audio plays on the phone, not on the PC | Set the Bluetooth audio output on the phone to the PC. On some phones, turn off media audio for other paired devices or disconnect them. |
 | Sound is late or breaks up | Bluetooth audio has some delay. Move the phone closer, keep it in line of sight, and close other apps using Bluetooth audio. A busy 2.4 GHz Wi-Fi network can also cause dropouts. |
-| Input gain slider and Mute are disabled | Windows did not expose a separate Audriva-owned Core Audio session for this stream. Adjust the volume on your phone or use **Audio settings**. See [Phone volume limitation](#phone-volume-limitation). |
+| Input gain slider and Mute are disabled | Windows has not listed an A2DP audio session matching this phone name yet. Start playback on the phone to see if Windows creates one, or adjust the volume on the phone or with **Audio settings**. See [Phone volume limitation](#phone-volume-limitation). |
 
 ### App window and tray
 
@@ -268,7 +268,7 @@ Pair it in **Settings → Bluetooth & devices**, turn on media audio for the pho
 Bluetooth audio has two sides: a source sends audio (your phone) and a sink receives it (your headphones). For Audriva, your PC must be the sink. Many Bluetooth adapters can only send PC audio to a speaker and cannot receive audio from a phone. That is a hardware limit no app can work around. See [The A2DP sink requirement in plain words](docs/COMPATIBILITY.md#the-a2dp-sink-requirement-in-plain-words).
 
 **Why are the Input gain slider and Mute button disabled?**
-Windows did not expose a separate audio session owned by Audriva. Audriva only changes its own session, so it never changes your headset's master volume. See [Phone volume limitation](#phone-volume-limitation).
+Windows has not listed an A2DP audio session that matches the phone's name. Audriva only changes that session when it can identify it clearly and never changes your headset's master volume. See [Phone volume limitation](#phone-volume-limitation).
 
 **Does Audriva need admin rights, drivers, or internet?**
 No. It installs per user, uses no virtual audio driver, and makes no network connections. It runs as a standard user. See [Privacy and security](#privacy-and-security) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -286,7 +286,7 @@ Yes, under the MIT License. See [Notice and license](#notice-and-license) and [L
 
 ## Building and verification
 
-Continuous integration runs on every push to `main` and every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)). It builds the solution, runs the IPC tests and static quality checks, and publishes `Audriva.exe` plus `Audriva.exe.sha256` as build artifacts.
+Continuous integration runs on every push to `main` and every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)). It builds the solution, runs the unit tests and static quality checks, and publishes `Audriva.exe` plus `Audriva.exe.sha256` as build artifacts.
 
 CodeQL ([.github/workflows/codeql.yml](.github/workflows/codeql.yml)) scans the C# code and workflow files on pushes to `main`, on pull requests, and weekly. Dependabot ([.github/dependabot.yml](.github/dependabot.yml)) opens weekly pull requests when a GitHub Action or a .NET dependency has a new version.
 
@@ -299,11 +299,11 @@ Local commands:
 # Or open Audriva.sln in Visual Studio, or run dotnet build directly
 dotnet build Audriva.sln -c Release
 
-# Run all quality checks: 80 static checks plus the 4 IPC message tests (reported as check 81)
+# Run all quality checks: 80 static checks plus the unit tests (reported as check 81)
 .\Test-Quality.ps1
 .\Test-Quality.ps1 -Build
 
-# IPC message tests only (private test pipe, no hardware, no running Eclipse needed)
+# Unit tests only (private test pipe for the IPC tests; no hardware, no running Eclipse needed)
 dotnet run --project tests\Audriva.Tests -c Release
 
 # Optional cross-platform Python static QA (requires Python 3.9+)
@@ -343,7 +343,7 @@ Audriva/
 │   ├── CelestialEventController.cs     # Rare celestial events and mascot Easter egg
 │   ├── StudioControls.cs               # Variable fonts, flat slider, status dot and list box
 │   └── TrayMenuRenderer.cs             # Themed tray context-menu renderer
-├── tests/Audriva.Tests/                # IPC message tests for the Eclipse bridge client
+├── tests/Audriva.Tests/                # Unit tests for the Eclipse bridge client and session matcher
 ├── docs/
 │   ├── ARCHITECTURE.md                 # System design and Windows integration map
 │   ├── COMPATIBILITY.md                # Tested phones, adapters, Windows builds and A2DP sink guide
@@ -353,7 +353,7 @@ Audriva/
 ├── Build-Release.ps1                   # Single-file x64 publish script
 ├── Install-Audriva.ps1                 # Per-user Windows installer and registrar
 ├── Uninstall-Audriva.ps1               # Clean Windows uninstaller
-├── Test-Quality.ps1                    # PowerShell quality suite (static checks + IPC tests)
+├── Test-Quality.ps1                    # PowerShell quality suite (static checks + unit tests)
 ├── Test-StaticQuality.py               # Cross-platform Python static QA suite
 ├── .editorconfig                       # C# formatting and style rules
 ├── .gitattributes                      # Line-ending and binary file rules

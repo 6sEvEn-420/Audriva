@@ -96,10 +96,10 @@ Add-Check 'Session manager activation object is released if interface casting fa
 Add-Check 'Expired COM sessions are skipped without aborting the scan' ((Contains $volume 'if (session is null)') -and (Contains $volume 'catch (InvalidComObjectException ex)'))
 Add-Check 'Stale COM volume sessions are removed safely' (Contains $volume 'catch (InvalidComObjectException)')
 Add-Check 'Session errors are shown in a transient tooltip, not persisted logs' ((Contains $main 'Windows audio-session inspection failed:') -and (Contains $main 'SetToolTipIfChanged(_audioStatusLabel'))
-Add-Check 'Session control is restricted to Audriva process' (Contains $volume 'processId != (uint)Environment.ProcessId')
+Add-Check 'Session control is restricted to the matched phone A2DP session' ((Contains $volume 'IsPhoneMusicSession(displayName, phoneName)') -and (Contains $volume 'TryGetDisplayName') -and (Contains $volume 'A2DP') -and (-not (Contains $volume 'Environment.ProcessId')))
 Add-Check 'Mixed-process Core Audio sessions are excluded' ((Contains $volume 'AudclntSNoSingleProcess') -and (Contains $volume 'session spans multiple'))
 Add-Check 'No endpoint master-volume fallback is present' (-not ($volume -match 'IAudioEndpointVolume|EndpointVolume'))
-Add-Check 'Phone controls are gated until a separate session is found' ((Contains $main '_activeConnection is not null && _audioSessionAvailable') -and (Contains $main 'The control stays disabled'))
+Add-Check 'Phone controls are gated until the phone audio session is found' ((Contains $main '_activeConnection is not null && _audioSessionAvailable') -and (Contains $main 'The control stays disabled'))
 Add-Check 'Phone mute state is explicitly maintained' (Contains $main 'private bool _phoneMuted;')
 Add-Check 'Volume slider maps linearly to Windows session volume' ((Contains $main 'Math.Clamp(value, 0, 100) / 100f') -and (Contains $main 'Math.Clamp(gain, 0f, 1f) * 100f'))
 Add-Check 'Late state-change events from replaced connections are ignored' (Contains $main 'Volatile.Read(ref _activeConnection)')
@@ -137,7 +137,7 @@ Add-Check 'README identifies the working-name caveat' (Contains $readme 'not und
 Add-Check 'README documents independent-volume limitation' (Contains $readme 'remain disabled')
 
 & dotnet run --project (Join-Path $root 'tests\Audriva.Tests\Audriva.Tests.csproj') -c Release | Out-Null
-Add-Check 'IPC message layer unit tests pass' ($LASTEXITCODE -eq 0)
+Add-Check 'Unit tests pass' ($LASTEXITCODE -eq 0)
 
 $checks | ForEach-Object {
     if ($_.Passed) {

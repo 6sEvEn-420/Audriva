@@ -117,6 +117,7 @@ internal sealed class MainForm : Form
     private TypedEventHandler<DeviceWatcher, object>? _watcherStoppedHandler;
     private AudioPlaybackConnection? _activeConnection;
     private string? _activeDeviceId;
+    private string? _activeDeviceName;
     private string? _connectionAttemptDeviceId;
     private int _watcherGeneration;
     private int _openedStateSeen;
@@ -2002,6 +2003,7 @@ internal sealed class MainForm : Form
             connection.StateChanged += OnConnectionStateChanged;
             _activeConnection = connection;
             _activeDeviceId = selected.Id;
+            _activeDeviceName = selected.Name;
             candidate = null;
 
             await connection.StartAsync();
@@ -2243,6 +2245,7 @@ internal sealed class MainForm : Form
         var connection = _activeConnection;
         _activeConnection = null;
         _activeDeviceId = null;
+        _activeDeviceName = null;
         _openedSignal?.TrySetCanceled();
         _openedSignal = null;
         Volatile.Write(ref _openedStateSeen, 0);
@@ -2271,7 +2274,7 @@ internal sealed class MainForm : Form
         AudioSessionVolumeController.AudioSessionSnapshot snapshot;
         try
         {
-            snapshot = _audioSessionVolume.Refresh();
+            snapshot = _audioSessionVolume.Refresh(_activeDeviceName);
         }
         catch (Exception ex)
         {
@@ -2293,17 +2296,17 @@ internal sealed class MainForm : Form
             ResetPhoneAudioControls(resetInterval: true);
             SetAudioStatus("Live");
             SetToolTipIfChanged(_audioStatusLabel, ref _lastAudioStatusTip, snapshot.Error is null
-                ? "Bluetooth connection is open, but Windows did not expose a separate Audriva audio session. Input gain remains disabled to protect system audio."
+                ? "Bluetooth connection is open, but Windows has not listed an A2DP audio stream for this phone. Input gain stays disabled until the phone's stream appears."
                 : $"Windows audio-session inspection failed: {snapshot.Error}");
             SetToolTipIfChanged(_phoneVolumeTrackBar, ref _lastVolumeTip,
-                "The control stays disabled unless Windows exposes a separate Audriva audio session. It never changes system master volume.");
+                "The control stays disabled until Windows lists an A2DP audio session for this phone. It never changes system master volume.");
             UpdateControls();
             return;
         }
 
         SetAudioStatus("Live");
-        SetToolTipIfChanged(_audioStatusLabel, ref _lastAudioStatusTip, "Dedicated Audriva audio session active.");
-        SetToolTipIfChanged(_phoneVolumeTrackBar, ref _lastVolumeTip, "Adjust only the incoming audio session.");
+        SetToolTipIfChanged(_audioStatusLabel, ref _lastAudioStatusTip, "Phone A2DP audio session found.");
+        SetToolTipIfChanged(_phoneVolumeTrackBar, ref _lastVolumeTip, "Adjust the phone's incoming audio stream only.");
         _phoneMuted = snapshot.Muted;
         _phoneVolumeTrackBar.Muted = _phoneMuted;
         _phoneMuteButton.Text = _phoneMuted ? "Unmute" : "Mute";
