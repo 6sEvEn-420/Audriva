@@ -36,6 +36,7 @@
 - [Hardware compatibility](#hardware-compatibility)
 - [Usage](#usage)
 - [Troubleshooting](#troubleshooting)
+- [FAQ](#faq)
 - [Building and verification](#building-and-verification)
 - [Project structure](#project-structure)
 - [Privacy and security](#privacy-and-security)
@@ -194,6 +195,31 @@ After installation:
 | Launch fails asking for .NET | Install the **.NET 10 Desktop Runtime (x64)** from Microsoft. |
 
 Still stuck? [Open an issue](https://github.com/6sEvEn-420/Audriva/issues/new/choose) and include your Windows build, Audriva version, and phone model.
+
+---
+
+## FAQ
+
+**Why does my phone not show up in the list?**
+Pair the phone in **Settings → Bluetooth & devices**, turn on media audio for the phone, then click **Scan**. If the list stays empty, your Bluetooth adapter may not support A2DP sink. The quick check for your PC and the known-good setups are in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+
+**Why does my PC need A2DP sink?**
+Bluetooth audio has two sides: a source sends audio (your phone) and a sink receives it (your headphones). For Audriva, your PC must be the sink. Many Bluetooth adapters can only send PC audio to a speaker, and they cannot receive audio from a phone. This is a hardware limit; no app can fix it. See [The A2DP sink requirement in plain words](docs/COMPATIBILITY.md#the-a2dp-sink-requirement-in-plain-words).
+
+**Why are the volume slider and Mute button disabled?**
+Windows did not expose a separate audio session that belongs to Audriva. Audriva only changes its own session, so it never changes your headset's master volume. See [Phone volume limitation](#phone-volume-limitation).
+
+**Does Audriva need admin rights, drivers, or internet?**
+No. Audriva installs per user, uses no virtual audio driver, and makes no network connections. It runs as a standard user. See [Privacy and security](#privacy-and-security) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+**Where does Audriva store my settings?**
+Only three values in the registry under `HKCU\Software\Audriva`: `DarkMode`, `LastDeviceId`, and `AutoConnect`. It writes no files and no logs. See [Privacy and security](#privacy-and-security) and [SECURITY.md](SECURITY.md).
+
+**Why does Windows show a SmartScreen warning?**
+`Audriva.exe` is not code-signed. Check the SHA-256 hash against `Audriva.exe.sha256` from the same release before you run it. See [Download and install](#download-and-install).
+
+**Is Audriva free?**
+Yes. Audriva uses the MIT License. See [Notice and license](#notice-and-license) and [LICENSE.txt](LICENSE.txt).
 
 ---
 
