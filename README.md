@@ -33,6 +33,7 @@
 - [Features](#features)
 - [System requirements](#system-requirements)
 - [Download and install](#download-and-install)
+- [Hardware compatibility](#hardware-compatibility)
 - [Usage](#usage)
 - [Troubleshooting](#troubleshooting)
 - [Building and verification](#building-and-verification)
@@ -94,6 +95,20 @@ Built to stay small, predictable, and out of your way:
 | **Phone** | Any phone paired to Windows with media audio enabled |
 
 The app does not need administrator rights, a GPU, or an internet connection.
+
+Your Bluetooth adapter must be able to act as an **A2DP sink** — it must be able to receive audio from the phone, not only send PC audio to a speaker. Many adapters cannot do this. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for the tested phones, adapters, and Windows builds, and for a simple way to check your own PC before you install.
+
+---
+
+## Hardware compatibility
+
+| | Tested on this repository |
+| --- | --- |
+| **Windows** | Windows 11, build 26300 (x64) |
+| **Bluetooth adapter** | MediaTek Bluetooth MT7921 (Lenovo laptop, inbox driver) |
+| **Phone** | Nothing Phone (4a) Pro |
+
+Windows 10 and most adapters and phones are **not tested yet**. The full tables, the plain-words A2DP sink requirement, a quick check for your PC, and how to report your setup are in **[docs/COMPATIBILITY.md](docs/COMPATIBILITY.md)**.
 
 ---
 
@@ -164,7 +179,7 @@ After installation:
 
 | Symptom | What to try |
 | --- | --- |
-| Phone does not appear in the list | Check that the phone is paired in Windows Bluetooth settings, then click **Scan**. |
+| Phone does not appear in the list | Check that the phone is paired in Windows Bluetooth settings, then click **Scan**. If it still does not show, your Bluetooth adapter may not support A2DP sink — see [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). |
 | Connection times out or stays closed | Check your phone's Bluetooth settings to make sure media audio routing is on, then disconnect and reconnect. |
 | Volume slider and Mute are disabled | Windows did not expose a separate Audriva-owned Core Audio session for this stream. Adjust the volume on your phone or use **Audio settings**. |
 | Installer says Audriva is already running | Right-click the Audriva tray icon → **Quit**, then run `.\Install-Audriva.ps1` again. |
@@ -231,6 +246,7 @@ Audriva/
 ├── tests/Audriva.Tests/                # IPC message tests for the Eclipse bridge client
 ├── docs/
 │   ├── ARCHITECTURE.md                 # System design and Windows integration map
+│   ├── COMPATIBILITY.md                # Tested phones, adapters, Windows builds and A2DP sink guide
 │   ├── QA-CHECKLIST.md                 # Manual and hardware release checklist
 │   └── images/                         # Screenshots used in this README
 ├── Build-Release.ps1                   # Single-file x64 publish script
