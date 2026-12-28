@@ -48,6 +48,12 @@
 
 **Audriva** uses the native Windows `AudioPlaybackConnection` API to receive Bluetooth (A2DP) audio from a paired smartphone and mix it with normal PC audio on your default playback device (speakers, headset, or wireless earbuds).
 
+<p align="center">
+  <img src="docs/images/how-it-works.png" width="90%" alt="How Audriva works: phone audio goes over Bluetooth to the PC, where Audriva mixes it with PC sound and plays both on the speakers" />
+</p>
+
+<p align="center"><sub>Phone → Bluetooth → PC → speakers. Audriva mixes the phone audio with the PC's own sound.</sub></p>
+
 Why people choose Audriva over a virtual audio cable:
 
 | | Audriva | Typical virtual audio cable |
@@ -248,7 +254,7 @@ Audriva/
 │   ├── ARCHITECTURE.md                 # System design and Windows integration map
 │   ├── COMPATIBILITY.md                # Tested phones, adapters, Windows builds and A2DP sink guide
 │   ├── QA-CHECKLIST.md                 # Manual and hardware release checklist
-│   └── images/                         # Screenshots used in this README
+│   └── images/                         # Screenshots, diagrams and banner used in this README
 ├── Build-Release.ps1                   # Single-file x64 publish script
 ├── Install-Audriva.ps1                 # Per-user Windows installer and registrar
 ├── Uninstall-Audriva.ps1               # Clean Windows uninstaller
