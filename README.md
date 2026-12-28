@@ -244,7 +244,7 @@ Start with the group that matches your symptom.
 | Connected, but no sound from the PC | Check the Windows default playback device (speakers or headphones), the volume on the phone, and the volume on the PC. Click **Audio settings** in the app to open Windows Sound settings. |
 | Phone audio plays on the phone, not on the PC | Set the Bluetooth audio output on the phone to the PC. On some phones, turn off media audio for other paired devices or disconnect them. |
 | Sound is late or breaks up | Bluetooth audio has some delay. Move the phone closer, keep it in line of sight, and close other apps using Bluetooth audio. A busy 2.4 GHz Wi-Fi network can also cause dropouts. |
-| Volume slider and Mute are disabled | Windows did not expose a separate Audriva-owned Core Audio session for this stream. Adjust the volume on your phone or use **Audio settings**. See [Phone volume limitation](#phone-volume-limitation). |
+| Input gain slider and Mute are disabled | Windows did not expose a separate Audriva-owned Core Audio session for this stream. Adjust the volume on your phone or use **Audio settings**. See [Phone volume limitation](#phone-volume-limitation). |
 
 ### App window and tray
 
@@ -267,7 +267,7 @@ Pair it in **Settings → Bluetooth & devices**, turn on media audio for the pho
 **Why does my PC need A2DP sink?**
 Bluetooth audio has two sides: a source sends audio (your phone) and a sink receives it (your headphones). For Audriva, your PC must be the sink. Many Bluetooth adapters can only send PC audio to a speaker and cannot receive audio from a phone. That is a hardware limit no app can work around. See [The A2DP sink requirement in plain words](docs/COMPATIBILITY.md#the-a2dp-sink-requirement-in-plain-words).
 
-**Why are the volume slider and Mute button disabled?**
+**Why are the Input gain slider and Mute button disabled?**
 Windows did not expose a separate audio session owned by Audriva. Audriva only changes its own session, so it never changes your headset's master volume. See [Phone volume limitation](#phone-volume-limitation).
 
 **Does Audriva need admin rights, drivers, or internet?**
