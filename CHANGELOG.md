@@ -20,6 +20,8 @@ All notable changes to **Audriva** are documented in this file.
 - Added `RELEASING.md`: step-by-step release runbook (version locations, changelog, local checks, annotated tag, workflow watch, release notes, hash check, retry steps, manual fallback, checklist).
 - Added `.github/dependabot.yml` for weekly `nuget` and `github-actions` update pull requests.
 - Added `.github/workflows/codeql.yml`: CodeQL analysis of C# (autobuild) and GitHub Actions workflow files on push to `main`, pull requests, a weekly schedule, and manual runs.
+- Added the `needs hardware test` issue label and documented the issue labels in `CONTRIBUTING.md`.
+- Protected `main`: a pull request now needs the CI check (`Build, test and package`) and both CodeQL checks (`Analyze (csharp)` and `Analyze (actions)`) to pass before merge. Documented this in `CONTRIBUTING.md`.
 
 ### Fixed
 - Tray headset client used the old pipe name `Audriva.Tune.Ipc` and could never reach Audriva Eclipse. It now uses `Audriva.Eclipse.Ipc`.
