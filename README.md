@@ -212,6 +212,7 @@ Audriva/
 │   ├── ISSUE_TEMPLATE/                 # Bug report and feature request forms
 │   └── PULL_REQUEST_TEMPLATE.md        # PR checklist
 ├── Audriva.sln                         # Standard .NET solution file
+├── global.json                         # Pins the .NET 10 SDK for builds
 ├── src/Audriva/                        # Main .NET 10 WinForms project
 │   ├── Audriva.csproj                  # Single-file x64 project configuration
 │   ├── Audriva.ico                     # Multi-resolution application icon
