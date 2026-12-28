@@ -5,6 +5,10 @@ All notable changes to **Audriva** are documented in this file.
 ## Unreleased
 
 ### Added
+
+## 0.5.0 — Tray Headset Menu & IPC Tests
+
+### Added
 - **IPC message tests (`tests/Audriva.Tests`):** a fake Eclipse server on a private test pipe checks the `status`, `set_anc` and `show` request JSON and the parsed reply. `TuneBridgeClient.PipeName` is now a settable internal field (same value `Audriva.Eclipse.Ipc`) so tests can use their own pipe. `Test-Quality.ps1` runs the four tests as check 81.
 - **Tray headset menu via Audriva Eclipse IPC:** the tray menu now reads headset battery, device name and ANC mode from Audriva Eclipse over the local pipe `Audriva.Eclipse.Ipc` (`TuneBridgeClient.cs`). When a headset is connected in Eclipse, the menu shows a `Headset: <name> · <battery>%` line and an ANC submenu (Off, Transparency, ANC Light / Medium / Deep / Smart) with a check mark on the active mode. It also has an `Open Audriva Eclipse` item that brings the Eclipse window back. These items stay hidden when Eclipse is not running or no headset is connected.
 

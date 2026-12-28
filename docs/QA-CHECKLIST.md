@@ -1,4 +1,4 @@
-# Audriva 0.4.0 — QA and release checklist
+# Audriva 0.5.0 — QA and release checklist
 
 Audriva is a selected working name and has not undergone formal trademark clearance.
 

@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/6sEvEn-420/Audriva/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/6sEvEn-420/Audriva/actions/workflows/ci.yml/badge.svg?branch=main" /></a>
-  <img alt="Version" src="https://img.shields.io/badge/version-0.4.0-58a6ff" />
+  <img alt="Version" src="https://img.shields.io/badge/version-0.5.0-58a6ff" />
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078d4" />
   <img alt="Framework" src="https://img.shields.io/badge/.NET-10%20Desktop-512bd4" />
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3fb950" />
@@ -65,7 +65,7 @@ Why people choose Audriva over a virtual audio cable:
 | Settings on disk | 3 small registry values | Config files and logs |
 | License | MIT | Often closed |
 
-**0.4.0** is the current version. See [CHANGELOG.md](CHANGELOG.md) for the full history and [Releases](https://github.com/6sEvEn-420/Audriva/releases) for ready-to-run binaries.
+**0.5.0** is the current version. See [CHANGELOG.md](CHANGELOG.md) for the full history and [Releases](https://github.com/6sEvEn-420/Audriva/releases) for ready-to-run binaries.
 
 Built to stay small, predictable, and out of your way:
 
