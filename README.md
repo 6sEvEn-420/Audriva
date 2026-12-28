@@ -167,6 +167,16 @@ After installation:
 - **Installed apps:** **Settings → Apps → Installed apps → Audriva**
 - **Uninstall:** use Windows Settings, or run `Uninstall-Audriva.ps1` from `%LOCALAPPDATA%\Programs\Audriva` (add `-RemoveSettings` to also delete `HKCU\Software\Audriva`)
 
+### Option C — Install with winget
+
+The winget manifest for 0.5.1 is in [packaging/winget](packaging/winget/manifests/a/Audriva/Audriva/0.5.1). It is not in the winget community repository yet. When it is added there, install Audriva with:
+
+```powershell
+winget install Audriva.Audriva
+```
+
+The winget package is a portable install of `Audriva.exe` and lists the .NET 10 Desktop Runtime as a dependency. It does not create the Start Menu and Installed apps entries; use Option A or Option B for that.
+
 ---
 
 ## Usage

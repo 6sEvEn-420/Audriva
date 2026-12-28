@@ -135,6 +135,24 @@ Get-Content .\Audriva.exe.sha256
 
 Both hashes must match (letter case does not matter). Also install the release on a clean Windows PC or VM once per MINOR version: put the release files in one folder, run `.\Install-Audriva.ps1` (it finds `Audriva.exe` next to it), start Audriva, and connect a phone.
 
+## Winget manifest
+
+The winget manifest lives in `packaging/winget/manifests/a/Audriva/Audriva/<version>/`. It is not submitted to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) by this repository.
+
+After the release is published, add a folder for the new version with three files (copy the previous version and change the values):
+
+- `Audriva.Audriva.yaml`: `PackageVersion`.
+- `Audriva.Audriva.installer.yaml`: `PackageVersion`, `InstallerUrl` (the new release tag) and `InstallerSha256`. Get the hash with `winget hash .\Audriva.exe`, or copy it from the downloaded `Audriva.exe.sha256`.
+- `Audriva.Audriva.locale.en-US.yaml`: `PackageVersion` and `ReleaseNotesUrl`.
+
+Then validate the folder and commit:
+
+```powershell
+winget validate --manifest .\packaging\winget\manifests\a\Audriva\Audriva\X.Y.Z
+```
+
+To publish the package, open a pull request to `microsoft/winget-pkgs` with the folder copied to `manifests/a/Audriva/Audriva/X.Y.Z/`.
+
 ## If the workflow fails
 
 Nothing is published when a step fails before `Create GitHub Release and attach assets`. To retry:
