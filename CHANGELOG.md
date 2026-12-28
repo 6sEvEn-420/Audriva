@@ -5,6 +5,7 @@ All notable changes to **Audriva** are documented in this file.
 ## Unreleased
 
 ### Changed
+- **Tray menu follows the theme:** the right-click menu of the tray icon now uses the current light or dark palette. Before, it used the Windows default light menu. Text, hover, separators, check marks and the submenu arrow use the app colors.
 - **README first-run help:** new section **If Windows shows a SmartScreen warning** explains the hash check and the **More info → Run anyway** steps for the unsigned exe. The troubleshooting section now has groups for install and first run, phone connection, sound, and the app window and tray.
 
 ### Added

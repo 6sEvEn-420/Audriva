@@ -51,6 +51,7 @@ internal sealed class MainForm : Form
     private readonly ToolTip _toolTip = new();
     private readonly NotifyIcon _trayIcon;
     private readonly ContextMenuStrip _trayMenu = new();
+    private readonly TrayMenuRenderer _trayMenuRenderer = new();
     private readonly ToolStripMenuItem _trayConnectItem;
     private readonly ToolStripMenuItem _trayDisconnectItem;
     private readonly ToolStripMenuItem _trayAutoConnectItem;
@@ -1145,6 +1146,7 @@ internal sealed class MainForm : Form
             _themeButton.SetValue(_darkMode ? 1d : 0d);
         _toolTip.BackColor = palette.Surface;
         _toolTip.ForeColor = palette.Foreground;
+        ApplyTrayMenuTheme(palette);
         ApplyStatusTone();
         ApplyAudioStatusColor();
         ApplyVolumeReadoutColor();
@@ -1152,6 +1154,39 @@ internal sealed class MainForm : Form
             ApplyTitleBarTheme(palette, transitionComplete);
         if (_crossfadeOverlay is null || !_crossfadeOverlay.IsActive)
             Invalidate(true);
+    }
+
+    private void ApplyTrayMenuTheme(ThemePalette palette)
+    {
+        _trayMenuRenderer.SetPalette(
+            background: palette.Surface,
+            foreground: palette.Foreground,
+            muted: palette.Muted,
+            hover: palette.ButtonHover,
+            pressed: palette.ButtonBackground,
+            border: palette.Border,
+            separator: _darkMode ? Color.FromArgb(62, 66, 74) : Color.FromArgb(204, 208, 214));
+
+        _trayMenu.BackColor = palette.Surface;
+        _trayMenu.ForeColor = palette.Foreground;
+        _trayMenu.Renderer = _trayMenuRenderer;
+        ApplyToolStripItemTheme(_trayMenu.Items, palette);
+    }
+
+    private void ApplyToolStripItemTheme(ToolStripItemCollection items, ThemePalette palette)
+    {
+        foreach (ToolStripItem item in items)
+        {
+            item.ForeColor = palette.Foreground;
+            item.BackColor = palette.Surface;
+            if (item is ToolStripDropDownItem dropDownItem)
+            {
+                dropDownItem.DropDown.BackColor = palette.Surface;
+                dropDownItem.DropDown.ForeColor = palette.Foreground;
+                dropDownItem.DropDown.Renderer = _trayMenuRenderer;
+                ApplyToolStripItemTheme(dropDownItem.DropDownItems, palette);
+            }
+        }
     }
 
     private static ThemePalette CreateThemePalette(bool darkMode)
