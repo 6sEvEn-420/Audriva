@@ -2269,7 +2269,10 @@ internal sealed class MainForm : Form
         }
         catch (Exception ex)
         {
-            SetStatus($"Could not open the Releases page: {FriendlyError(ex)}", StatusTone.Error);
+            _trayIcon.BalloonTipTitle = AppTitle;
+            _trayIcon.BalloonTipText = $"Could not open the Releases page: {FriendlyError(ex)}";
+            _trayIcon.BalloonTipIcon = ToolTipIcon.Error;
+            _trayIcon.ShowBalloonTip(3000);
         }
     }
 
