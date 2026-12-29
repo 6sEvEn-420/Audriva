@@ -267,6 +267,9 @@ Pair it in **Settings → Bluetooth & devices**, turn on media audio for the pho
 **Why does my PC need A2DP sink?**
 Bluetooth audio has two sides: a source sends audio (your phone) and a sink receives it (your headphones). For Audriva, your PC must be the sink. Many Bluetooth adapters can only send PC audio to a speaker and cannot receive audio from a phone. That is a hardware limit no app can work around. See [The A2DP sink requirement in plain words](docs/COMPATIBILITY.md#the-a2dp-sink-requirement-in-plain-words).
 
+**Does Audriva run on ARM64 (Windows on ARM)?**
+No. Audriva is built for x64 only. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for the supported platforms.
+
 **Why are the Input gain slider and Mute button disabled?**
 Windows has not listed an A2DP capture endpoint or audio session that matches the phone's name. Audriva only changes those when it can identify them clearly and never changes your headset's master volume. See [Phone volume limitation](#phone-volume-limitation).
 
