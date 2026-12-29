@@ -128,7 +128,7 @@ Windows 10 and most other adapters and phones have not been tested yet. See [doc
    ```powershell
    Get-FileHash .\Audriva.exe -Algorithm SHA256
    ```
-   The result must match the value in `Audriva.exe.sha256`. Letter case does not matter: `Get-FileHash` prints the hash in uppercase, and the `.sha256` file uses lowercase.
+   The result must match the value in `Audriva.exe.sha256`. Letter case does not matter: `Get-FileHash` prints the hash in uppercase, and the `.sha256` file uses lowercase. If you cannot open PowerShell, run `certutil -hashfile Audriva.exe SHA256` in Command Prompt instead and compare only the hex characters; `certutil` prints a space between each byte pair.
 3. If you do not have the runtime yet, install [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0).
 4. From the folder with the files, register Audriva with Windows (Start Menu, `Win+R`, Installed apps):
    ```powershell
@@ -184,6 +184,11 @@ The winget package is a portable install of `Audriva.exe` and depends on the .NE
    ```powershell
    Get-FileHash .\Audriva.exe -Algorithm SHA256
    ```
+   If PowerShell is unavailable, open Command Prompt in the same folder and run:
+   ```cmd
+   certutil -hashfile Audriva.exe SHA256
+   ```
+   `certutil` prints a space between each byte pair. Compare only the hex characters; letter case does not matter.
 2. Compare the result with the value in `Audriva.exe.sha256` from the same release. Letter case does not matter.
 3. If the values do not match, delete `Audriva.exe` and download it again. Do not run the file.
 4. If they match, click **More info** in the SmartScreen dialog, then **Run anyway**.
@@ -191,6 +196,13 @@ The winget package is a portable install of `Audriva.exe` and depends on the .NE
 Download the files only from this repository's [Releases](https://github.com/6sEvEn-420/Audriva/releases). A copy from another site is not covered by the hash file.
 
 If PowerShell blocks the installer script because running scripts is disabled, use the command in step 4 of [Option A](#option-a--download-a-release-recommended). It applies to that PowerShell window only and does not change a system setting.
+
+### Update Audriva
+
+1. Right-click the Audriva tray icon and click **Quit**. The installer stops if the installed copy is still running.
+2. Download the new release files from [Releases](https://github.com/6sEvEn-420/Audriva/releases) and put them in one folder.
+3. Run `.\Install-Audriva.ps1` again (run `Set-ExecutionPolicy -Scope Process Bypass -Force` first if needed). It replaces the files in `%LOCALAPPDATA%\Programs\Audriva`.
+4. Start Audriva again. Your saved settings under `HKCU\Software\Audriva` stay, and an existing **Start with Windows** entry is left as it is.
 
 ---
 
@@ -226,6 +238,7 @@ Start with the group that matches your symptom.
 | Installer says it cannot find `Audriva.exe` | Put `Install-Audriva.ps1` in the same folder as `Audriva.exe`, or pass the path: `.\Install-Audriva.ps1 -SourceExe C:\path\Audriva.exe`. |
 | Launch fails asking for .NET | Install the **.NET 10 Desktop Runtime (x64)** from Microsoft. |
 | `winget install Audriva.Audriva` finds no package | The package is still pending review in [microsoft/winget-pkgs#519988](https://github.com/microsoft/winget-pkgs/pull/519988). Use Option A or Option B until it is merged. See [Option C](#option-c--install-with-winget). |
+| Want to update Audriva | Quit from the tray, download the new release files, and run `.\Install-Audriva.ps1` again. See [Update Audriva](#update-audriva). |
 
 ### Phone does not appear or does not connect
 
@@ -234,6 +247,7 @@ Start with the group that matches your symptom.
 | Phone does not appear in the list | Pair the phone in **Settings → Bluetooth & devices**, turn on media audio for the phone, then click **Scan** (`F5` / `Ctrl+R`). If it still does not appear, your Bluetooth adapter may not support A2DP sink; see [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). |
 | Phone shows in Windows Bluetooth settings but not in Audriva | Remove the pairing on both the PC and the phone, pair again, then click **Scan**. If it still does not show, turn Bluetooth off and on in Windows. |
 | Connection times out or stays closed | Check that media audio is on for the phone, then disconnect and reconnect. Keep the phone close to the PC. |
+| Timed out opening stream. Try reconnecting. | Audriva stops waiting after 12 seconds when Windows does not answer the connect call. Check that media audio is on for the phone, move the phone closer, then disconnect and reconnect. |
 | Message **Disconnect the active device before switching.** | Audriva plays one phone at a time. Disconnect the current device first, then connect the other one. |
 | Connection drops after sleep or when the phone goes out of range | Audriva retries up to 5 times. If it gives up, click **Connect** again. Turn on **Auto-connect on launch** if you always use the same phone. |
 
