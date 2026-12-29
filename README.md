@@ -55,7 +55,7 @@
 Audriva uses the Windows `AudioPlaybackConnection` API to receive Bluetooth (A2DP) audio from a paired phone and play it on your default output device, mixed with normal PC sound.
 
 <p align="center">
-  <img src="docs/images/how-it-works.png" width="100%" alt="How Audriva works: phone audio arrives over Bluetooth A2DP, Audriva mixes it with PC sound using native Windows APIs, and the combined mix plays through speakers or headphones. No virtual audio driver, admin rights, telemetry or NuGet packages." />
+  <img src="docs/images/how-it-works.png" width="100%" alt="3D overview of Audriva: phone audio flows as a glowing waveform into the Audriva app window, then out as one mixed signal to a speaker. No virtual audio driver, admin rights or telemetry." />
 </p>
 
 <p align="center"><sub>Phone audio comes in over Bluetooth A2DP, mixes with PC sound in Audriva, and plays through your speakers or headphones.</sub></p>
