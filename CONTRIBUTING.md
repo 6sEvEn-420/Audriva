@@ -1,6 +1,6 @@
 # Contributing to Audriva
 
-Thanks for taking the time to help. Read [ROADMAP.md](ROADMAP.md) for what is planned.
+Thanks for taking the time to help. Read [ROADMAP.md](ROADMAP.md) for what is planned. People who helped outside code commits are listed in [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 ## Design principles
 

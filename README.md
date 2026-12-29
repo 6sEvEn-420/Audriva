@@ -364,6 +364,7 @@ Audriva/
 ├── CHANGELOG.md                        # Version history and release notes
 ├── CODE_OF_CONDUCT.md                  # Community standards
 ├── CONTRIBUTING.md                     # Contributor and verification guidelines
+├── CONTRIBUTORS.md                     # People who helped outside code commits
 ├── RELEASING.md                        # Step-by-step release runbook for maintainers
 ├── ROADMAP.md                          # Goals, non-goals and how to help
 ├── SECURITY.md                         # Security model and reporting policy
@@ -392,6 +393,8 @@ Found a security problem? Report it privately; see [SECURITY.md](SECURITY.md).
 Ideas, bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), follow the [Code of Conduct](CODE_OF_CONDUCT.md), look at [ROADMAP.md](ROADMAP.md) for what is planned, and look for issues labelled `good first issue`.
 
 Releases are published by maintainers using [RELEASING.md](RELEASING.md).
+
+People who helped outside code commits are listed in [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 Good first contributions:
 
