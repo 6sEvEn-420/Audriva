@@ -885,7 +885,7 @@ internal sealed class CelestialEventController : IDisposable
             g.TranslateTransform(bodyX, 12f);
             g.RotateTransform(leanDeg);
 
-            // 1. Back (edge-gripping) sculpted curved arm reaching seamlessly to the window border
+            // 1. Back arm gripping the window edge
             float gShoulderX = -dir * 13f;
             float gShoulderY = -10f;
             float gHandX = -dir * (19.5f * bodyOut + 1.5f);

@@ -6,7 +6,7 @@ All notable changes to **Audriva** are documented in this file.
 
 ### Changed
 
-- **Winget submission:** the 0.6.2 manifest is submitted to `microsoft/winget-pkgs` as [pull request #519988](https://github.com/microsoft/winget-pkgs/pull/519988). `winget install Audriva.Audriva` will work once the pull request is merged. The README and `RELEASING.md` describe the submission and review process.
+- **Winget submission:** the 0.6.2 manifest is submitted to `microsoft/winget-pkgs` as [pull request #519988](https://github.com/microsoft/winget-pkgs/pull/519988). `winget install Audriva.Audriva` will work once the pull request is merged.
 
 ## 0.6.2 — Connection open timeout fix
 
