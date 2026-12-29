@@ -142,6 +142,8 @@ Windows 10 and most other adapters and phones have not been tested yet. See [doc
    ```
    The installer finds `Audriva.exe` in the same folder. To use another file, add `-SourceExe <path>`. You can also skip this step and run `Audriva.exe` directly.
 
+   The optional switches shown under Option B also work with the downloaded release: `.\Install-Audriva.ps1 -DesktopShortcut` adds a Desktop shortcut, and `.\Install-Audriva.ps1 -StartWithWindows` launches Audriva automatically when you sign in.
+
 The installer copies files to `%LOCALAPPDATA%\Programs\Audriva` and needs no admin rights.
 
 **SmartScreen note:** Windows may show a SmartScreen warning for `Audriva.exe` because the file is not code-signed. Check the hash first, then follow [If Windows shows a SmartScreen warning](#if-windows-shows-a-smartscreen-warning).
