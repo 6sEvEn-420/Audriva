@@ -31,6 +31,8 @@ internal static class Program
         await RunAsync("timed operation times out when the task never finishes", TestTimedOperationTimeout);
         await RunAsync("timed operation stops waiting when cancelled", TestTimedOperationCancellation);
         await RunAsync("timed operation does not start for an already cancelled token", TestTimedOperationAlreadyCancelled);
+        await RunAsync("timed operation passes through an exception from the task", TestTimedOperationFault);
+        await RunAsync("timed operation returns a null result when the task finishes in time", TestTimedOperationNullResult);
 
         Console.WriteLine();
         Console.WriteLine($"Results: {_passed} passed, {_failed} failed.");
@@ -327,5 +329,42 @@ internal static class Program
 
         Assert(cancelled, "pre-cancelled token should throw before running the operation");
         Assert(!started, "operation should not start for a pre-cancelled token");
+    }
+
+    private static async Task TestTimedOperationFault()
+    {
+        var started = DateTime.UtcNow;
+        InvalidOperationException? caught = null;
+
+        try
+        {
+            await TimedOperation.RunAsync<string>(
+                _ => Task.FromException<string>(new InvalidOperationException("operation failed")),
+                TimeSpan.FromSeconds(5),
+                CancellationToken.None);
+        }
+        catch (InvalidOperationException ex)
+        {
+            caught = ex;
+        }
+
+        Assert(caught is not null, "an exception from the task should pass through");
+        AssertEq("operation failed", caught!.Message, "exception message");
+        Assert(DateTime.UtcNow - started < TimeSpan.FromSeconds(2), "a faulted task should stop the wait at once");
+    }
+
+    private static async Task TestTimedOperationNullResult()
+    {
+        var result = await TimedOperation.RunAsync<string?>(
+            _ => Task.FromResult<string?>(null),
+            TimeSpan.FromSeconds(1),
+            CancellationToken.None);
+        AssertEq<string?>(null, result, "null result");
+
+        var empty = await TimedOperation.RunAsync(
+            _ => Task.FromResult(""),
+            TimeSpan.FromSeconds(1),
+            CancellationToken.None);
+        AssertEq("", empty, "empty result");
     }
 }
