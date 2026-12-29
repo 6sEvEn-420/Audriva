@@ -362,6 +362,7 @@ Audriva/
 ├── CODE_OF_CONDUCT.md                  # Community standards
 ├── CONTRIBUTING.md                     # Contributor and verification guidelines
 ├── RELEASING.md                        # Step-by-step release runbook for maintainers
+├── ROADMAP.md                          # Goals, non-goals and how to help
 ├── SECURITY.md                         # Security model and reporting policy
 ├── LICENSE.txt                         # MIT License
 └── README.md                           # This file
@@ -385,7 +386,7 @@ Found a security problem? Report it privately; see [SECURITY.md](SECURITY.md).
 
 ## Contributing
 
-Ideas, bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), follow the [Code of Conduct](CODE_OF_CONDUCT.md), and look for issues labelled `good first issue`.
+Ideas, bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), follow the [Code of Conduct](CODE_OF_CONDUCT.md), look at [ROADMAP.md](ROADMAP.md) for what is planned, and look for issues labelled `good first issue`.
 
 Releases are published by maintainers using [RELEASING.md](RELEASING.md).
 

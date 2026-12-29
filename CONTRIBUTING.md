@@ -1,6 +1,6 @@
 # Contributing to Audriva
 
-Thanks for taking the time to help.
+Thanks for taking the time to help. Read [ROADMAP.md](ROADMAP.md) for what is planned.
 
 ## Design principles
 
