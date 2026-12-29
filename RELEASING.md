@@ -136,7 +136,19 @@ Get-FileHash .\Audriva.exe -Algorithm SHA256
 Get-Content .\Audriva.exe.sha256
 ```
 
-Both hashes must match (letter case does not matter). Also install the release on a clean Windows PC or VM once per MINOR version: put the release files in one folder, run `.\Install-Audriva.ps1` (it finds `Audriva.exe` next to it), start Audriva, and connect a phone.
+Both hashes must match (letter case does not matter). Also install the release on a clean Windows PC or VM once per MINOR version: put the release files in one folder, run `.\Install-Audriva.ps1` (it finds `Audriva.exe` next to it), start Audriva, and connect a phone. Record the VM/PC details and result in the release notes or [docs/QA-CHECKLIST.md](docs/QA-CHECKLIST.md).
+
+## Code signing
+
+Release builds are currently unsigned, so Windows SmartScreen warns on first run. Signing is a priority for wider distribution, not a blocker for source contributors.
+
+Options, in order of fit for this project:
+
+1. **SignPath Foundation** — free code signing for OSI-licensed open source projects. The certificate is issued to SignPath Foundation and the build runs through SignPath.io. Read [their terms](https://signpath.org/terms.html) before applying. The project must be actively maintained, already released, and describe what it does on the download page. It also needs a signing policy on the project home page and MFA for maintainers. New projects with little public use may need a few months of history first; acceptance is discretionary. Apply at https://signpath.org/apply.
+2. **A purchased OV/EV code-signing certificate** — store the key in a hardware token or cloud HSM; never commit it or paste it into Actions. Add the signing step before hashing in the release workflow, then verify with `Get-AuthenticodeSignature .\Audriva.exe`.
+3. **Stay unsigned for now** — keep the SHA-256 check and SmartScreen instructions current, and say clearly in launch posts that the exe is unsigned.
+
+When a signed build exists, the release workflow should sign `Audriva.exe` before `Audriva.exe.sha256` is generated. Update the README install and FAQ text, the `SmartScreen` troubleshooting row, and the release checklist in the same change. Add a line to the README saying how the release is signed and how to verify it.
 
 ## Winget manifest and submission
 
@@ -186,10 +198,12 @@ gh release create vX.Y.Z `
   --verify-tag
 ```
 
-## Optional repo settings after a release
+## After the release
 
-- Keep the social preview image (`docs/images/social-preview.png`) current: Settings → Social preview → Edit → Upload an image.
+- Keep `docs/images/social-preview.png` in step with the README visual: Settings → General → Social preview → Edit → Upload an image (1280×640, under 1 MB). GitHub has no API for this setting.
+- Run `.\scripts\Get-RepoMetrics.ps1` and record the snapshot in [docs/METRICS.md](docs/METRICS.md). Do not add in-app analytics or telemetry.
 - Confirm CodeQL and Dependabot have no open alerts: Security → Code scanning and Dependabot.
+- Check that the README compatibility table and known limitations still match what was actually tested.
 
 ## Checklist
 
@@ -205,4 +219,7 @@ gh release create vX.Y.Z `
 - [ ] Release notes from the changelog section read correctly
 - [ ] Assets present and SHA-256 matches the downloaded exe
 - [ ] Winget manifest for `X.Y.Z` added, validated and submitted to `microsoft/winget-pkgs`
-- [ ] Installer tested on a clean Windows PC or VM
+- [ ] Installer tested on a clean Windows PC or VM, with the result recorded
+- [ ] Signing status checked: signed and verified with `Get-AuthenticodeSignature`, or the unsigned gap stated in the notes
+- [ ] Social preview uploaded if the visual changed
+- [ ] Metrics snapshot recorded with `.\scripts\Get-RepoMetrics.ps1`

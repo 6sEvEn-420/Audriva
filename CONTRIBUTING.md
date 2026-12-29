@@ -1,6 +1,6 @@
 # Contributing to Audriva
 
-Thanks for taking the time to help. Read [ROADMAP.md](ROADMAP.md) for what is planned. People who helped outside code commits are listed in [CONTRIBUTORS.md](CONTRIBUTORS.md).
+Thanks for taking the time to help. Read [ROADMAP.md](ROADMAP.md) for what is planned and [docs/POSITIONING.md](docs/POSITIONING.md) for the product story. People who helped outside code commits are listed in [CONTRIBUTORS.md](CONTRIBUTORS.md). Maintainer triage and review rules are in [docs/MAINTAINING.md](docs/MAINTAINING.md).
 
 ## Design principles
 
@@ -76,7 +76,7 @@ Before submitting changes:
 3. Fill in the pull request template: what changed, why, and how you tested it.
 4. Say clearly in the PR if you could not test on real Bluetooth hardware.
 5. Link related issues with `Fixes #123` when applicable.
-6. Wait for the checks to pass. `main` requires the CI check (`Build, test and package`) and both CodeQL checks (`Analyze (csharp)` and `Analyze (actions)`) before a pull request can merge. As repository owner you can push directly to `main`, but pull requests should still be green first.
+6. Wait for the checks to pass. `main` requires a pull request, one approving review, the CI check (`Build, test and package`) and both CodeQL checks (`Analyze (csharp)` and `Analyze (actions)`). Force pushes and deletions are blocked. The repository owner keeps an admin bypass for release commits.
 
 New features should stay within the principles above. If your idea needs a NuGet package, a background service, network access or admin rights, open an issue first so we can discuss it.
 
@@ -90,7 +90,7 @@ Add IPC status test for unknown mode
 Update README install steps
 ```
 
-Add a body when the reason is not clear from the subject.
+Add a body when the reason is not clear from the subject. Keep commit messages plain and specific.
 
 ## Licensing
 

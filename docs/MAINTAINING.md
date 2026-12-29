@@ -1,0 +1,82 @@
+# Maintaining Audriva
+
+How issues, pull requests, access and releases are handled. For the release mechanics see [RELEASING.md](../RELEASING.md). For the public story see [POSITIONING.md](POSITIONING.md).
+
+## Response targets
+
+- First reply to a new issue or pull request: **within 2 days**.
+- First review on a pull request: **within 2 days** after checks run.
+- If you cannot review yet, say when you can. Don't leave a contributor guessing.
+
+## Triage
+
+1. Thank the reporter and ask for anything missing (Windows build, adapter, phone, version).
+2. Add labels: `bug`, `enhancement`, `documentation`, `needs hardware test`, `good first issue` or `help wanted`.
+3. If a report needs hardware, point to the [hardware report form](https://github.com/6sEvEn-420/Audriva/issues/new?template=hardware_report.yml) and the matching open issue (#3, #4, #5).
+4. Reproduce when possible. Move confirmed results into [COMPATIBILITY.md](COMPATIBILITY.md) with edition/build, adapter, phone and Audriva version. Never add a row from an unconfirmed guess.
+
+## Good-first issues
+
+A good first issue has:
+
+- one concrete outcome;
+- exact file paths or commands;
+- a clear done condition;
+- no need for Bluetooth hardware;
+- a check the contributor can run (`.\Test-Quality.ps1` or `python .\Test-StaticQuality.py`).
+
+Keep 5–8 open at a time. When someone comments to claim one, reply within a day and do not solve it yourself while it is claimed. If a claim is inactive for 14 days, ask if they still want it; after another 14 days without a reply, reopen it for someone else.
+
+Credit merged work in [CONTRIBUTORS.md](../CONTRIBUTORS.md), release notes and the PR thread.
+
+## Pull request review
+
+Use short, labelled comments so the author knows what is required:
+
+- `praise:` something done well
+- `issue:` must change before merge
+- `suggestion:` worth considering
+- `nitpick:` optional polish
+- `question:` asking for context
+
+Review in this order: correctness, tests/evidence, safety invariants in [ARCHITECTURE.md](ARCHITECTURE.md) and [SECURITY.md](../SECURITY.md), docs, style. For docs-only PRs, check links and wording; do not demand unrelated code changes.
+
+Merge with rebase to keep one clean commit per PR and preserve the author. If a PR changes behavior, make sure its docs/changelog update is included. For contributor PRs from forks, approve the workflow runs when you trust the change is safe to test, then wait for CI and CodeQL before merging.
+
+## Access and branch protection
+
+- Owner account is the only **Admin**.
+- `main` is protected: force pushes and deletions are blocked; CI (`Build, test and package`) and CodeQL (`Analyze (csharp)`, `Analyze (actions)`) must pass.
+- Pull requests need one approving review for non-admin collaborators; admins can merge releases when needed.
+- **Write** access is for trusted, repeat contributors only. Most contributors should work from a fork and open a pull request. Remove access when it is no longer needed.
+- Never share GitHub tokens, PATs, signing keys or recovery codes in issues or templates.
+- Security reports go through private vulnerability reporting; do not discuss them in public issues.
+
+## Release rhythm
+
+- Cut a PATCH for fixes, a MINOR for features or user-visible changes, and a MAJOR only at 1.0.
+- Before tagging, run the full [RELEASING.md](../RELEASING.md) checklist and record what was tested on real hardware.
+- After release, upload the social preview if it changed (GitHub Settings → General → Social preview), check the live asset hash, and take a metrics snapshot with `scripts/Get-RepoMetrics.ps1`.
+- Take a metrics snapshot weekly and write one line in [METRICS.md](METRICS.md). Review the roadmap monthly.
+
+## Launch cadence
+
+Use [LAUNCH.md](LAUNCH.md) when there is a new release and demo clip to share. One channel at a time; respond to comments; route feedback into issues. Do not buy ads for a free MIT app.
+
+## Pending external work
+
+These need accounts, hardware or certificates and cannot be finished by editing the repo:
+
+- Winget moderator review on [PR #519988](https://github.com/microsoft/winget-pkgs/pull/519988).
+- Code signing: apply to [SignPath Foundation](https://signpath.org/apply) once the project has a little more public use, or use a certificate. Read [RELEASING.md](../RELEASING.md#code-signing) for the exact checks.
+- Additional hardware reports for #3, #4 and #5.
+- Clean Windows VM install test for each minor release.
+- Trademark screening for the working name **Audriva** before commercial use; similar marks exist in audio/software categories.
+
+## What not to do
+
+- Do not add telemetry, crash reporting, analytics, network calls or log files to the app.
+- Do not weaken checks or skip tests to merge a PR.
+- Do not grant Admin or Maintain to outside contributors.
+- Do not close a good-first issue by solving it after someone has claimed it.
+- Do not promise hard dates or features that are not in the release.

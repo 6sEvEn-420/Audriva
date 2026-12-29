@@ -1,34 +1,37 @@
 # Roadmap
 
-Audriva is one small WinForms app: no drivers, services, telemetry or NuGet packages. This page is a direction for the next releases, not a schedule. Shipped work is in [CHANGELOG.md](CHANGELOG.md).
+Audriva is one small WinForms app: no virtual audio driver, services, telemetry or NuGet packages. The direction is simple: make it the easiest way to hear phone audio through a Windows PC without a virtual audio cable. The product story lives in [docs/POSITIONING.md](docs/POSITIONING.md); shipped work is in [CHANGELOG.md](CHANGELOG.md).
 
-## Where things stand
+## Now
 
-- **0.6.2** is the latest release. It plays audio from a paired phone on the PC and mixes it with PC sound.
-- Input gain controls the phone's hidden A2DP SNK capture level, capped at 90% on the Windows scale to leave headroom.
-- The 0.6.2 manifest is submitted to winget in [microsoft/winget-pkgs#519988](https://github.com/microsoft/winget-pkgs/pull/519988). It is waiting for the CLA and moderator review.
+### Prove it beyond one setup
 
-## Next
-
-### Tested hardware
-
-We have results for one Windows 11 laptop, one built-in Bluetooth adapter and one phone. Open reports:
+We have results for one Windows 11 laptop, one built-in Bluetooth adapter and one phone. These reports are open:
 
 - Windows 10: [#3](https://github.com/6sEvEn-420/Audriva/issues/3)
 - USB Bluetooth adapters: [#4](https://github.com/6sEvEn-420/Audriva/issues/4)
 - Other Android phones: [#5](https://github.com/6sEvEn-420/Audriva/issues/5)
 
-Confirmed reports go into [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). Bugs found on those setups will be fixed as they come in.
+Confirmed reports go into [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). Reliability on real setups comes before new features.
 
-### Install and releases
+### Make install and trust easier
 
-- Merge the winget package so `winget install Audriva.Audriva` works.
-- Code-sign `Audriva.exe` when a certificate is available, which removes the SmartScreen warning.
-- Keep releasing `Audriva.exe.sha256` with every build.
+- Get the winget package through review so `winget install Audriva.Audriva` works.
+- Choose a code-signing path (SignPath Foundation or a certificate) and sign release builds when available.
+- Keep shipping `Audriva.exe.sha256` and test each minor release on a clean Windows VM.
+- Keep the README, social preview and 3D overview image consistent.
 
-### Code and docs
+### Accessibility and tests
 
-Small tasks for new contributors are labelled [`good first issue`](https://github.com/6sEvEn-420/Audriva/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). The current batch is documentation fixes and screen-reader names for the controls. Hardware-free unit tests cover the Eclipse bridge, the phone session matcher and `TimedOperation`.
+- Give the Input gain slider and status text clear screen-reader names ([#12](https://github.com/6sEvEn-420/Audriva/issues/12)) and expose the slider value ([#18](https://github.com/6sEvEn-420/Audriva/issues/18)).
+- Add cross-file version checks ([#19](https://github.com/6sEvEn-420/Audriva/issues/19)), a stalled Eclipse pipe test ([#20](https://github.com/6sEvEn-420/Audriva/issues/20)) and tests for the Input gain ceiling mapping ([#21](https://github.com/6sEvEn-420/Audriva/issues/21)).
+- Keep good-first documentation and test tasks open for new contributors ([#7](https://github.com/6sEvEn-420/Audriva/issues/7), [#8](https://github.com/6sEvEn-420/Audriva/issues/8), [#10](https://github.com/6sEvEn-420/Audriva/issues/10), [#14](https://github.com/6sEvEn-420/Audriva/issues/14), [#15](https://github.com/6sEvEn-420/Audriva/issues/15), [#16](https://github.com/6sEvEn-420/Audriva/issues/16), [#17](https://github.com/6sEvEn-420/Audriva/issues/17)).
+
+## Next
+
+- Grow verified hardware coverage and fix issues found on those setups.
+- Improve setup docs from real user questions; keep the FAQ aligned with [docs/POSITIONING.md](docs/POSITIONING.md).
+- Make a short demo recording and share it with a small, relevant audience using [docs/LAUNCH.md](docs/LAUNCH.md).
 
 ## Not planned
 
@@ -44,3 +47,4 @@ Hardware is not needed for every task. Docs, tests and small UI fixes help too.
 
 1. Read [CONTRIBUTING.md](CONTRIBUTING.md).
 2. Pick an open issue, or report your phone, adapter and Windows build with the [hardware report form](https://github.com/6sEvEn-420/Audriva/issues/new?template=hardware_report.yml).
+3. Use [docs/METRICS.md](docs/METRICS.md) if you want to see how progress is measured without telemetry.

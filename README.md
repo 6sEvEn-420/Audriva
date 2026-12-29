@@ -24,6 +24,10 @@
 </p>
 
 <p align="center">
+  <sub><a href="https://github.com/6sEvEn-420/Audriva/releases/latest"><strong>Download the latest release</strong></a>, put the four files in one folder, then run <code>.\Install-Audriva.ps1</code>.<br />See <a href="#download-and-install">Download and install</a> for the other options.</sub>
+</p>
+
+<p align="center">
   <img src="docs/images/audriva-dark.png" width="49%" alt="Audriva in dark mode" />
   <img src="docs/images/audriva-light.png" width="49%" alt="Audriva in light mode" />
 </p>
@@ -268,6 +272,15 @@ Still stuck? [Open an issue](https://github.com/6sEvEn-420/Audriva/issues/new/ch
 
 ## FAQ
 
+**Can I play my phone's audio through my PC without a virtual audio cable?**
+Yes, if your Bluetooth adapter supports A2DP sink. Audriva receives the phone's A2DP audio through the built-in Windows `AudioPlaybackConnection` API and plays it on your PC's default output alongside PC sound. It installs no virtual audio device and needs no admin rights. Check [System requirements](#system-requirements) and [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) before installing.
+
+**Can I use my phone as an audio source while gaming or streaming on my PC?**
+Yes, your phone's audio mixes with PC sound on the Windows default output. Audriva handles one phone at a time, and **Input gain** controls only that phone stream. It does not create a separate input device for recording or streaming software. See [Phone volume limitation](#phone-volume-limitation).
+
+**Is Audriva a virtual audio cable?**
+No. It creates no virtual audio device or kernel driver. Windows handles the Bluetooth A2DP connection, and Audriva controls the matched phone stream through native audio interfaces. See the comparison table in [Overview](#overview).
+
 **Why does my phone not show up in the list?**
 Pair it in **Settings → Bluetooth & devices**, turn on media audio for the phone, then click **Scan**. If the list stays empty, your Bluetooth adapter may not support A2DP sink. The quick check for your PC and the known-good setups are in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
@@ -354,11 +367,18 @@ Audriva/
 │   ├── StudioControls.cs               # Variable fonts, flat slider, status dot and list box
 │   └── TrayMenuRenderer.cs             # Themed tray context-menu renderer
 ├── tests/Audriva.Tests/                # Unit tests for Eclipse IPC, session matcher and timed operations
+├── scripts/
+│   └── Get-RepoMetrics.ps1             # Public GitHub metrics snapshot (no in-app telemetry)
 ├── docs/
 │   ├── ARCHITECTURE.md                 # System design and Windows integration map
 │   ├── COMPATIBILITY.md                # Tested phones, adapters, Windows builds and A2DP sink guide
+│   ├── CASE_STUDY.md                   # Portfolio write-up of the problem, architecture and results
+│   ├── LAUNCH.md                       # Launch checklist and ready-to-adapt copy
+│   ├── MAINTAINING.md                  # Triage, review, access and community runbook
+│   ├── METRICS.md                      # North Star proxy and weekly metrics snapshot
+│   ├── POSITIONING.md                  # Product positioning, audience and brand voice
 │   ├── QA-CHECKLIST.md                 # Manual and hardware release checklist
-│   └── images/                         # Screenshots, diagram and social preview banner
+│   └── images/                         # Screenshots, 3D overview and social preview banner
 ├── packaging/winget/                   # Winget manifests for the portable package
 ├── Build-Release.ps1                   # Single-file x64 publish script
 ├── Install-Audriva.ps1                 # Per-user Windows installer and registrar
@@ -399,7 +419,7 @@ Found a security problem? Report it privately; see [SECURITY.md](SECURITY.md).
 
 Ideas, bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), follow the [Code of Conduct](CODE_OF_CONDUCT.md), look at [ROADMAP.md](ROADMAP.md) for what is planned, and browse the open [good first issues](https://github.com/6sEvEn-420/Audriva/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). People who helped outside code commits are listed in [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
-Releases are published by maintainers using [RELEASING.md](RELEASING.md).
+Releases are published by maintainers using [RELEASING.md](RELEASING.md). Product positioning is in [docs/POSITIONING.md](docs/POSITIONING.md), the maintainer runbook is in [docs/MAINTAINING.md](docs/MAINTAINING.md), and the portfolio write-up is [docs/CASE_STUDY.md](docs/CASE_STUDY.md).
 
 Good first contributions:
 

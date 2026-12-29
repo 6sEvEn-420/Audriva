@@ -4,9 +4,18 @@ All notable changes to **Audriva** are documented in this file.
 
 ## Unreleased
 
+### Added
+
+- **Product and contributor docs:** [docs/POSITIONING.md](docs/POSITIONING.md) (positioning, audience, voice, brand assets), [docs/LAUNCH.md](docs/LAUNCH.md) (channel plan and ready-to-adapt copy), [docs/METRICS.md](docs/METRICS.md) (telemetry-free measures and weekly snapshot), [docs/CASE_STUDY.md](docs/CASE_STUDY.md) (portfolio write-up) and [docs/MAINTAINING.md](docs/MAINTAINING.md) (triage, review, access and launch runbook).
+- **Metrics helper:** `scripts/Get-RepoMetrics.ps1` prints a Markdown or JSON snapshot from public GitHub data: release downloads, stars, forks, issue labels, merged pull requests and outside authors. It adds no telemetry to the app.
+- **README quickstart and FAQ:** a download/install quick-start line above the fold and answers for three common searches: playing phone audio without a virtual audio cable, using a phone as a PC audio source, and whether Audriva is a virtual audio cable.
+
 ### Changed
 
-- **README overview:** replaced the flat how-it-works diagram with a 3D render of the app: a phone waveform flows into a floating Audriva window and out as one mixed signal to a speaker, under the deep-space sky. Kept the quiet no-driver, no-admin, no-telemetry line. Added direct links to the good first issues, roadmap and contributing guide, and refreshed the social preview to use the app icon.
+- **Repository access:** `main` now requires a pull request and one approving review for non-admin collaborators, in addition to the CI and CodeQL checks. Force pushes and deletions stay blocked. The unused pending invite for sapeya-dev was revoked; kushi2-droid remains a Write collaborator while working on #12.
+- **Repository topics:** added `a2dp-sink`, `audio-relay` and `virtual-audio-cable`.
+- **Social preview:** refreshed to match the 3D overview render; the new image still needs a manual upload in GitHub Settings.
+- **README overview:** replaced the flat how-it-works diagram with a 3D render of the app: a phone waveform flows into a floating Audriva window and out as one mixed signal to a speaker, under the deep-space sky. Kept the quiet no-driver, no-admin, no-telemetry line. Added direct links to the good first issues, roadmap and contributing guide.
 - **Winget submission:** the 0.6.2 manifest is submitted to `microsoft/winget-pkgs` as [pull request #519988](https://github.com/microsoft/winget-pkgs/pull/519988). `winget install Audriva.Audriva` will work once the pull request is merged.
 
 ## 0.6.2 — Connection open timeout fix

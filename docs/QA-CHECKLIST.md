@@ -178,3 +178,15 @@ Do not call a release production-ready until the Windows build, PowerShell tests
 - [ ] Turn High Contrast off while Audriva is open; the saved light/dark theme comes back and the current theme is kept.
 - [ ] Turn off Settings > Accessibility > Visual effects > Animation effects; the theme toggle is instant, the status dot stops pulsing, and no celestial events appear.
 - [ ] With animations on, theme toggle, crossfade and tray notifications behave as before.
+- [ ] The Input gain slider, Mute button and status text have clear names in Narrator or NVDA, and the slider reports its value when issue #12 and #18 are complete.
+
+## K. Access, release and launch readiness
+
+- [ ] `main` branch protection requires a pull request and one approving review for non-admin collaborators, with CI and both CodeQL checks required; force pushes and deletions remain disabled.
+- [ ] Only the owner account has Admin; Write access is limited to trusted active contributors and unused invites are removed.
+- [ ] Release signing status is recorded. If signed, `Get-AuthenticodeSignature .\Audriva.exe` reports `Valid`; if not, the README and launch notes say the exe is unsigned.
+- [ ] The social preview in GitHub Settings matches the current README visual (1280×640, under 1 MB).
+- [ ] The release was tested on a clean Windows VM or PC and the result is written down.
+- [ ] A metrics snapshot from `.\scripts\Get-RepoMetrics.ps1` is recorded in [METRICS.md](METRICS.md). No telemetry or analytics were added to the app.
+- [ ] The working name **Audriva** has a recorded trademark/handle check before wide promotion. Similar marks exist in audio/software categories; get legal advice before commercial use.
+- [ ] No launch post goes out until the demo clip, quickstart steps, limits and hardware-report links are ready ([LAUNCH.md](LAUNCH.md)).

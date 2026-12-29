@@ -55,3 +55,10 @@ Audriva is built to keep its attack surface small:
 - Reads the hidden A2DP SNK capture endpoint name from `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Capture` (read-only) to find the phone's input level. It does not write to that key.
 - Enforces single-instance execution with the per-session mutex `Local\Audriva`.
 - The optional local pipe `Audriva.Eclipse.Ipc` only talks to the companion app on the same computer and carries no audio.
+
+## Repository access
+
+- `main` is protected: force pushes and deletions are disabled, and CI plus both CodeQL checks must pass.
+- Pull requests need one approving review for non-admin collaborators. Only the owner account has Admin access.
+- Write access is kept to trusted repeat contributors. Most contributors should work from a fork and open a pull request.
+- Never commit signing keys, tokens or recovery codes. Report access problems through GitHub private vulnerability reporting.

@@ -4,6 +4,8 @@ Audriva receives phone audio through the Windows `AudioPlaybackConnection` API. 
 
 All entries were last checked on **2026-12-28** with **Audriva 0.6.2**.
 
+Only one setup has been confirmed so far. The open hardware-test issues are [#3](https://github.com/6sEvEn-420/Audriva/issues/3) (Windows 10), [#4](https://github.com/6sEvEn-420/Audriva/issues/4) (USB Bluetooth adapter) and [#5](https://github.com/6sEvEn-420/Audriva/issues/5) (another Android phone).
+
 ## The A2DP sink requirement in plain words
 
 Bluetooth audio has two sides:
