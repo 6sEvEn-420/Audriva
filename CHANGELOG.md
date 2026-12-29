@@ -6,6 +6,7 @@ All notable changes to **Audriva** are documented in this file.
 
 ### Changed
 
+- **README overview:** replaced the how-it-works graphic with a new dark-mode diagram that matches the app and spelled out what it runs without: no virtual audio driver, no admin rights, no telemetry or network, and zero NuGet packages. Added direct links to the good first issues, roadmap and contributing guide, and refreshed the social preview to use the app icon.
 - **Winget submission:** the 0.6.2 manifest is submitted to `microsoft/winget-pkgs` as [pull request #519988](https://github.com/microsoft/winget-pkgs/pull/519988). `winget install Audriva.Audriva` will work once the pull request is merged.
 
 ## 0.6.2 — Connection open timeout fix

@@ -26,7 +26,7 @@ Everyone taking part in this project follows the [Code of Conduct](CODE_OF_CONDU
 - **good first issue**: a small task for someone new to the project.
 - **needs hardware test**: the change needs checking on a real phone or Bluetooth adapter before it can be closed.
 
-Add a label only when it fits. Maintainers may change labels at any time.
+Add a label only when it fits. Maintainers may change labels at any time. Browse the open [good first issues](https://github.com/6sEvEn-420/Audriva/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or the [help wanted](https://github.com/6sEvEn-420/Audriva/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) tasks.
 
 ## Development setup
 

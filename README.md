@@ -6,7 +6,8 @@
 
 <p align="center">
   <strong>Bluetooth audio relay for Windows 10/11</strong><br />
-  Plays audio from your paired phone on your PC, mixed with whatever else you have running.
+  Plays audio from your paired phone on your PC, mixed with whatever else is running.<br />
+  <sub>No virtual audio driver &nbsp;·&nbsp; No admin rights &nbsp;·&nbsp; No telemetry &nbsp;·&nbsp; Zero NuGet packages</sub>
 </p>
 
 <p align="center">
@@ -16,6 +17,10 @@
   <img alt="Framework" src="https://img.shields.io/badge/.NET-10%20Desktop-512bd4" />
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3fb950" />
   <img alt="Dependencies" src="https://img.shields.io/badge/NuGet-0%20packages-brightgreen" />
+</p>
+
+<p align="center">
+  <sub>Open source under MIT &nbsp;·&nbsp; <a href="https://github.com/6sEvEn-420/Audriva/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">Good first issues</a> &nbsp;·&nbsp; <a href="ROADMAP.md">Roadmap</a> &nbsp;·&nbsp; <a href="CONTRIBUTING.md">Contributing</a></sub>
 </p>
 
 <p align="center">
@@ -50,10 +55,10 @@
 Audriva uses the Windows `AudioPlaybackConnection` API to receive Bluetooth (A2DP) audio from a paired phone and play it on your default output device, mixed with normal PC sound.
 
 <p align="center">
-  <img src="docs/images/how-it-works.png" width="90%" alt="How Audriva works: phone audio goes over Bluetooth to the PC, where Audriva mixes it with PC sound and plays both on the speakers" />
+  <img src="docs/images/how-it-works.png" width="100%" alt="How Audriva works: phone audio arrives over Bluetooth A2DP, Audriva mixes it with PC sound using native Windows APIs, and the combined mix plays through speakers or headphones. No virtual audio driver, admin rights, telemetry or NuGet packages." />
 </p>
 
-<p align="center"><sub>Phone → Bluetooth → PC → speakers. Audriva mixes the phone audio with the PC's own sound.</sub></p>
+<p align="center"><sub>Phone audio comes in over Bluetooth A2DP, mixes with PC sound in Audriva, and plays through your speakers or headphones.</sub></p>
 
 The usual alternative is a virtual audio cable, which needs a kernel driver and usually a background service and admin rights. Audriva uses built-in Windows APIs instead:
 
@@ -390,11 +395,9 @@ Found a security problem? Report it privately; see [SECURITY.md](SECURITY.md).
 
 ## Contributing
 
-Ideas, bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), follow the [Code of Conduct](CODE_OF_CONDUCT.md), look at [ROADMAP.md](ROADMAP.md) for what is planned, and look for issues labelled `good first issue`.
+Ideas, bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), follow the [Code of Conduct](CODE_OF_CONDUCT.md), look at [ROADMAP.md](ROADMAP.md) for what is planned, and browse the open [good first issues](https://github.com/6sEvEn-420/Audriva/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). People who helped outside code commits are listed in [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 Releases are published by maintainers using [RELEASING.md](RELEASING.md).
-
-People who helped outside code commits are listed in [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 Good first contributions:
 
