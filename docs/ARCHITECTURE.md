@@ -1,6 +1,6 @@
 # Audriva Architecture
 
-Audriva is a .NET 10 Windows Forms desktop app targeting `net10.0-windows10.0.19041.0` (`x64`). It has no third-party packages. A small console test project (`tests/Audriva.Tests`) covers the Eclipse IPC client, the phone session matcher and timed operations.
+Audriva is a .NET 10 Windows Forms desktop app targeting `net10.0-windows10.0.19041.0` (`x64`). It has no third-party packages. A small console test project (`tests/Audriva.Tests`) covers the Eclipse IPC client, the phone session matcher, the optional input gain memory and timed operations.
 
 ## Component map
 
@@ -41,6 +41,12 @@ Program.cs
 - If a cached session or capture endpoint disappears between polls, the lookup runs again once before reporting the control unavailable.
 - Polling runs only while connected: every 1500 ms when a control is available, every 5000 ms when it is not.
 
+### Input gain memory and accessibility (`InputGainMemory.cs`, `SliderAutomation.cs`)
+
+- **Remember input gain per phone** is an opt-in tray preference (`RememberInputGain`, DWORD, default 0). When it is on, `MainForm` saves the slider percentage on change under `HKCU\Software\Audriva\InputGainLevels` (value name = SHA-256 of the trimmed, upper-case device id) and applies it once per connection after Windows exposes the phone's stream. Disabling the preference deletes the subkey. The default path still resets the slider to 100% (90% of the capture level) on every connection, and Mute is never remembered.
+- `FlatVolumeSlider` answers UI Automation's `WM_GETOBJECT` request with a raw provider implementing `IRawElementProviderSimple`, `IRangeValueProvider` and `IValueProvider`: slider control type, range 0-100, small change 1, large change 10, `N%` / `N% (muted)` value text, `Muted` item status when muted, and help text that states when the control is unavailable. Value, mute, enabled and focus changes raise UI Automation/MSAA notifications. Its MSAA accessible object reports the same role, value and description to older screen readers. The provider uses the `UIAutomationProvider`/`UIAutomationTypes` assemblies from the installed Windows Desktop runtime through a framework reference; no NuGet package or WPF UI is added.
+- Status labels set explicit accessible names (`Connection status: …`, `Audio status: …`); the Mute button exposes `Mute phone stream` / `Unmute phone stream` with a matching description.
+
 ### Theme transitions and tray behaviour
 
 - The dark-mode sky gradient is painted live on each frame and ends on `currentBackground`, so there is no seam at any window size or animation frame.
@@ -60,6 +66,6 @@ Program.cs
 | Run dialog (`Win+R`) | `HKCU\Software\Microsoft\Windows\CurrentVersion\App Paths\Audriva.exe` |
 | App friendly name | `HKCU\Software\Classes\Applications\Audriva.exe` |
 | Toast identity | `HKCU\Software\Classes\AppUserModelId\Audriva.Audriva` (`DisplayName`, `IconUri`) |
-| User preferences | `HKCU\Software\Audriva` (`DarkMode` DWORD, `LastDeviceId` string, `AutoConnect` DWORD) |
+| User preferences | `HKCU\Software\Audriva` (`DarkMode` DWORD, `LastDeviceId` string, `AutoConnect` DWORD, `RememberInputGain` DWORD; optional `InputGainLevels` subkey with one DWORD per phone keyed by SHA-256 of the device id while gain memory is on) |
 | Notification icon cache | `%LOCALAPPDATA%\Audriva\NotificationIcon.png` (rewritten from the embedded icon at each launch) |
 | Optional startup | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (`Audriva`, with `--tray`) |

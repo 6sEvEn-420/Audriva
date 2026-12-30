@@ -7,7 +7,7 @@ This is a short portfolio-ready write-up of the project. It sticks to facts that
 - **What it is:** a Bluetooth audio relay for Windows 10/11 x64 that receives phone audio over A2DP and mixes it with PC sound.
 - **Stack:** .NET 10, WinForms, WinRT `AudioPlaybackConnection`, Core Audio COM interop, Win32, PowerShell, GitHub Actions.
 - **Constraints:** zero NuGet packages, no telemetry or network access, no diagnostic logs, no admin rights, no virtual audio driver, no background service.
-- **Latest release:** v0.6.2 with an exe, SHA-256 file and install/uninstall scripts.
+- **Latest release:** v0.7.0 with an exe, SHA-256 file, one-download zip and install/uninstall scripts. Adds a screen-reader-accessible slider (UI Automation RangeValue/Value patterns), clearer status/Mute names and an opt-in per-phone Input gain memory.
 - **Repo:** https://github.com/6sEvEn-420/Audriva
 - **License:** MIT.
 
@@ -75,7 +75,7 @@ The dark theme draws a procedural sky behind the header and a 220 ms Sun/Saturn 
 
 The repository ships with:
 
-- 84 Python static checks and 82 PowerShell checks (including 14 unit tests: 4 Eclipse IPC tests, 4 phone session matcher tests, 6 `TimedOperation` tests).
+- 92 Python static checks and 88 PowerShell checks (including 17 unit tests: 4 Eclipse IPC tests, 4 phone session matcher tests, 3 input gain memory tests, 6 `TimedOperation` tests).
 - GitHub Actions for build, test, static QA and release tagging, plus CodeQL and Dependabot.
 - A release workflow that checks the tag against `Audriva.csproj` and `Install-Audriva.ps1`, builds a single-file x64 exe, and attaches a SHA-256 file with install and uninstall scripts.
 - An installer that runs under the user's account, registers Start Menu and Installed apps entries, and cleans up after itself.

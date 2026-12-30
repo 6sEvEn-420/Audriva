@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/6sEvEn-420/Audriva/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/6sEvEn-420/Audriva/actions/workflows/ci.yml/badge.svg?branch=main" /></a>
-  <img alt="Version" src="https://img.shields.io/badge/version-0.6.2-58a6ff" />
+  <img alt="Version" src="https://img.shields.io/badge/version-0.7.0-58a6ff" />
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078d4" />
   <img alt="Framework" src="https://img.shields.io/badge/.NET-10%20Desktop-512bd4" />
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3fb950" />
@@ -73,10 +73,10 @@ The usual alternative is a virtual audio cable, which needs a kernel driver and 
 | Administrator rights | Never | Usually required |
 | Background services | None | One or more |
 | Network access or telemetry | None | Often bundled |
-| Settings on disk | 3 small registry values | Config files and logs |
+| Settings on disk | Small per-user registry values | Config files and logs |
 | License | MIT | Often closed |
 
-**0.6.2** is the latest tagged release. See [CHANGELOG.md](CHANGELOG.md) for the full history and [Releases](https://github.com/6sEvEn-420/Audriva/releases) for ready-to-run binaries. Items under **Unreleased** in the changelog are already on `main` and will be part of the next release.
+**0.7.0** is the latest tagged release. See [CHANGELOG.md](CHANGELOG.md) for the full history and [Releases](https://github.com/6sEvEn-420/Audriva/releases) for ready-to-run binaries. Items under **Unreleased** in the changelog are already on `main` and will be part of the next release.
 
 A few things it does not do:
 
@@ -92,8 +92,8 @@ A few things it does not do:
 | Area | Details |
 | --- | --- |
 | Bluetooth relay | Event-driven `DeviceWatcher` discovery and an `AudioPlaybackConnection` lifecycle with a 12-second open deadline and state confirmation. Connect by double-clicking a row or pressing `Enter`. Remembers the last device, with opt-in auto-connect on launch and cancellable auto-reconnect (up to 5 attempts). |
-| Input gain | Controls the phone's hidden "A2DP SNK" capture input level (the device Windows lists as a microphone). Slider 100% maps to 90% of the Windows capture level, leaving headroom that reduces distortion, clipping and static; it resets to 100% when a connection starts. The custom flat slider (`FlatVolumeSlider`) is labelled **Input gain** and dims when muted. If that capture endpoint is unavailable, it falls back to adjusting the phone's Core Audio session volume (`ISimpleAudioVolume`). Output endpoint master volume and other apps are never touched. |
-| Controls and tray | `Segoe UI Variable` on Windows 11, a 6 px status dot (pulses amber only while connecting or retrying), and a flat owner-drawn device list with an empty state. The tray menu follows the app theme and includes quick-connect, `Auto-connect on launch`, `Start with Windows`, and `Check for updates`. With the Audriva Eclipse companion app running, it also shows headset battery and ANC controls over a local pipe. |
+| Input gain | Controls the phone's hidden "A2DP SNK" capture input level (the device Windows lists as a microphone). Slider 100% maps to 90% of the Windows capture level, leaving headroom that reduces distortion, clipping and static. By default it resets to 100% when a connection starts; the tray option **Remember input gain per phone** restores a saved level per phone instead (off by default, and turning it off deletes the saved levels). The custom flat slider (`FlatVolumeSlider`) is labelled **Input gain**, dims when muted, and exposes a UI Automation slider role with its 0-100 value. If the capture endpoint is unavailable, it falls back to adjusting the phone's Core Audio session volume (`ISimpleAudioVolume`). Output endpoint master volume and other apps are never touched. |
+| Controls and tray | `Segoe UI Variable` on Windows 11, a 6 px status dot (pulses amber only while connecting or retrying), and a flat owner-drawn device list with an empty state. Status labels and the Mute/Unmute button have explicit screen-reader names. The tray menu follows the app theme and includes quick-connect, `Auto-connect on launch`, `Remember input gain per phone`, `Start with Windows`, and `Check for updates`. With the Audriva Eclipse companion app running, it also shows headset battery and ANC controls over a local pipe. |
 | Deep-universe dark mode | A 55%-height procedural sky (`#05070C` → `#1E1E1E`), 420 stars placed deterministically, 3 constellations (`Cass`, `Cygnus`, `Sagitta`) and distant deep-space objects. Text and controls sit over a readability mask. |
 | Sun ↔ Saturn toggle | 220 ms smoothstep crossfade with interpolated sky gradient and matching Windows 11 title-bar colours. Pressing it again mid-transition reverses from the current state. |
 | Celestial events | Only in dark mode and only while the window is visible. Shooting Star (60%), Meteor Shower (28%), UFO Flyby (9%) and the rare Audriva mascot (3%). The animation timer runs only while an event is on screen, and events pause when the window is hidden. |
@@ -144,7 +144,7 @@ Steps for both tracks are in [docs/TESTING.md](docs/TESTING.md). Share results i
 
 ### Option A — Download a release (recommended)
 
-1. Open [Releases](https://github.com/6sEvEn-420/Audriva/releases) and download the `Audriva-<version>.zip` asset (for example `Audriva-0.6.2.zip`). Extract it into a folder. It contains `Audriva.exe`, `Audriva.exe.sha256`, `Install-Audriva.ps1`, and `Uninstall-Audriva.ps1`. If you prefer separate downloads, the same four files are listed under the release's Assets too; put them in one folder.
+1. Open [Releases](https://github.com/6sEvEn-420/Audriva/releases) and download the `Audriva-<version>.zip` asset (for example `Audriva-0.7.0.zip`). Extract it into a folder. It contains `Audriva.exe`, `Audriva.exe.sha256`, `Install-Audriva.ps1`, and `Uninstall-Audriva.ps1`. If you prefer separate downloads, the same four files are listed under the release's Assets too; put them in one folder.
 2. Check the file hash (optional, but recommended):
    ```powershell
    Get-FileHash .\Audriva.exe -Algorithm SHA256
@@ -191,7 +191,7 @@ After installation:
 
 ### Option C — Install with winget
 
-The 0.6.2 winget manifest lives in [packaging/winget](packaging/winget/manifests/a/Audriva/Audriva/0.6.2). It is submitted to the winget community repository as [microsoft/winget-pkgs#519988](https://github.com/microsoft/winget-pkgs/pull/519988). The package cannot be installed through winget until that pull request is merged. Once it is, install with:
+The 0.7.0 winget manifest lives in [packaging/winget](packaging/winget/manifests/a/Audriva/Audriva/0.7.0). The first submission, [microsoft/winget-pkgs#519988](https://github.com/microsoft/winget-pkgs/pull/519988), is for 0.6.2 and is awaiting moderator review. The package cannot be installed through winget until a winget-pkgs pull request is merged; once it is, install with:
 
 ```powershell
 winget install Audriva.Audriva
@@ -309,7 +309,10 @@ Windows has not listed an A2DP capture endpoint or audio session that matches th
 No. It installs per user, uses no virtual audio driver, and makes no network connections. It runs as a standard user. See [Privacy and security](#privacy-and-security) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 **Where does Audriva store my settings?**
-Three values in the registry under `HKCU\Software\Audriva`: `DarkMode`, `LastDeviceId`, and `AutoConnect`. At each launch it also writes a cached copy of its own icon to `%LOCALAPPDATA%\Audriva\NotificationIcon.png` and registers its notification identity under `HKCU\Software\Classes\AppUserModelId\Audriva.Audriva` so notifications show the right name and icon. It writes no logs. See [Privacy and security](#privacy-and-security) and [SECURITY.md](SECURITY.md).
+Values in the registry under `HKCU\Software\Audriva`: `DarkMode`, `LastDeviceId`, `AutoConnect`, and `RememberInputGain` (off by default). While **Remember input gain per phone** is on, it also stores one percentage per phone under `HKCU\Software\Audriva\InputGainLevels`, named with a SHA-256 hash of the device id; turning the option off deletes that subkey. At each launch it also writes a cached copy of its own icon to `%LOCALAPPDATA%\Audriva\NotificationIcon.png` and registers its notification identity under `HKCU\Software\Classes\AppUserModelId\Audriva.Audriva` so notifications show the right name and icon. It writes no logs. See [Privacy and security](#privacy-and-security) and [SECURITY.md](SECURITY.md).
+
+**Does Audriva remember my Input gain?**
+Yes, if you turn on **Remember input gain per phone** in the tray menu. It is off by default, so every connection starts at 100% (90% of the Windows capture input). When enabled, the slider level is saved per phone and restored after the phone's audio stream appears; turning the option off clears the saved levels and returns to resetting to 100% on each connection. Mute is never remembered.
 
 **Why does Windows show a SmartScreen warning?**
 `Audriva.exe` is not code-signed. Check the SHA-256 hash against `Audriva.exe.sha256` from the same release before you run it. See [Download and install](#download-and-install).
@@ -334,11 +337,11 @@ Local commands:
 # Or open Audriva.sln in Visual Studio, or run dotnet build directly
 dotnet build Audriva.sln -c Release
 
-# Run all quality checks: 81 static checks plus the unit tests (reported as check 82)
+# Run all quality checks: 87 static checks plus the unit tests (reported as check 88)
 .\Test-Quality.ps1
 .\Test-Quality.ps1 -Build
 
-# Unit tests only (Eclipse IPC, session matcher and timed operations; no hardware needed)
+# Unit tests only (Eclipse IPC, session matcher, input gain memory and timed operations; no hardware needed)
 dotnet run --project tests\Audriva.Tests -c Release
 
 # Optional cross-platform Python static QA (requires Python 3.9+)
@@ -379,7 +382,7 @@ Audriva/
 │   ├── CelestialEventController.cs     # Rare celestial events and mascot Easter egg
 │   ├── StudioControls.cs               # Variable fonts, flat slider, status dot and list box
 │   └── TrayMenuRenderer.cs             # Themed tray context-menu renderer
-├── tests/Audriva.Tests/                # Unit tests for Eclipse IPC, session matcher and timed operations
+├── tests/Audriva.Tests/                # Unit tests for Eclipse IPC, session matcher, input gain memory and timed operations
 ├── scripts/
 │   └── Get-RepoMetrics.ps1             # Public GitHub metrics snapshot (no in-app telemetry)
 ├── docs/
@@ -420,10 +423,10 @@ For the internal design, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Privacy and security
 
-- **Local only:** preferences live under `HKCU\Software\Audriva` (`DarkMode`, `LastDeviceId`, `AutoConnect`). Audriva also registers its notification identity under `HKCU\Software\Classes\AppUserModelId\Audriva.Audriva`, caches a copy of its own icon at `%LOCALAPPDATA%\Audriva\NotificationIcon.png`, and, only when **Start with Windows** is enabled, writes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Audriva`. It writes no other files and no logs, and no audio or usage data leaves your machine. It also reads the hidden A2DP SNK capture endpoint name from the system audio device registry (read-only) to find the phone's input level.
+- **Local only:** preferences live under `HKCU\Software\Audriva` (`DarkMode`, `LastDeviceId`, `AutoConnect`, `RememberInputGain`). While **Remember input gain per phone** is on, one percentage per phone is stored under `HKCU\Software\Audriva\InputGainLevels`, named with a SHA-256 hash of the device id; turning the option off deletes that subkey. Audriva also registers its notification identity under `HKCU\Software\Classes\AppUserModelId\Audriva.Audriva`, caches a copy of its own icon at `%LOCALAPPDATA%\Audriva\NotificationIcon.png`, and, only when **Start with Windows** is enabled, writes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Audriva`. It writes no other files and no logs, and no audio or usage data leaves your machine. It also reads the hidden A2DP SNK capture endpoint name from the system audio device registry (read-only) to find the phone's input level.
 - **No elevated permissions:** runs strictly as `asInvoker`.
 - **Single-instance safety:** uses the `Local\Audriva` mutex and activates the running window on duplicate launches.
-- **No third-party dependencies:** built only on .NET 10, WinForms, WinRT Bluetooth APIs, and documented Win32/COM interfaces.
+- **No third-party dependencies:** built only on .NET 10, WinForms, WinRT Bluetooth APIs, documented Win32/COM interfaces, and the UI Automation provider interfaces bundled with the .NET Desktop Runtime.
 - **Verifiable releases:** every release ships `Audriva.exe.sha256` for hash checking.
 
 Found a security problem? Report it privately; see [SECURITY.md](SECURITY.md).

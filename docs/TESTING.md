@@ -15,7 +15,7 @@ Audriva has been confirmed on one laptop, one Bluetooth adapter and one phone. M
 
 1. Record the guest Windows edition, version and build (`Win+R` → `winver`).
 2. Install the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0) if the VM does not have it.
-3. Create a folder for the release files. Download the `Audriva-<version>.zip` asset from [Releases](https://github.com/6sEvEn-420/Audriva/releases/latest) (for example `Audriva-0.6.2.zip`) and extract it into that folder. It contains:
+3. Create a folder for the release files. Download the `Audriva-<version>.zip` asset from [Releases](https://github.com/6sEvEn-420/Audriva/releases/latest) (for example `Audriva-0.7.0.zip`) and extract it into that folder. It contains:
    - `Audriva.exe`
    - `Audriva.exe.sha256`
    - `Install-Audriva.ps1`
@@ -51,7 +51,7 @@ Audriva has been confirmed on one laptop, one Bluetooth adapter and one phone. M
 - [ ] Launching a second copy focuses the existing window; only one process runs.
 - [ ] Tray → **Check for updates** opens the Releases page in the default browser.
 - [ ] With **Start with Windows** on, `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Audriva` exists with `--tray`, and Audriva starts hidden in the tray after sign-in. Turning it off removes the value.
-- [ ] The app writes only the documented state: `HKCU\Software\Audriva` (`DarkMode`, `LastDeviceId`, `AutoConnect`), its notification identity under `HKCU\Software\Classes\AppUserModelId\Audriva.Audriva`, and `%LOCALAPPDATA%\Audriva\NotificationIcon.png`. No log files.
+- [ ] The app writes only the documented state: `HKCU\Software\Audriva` (`DarkMode`, `LastDeviceId`, `AutoConnect`, `RememberInputGain`, and the optional `InputGainLevels` subkey only while gain memory is on), its notification identity under `HKCU\Software\Classes\AppUserModelId\Audriva.Audriva`, and `%LOCALAPPDATA%\Audriva\NotificationIcon.png`. No log files.
 - [ ] Uninstall removes `%LOCALAPPDATA%\Programs\Audriva`, the Start Menu and Desktop shortcuts, the `Run` value and the notification icon cache. `-RemoveSettings` also removes `HKCU\Software\Audriva`; without it, saved settings stay for a reinstall.
 - [ ] The device list is empty or shows no phone; that is expected without Bluetooth and does not fail this track.
 
@@ -76,7 +76,8 @@ Audriva has been confirmed on one laptop, one Bluetooth adapter and one phone. M
 - [ ] Disconnect and reconnect work; closing to the tray keeps the audio playing and stops polling until the window returns.
 - [ ] **Auto-connect on launch** reconnects to the last phone when Audriva starts.
 - [ ] Turning Bluetooth off and on recovers or offers a clear manual retry; reconnect attempts are bounded.
-- [ ] Narrator or NVDA reads the Input gain slider, status text and Mute button clearly (optional, helpful for #12 and #18).
+- [ ] With **Remember input gain per phone** off (the default), Input gain starts at 100% on every connection. Turn the tray option on, set Input gain to 50%, disconnect and reconnect: the slider returns to 50%. Change it to 70%, quit and relaunch, then connect: it returns to 70%. Turn the option off: the saved levels are removed and the next connection starts at 100%.
+- [ ] Narrator or NVDA announces Input gain as a slider with its 0-100 value, announces changes made with the mouse, keyboard or screen-reader controls, reports a clear muted state, and reads the status labels and Mute/Unmute button with clear names.
 
 ## How to report
 

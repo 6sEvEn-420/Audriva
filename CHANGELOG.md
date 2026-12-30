@@ -6,6 +6,14 @@ All notable changes to **Audriva** are documented in this file.
 
 ### Added
 
+- Nothing yet.
+
+## 0.7.0 — Accessible slider, remembered input gain and the 3D site
+
+### Added
+
+- **Screen-reader slider and names:** Input gain now exposes a real UI Automation slider (RangeValue and Value patterns, 0-100, small change 1, large change 10, read-only while disabled) plus an MSAA fallback; value, mute, enabled and focus changes raise accessibility notifications. Status labels announce `Connection status: …` and `Audio status: …`, the Mute button switches between `Mute phone stream` and `Unmute phone stream`, and HelpText/ItemStatus describe disabled and muted states. Uses the UI Automation provider interfaces included with the .NET Desktop Runtime; no new packages.
+- **Optional per-phone Input gain memory:** tray menu item **Remember input gain per phone** (off by default). When enabled, the level is stored per phone under `HKCU\Software\Audriva\InputGainLevels` (value names are SHA-256 hashes of the device id), restored once the phone's stream appears on the next connection, and forgotten when the option is turned off. Default behaviour still resets to 100% on every connection; Mute is not remembered.
 - **Product and contributor docs:** [docs/POSITIONING.md](docs/POSITIONING.md) (positioning, audience, voice, brand assets), [docs/LAUNCH.md](docs/LAUNCH.md) (channel plan and ready-to-adapt copy), [docs/METRICS.md](docs/METRICS.md) (telemetry-free measures and weekly snapshot), [docs/CASE_STUDY.md](docs/CASE_STUDY.md) (portfolio write-up) and [docs/MAINTAINING.md](docs/MAINTAINING.md) (triage, review, access and launch runbook).
 - **Metrics helper:** `scripts/Get-RepoMetrics.ps1` prints a Markdown or JSON snapshot from public GitHub data: release downloads, stars, forks, issue labels, merged pull requests and outside authors. It adds no telemetry to the app.
 - **README quickstart and FAQ:** a download/install quick-start line above the fold and answers for three common searches: playing phone audio without a virtual audio cable, using a phone as a PC audio source, and whether Audriva is a virtual audio cable.
@@ -15,11 +23,12 @@ All notable changes to **Audriva** are documented in this file.
 
 ### Changed
 
-- **Repository access:** `main` now requires a pull request and one approving review for non-admin collaborators, in addition to the CI and CodeQL checks. Force pushes and deletions stay blocked. The unused pending invite for sapeya-dev was revoked; kushi2-droid remains a Write collaborator while working on #12.
+- **Repository access:** `main` now requires a pull request and one approving review for non-admin collaborators, in addition to the CI and CodeQL checks. Force pushes and deletions stay blocked. The unused pending invite for sapeya-dev was revoked; kushi2-droid remains a Write collaborator.
 - **Repository topics:** added `a2dp-sink`, `audio-relay` and `virtual-audio-cable`.
 - **Social preview:** refreshed to match the 3D overview render and uploaded in GitHub Settings.
 - **README overview:** replaced the flat how-it-works diagram with a 3D render of the app: a phone waveform flows into a floating Audriva window and out as one mixed signal to a speaker, under the deep-space sky. Kept the quiet no-driver, no-admin, no-telemetry line. Added direct links to the good first issues, roadmap and contributing guide.
-- **Winget submission:** the 0.6.2 manifest is submitted to `microsoft/winget-pkgs` as [pull request #519988](https://github.com/microsoft/winget-pkgs/pull/519988). `winget install Audriva.Audriva` will work once the pull request is merged.
+- **Winget submission:** the 0.6.2 manifest is submitted to `microsoft/winget-pkgs` as [pull request #519988](https://github.com/microsoft/winget-pkgs/pull/519988). `winget install Audriva.Audriva` will work once the pull request is merged. A 0.7.0 manifest is prepared in `packaging/winget` for the next submission.
+- **Version and tests:** bumped to 0.7.0. Unit tests cover the input gain memory (17 tests total) and both static suites check the accessibility and memory wiring (92 Python checks; 88 PowerShell checks: 87 static plus the unit test run). Updated README, SECURITY, ARCHITECTURE, TESTING, QA checklist, installer messages and issue templates.
 
 ## 0.6.2 — Connection open timeout fix
 

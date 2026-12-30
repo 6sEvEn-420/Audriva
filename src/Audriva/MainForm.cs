@@ -65,12 +65,14 @@ internal sealed class MainForm : Form
     private readonly ToolStripMenuItem _trayConnectItem;
     private readonly ToolStripMenuItem _trayDisconnectItem;
     private readonly ToolStripMenuItem _trayAutoConnectItem;
+    private readonly ToolStripMenuItem _trayRememberGainItem;
     private readonly ToolStripMenuItem _trayStartupItem;
     private readonly ToolStripSeparator _trayHeadsetSeparator = new() { Visible = false };
     private readonly ToolStripMenuItem _trayHeadsetStatusItem = new("Headset") { Enabled = false, Visible = false };
     private readonly ToolStripMenuItem _trayHeadsetAncMenu = new("Noise Control") { Visible = false };
     private readonly ToolStripMenuItem _trayOpenTuneItem = new("Open Audriva Eclipse") { Visible = false };
     private readonly AudioSessionVolumeController _audioSessionVolume = new();
+    private readonly InputGainMemory _inputGainMemory = new();
     private readonly System.Windows.Forms.Timer _audioSessionTimer = new() { Interval = AudioSessionUnavailableRefreshMs };
     private readonly System.Windows.Forms.Timer _themeTransitionTimer = new() { Interval = 16 };
     private readonly Stopwatch _themeTransitionClock = new();
@@ -100,6 +102,8 @@ internal sealed class MainForm : Form
     private bool _initialSizeApplied;
     private string? _lastDeviceId;
     private bool _autoConnectEnabled;
+    private bool _rememberInputGain;
+    private bool _activeDeviceGainRestored;
     private bool _initialAutoConnectDone;
     private readonly bool _startHidden;
     private bool _startHiddenApplied;
@@ -151,6 +155,7 @@ internal sealed class MainForm : Form
         _darkMode = LoadDarkModePreference();
         _lastDeviceId = LoadLastDeviceId();
         _autoConnectEnabled = LoadAutoConnectPreference();
+        _rememberInputGain = _inputGainMemory.Enabled;
         _currentPalette = CreateThemePalette(_darkMode);
         _transitionStartPalette = _currentPalette;
         _transitionTargetPalette = _currentPalette;
@@ -192,6 +197,10 @@ internal sealed class MainForm : Form
         {
             Checked = _autoConnectEnabled
         };
+        _trayRememberGainItem = new ToolStripMenuItem("Remember input gain per phone", null, (_, _) => ToggleRememberInputGain())
+        {
+            Checked = _rememberInputGain
+        };
         _trayStartupItem = new ToolStripMenuItem("Start with Windows", null, (_, _) => ToggleStartWithWindows())
         {
             Checked = IsStartWithWindowsEnabled()
@@ -207,6 +216,7 @@ internal sealed class MainForm : Form
         _trayMenu.Items.Add(_trayOpenTuneItem);
         _trayMenu.Items.Add(new ToolStripSeparator());
         _trayMenu.Items.Add(_trayAutoConnectItem);
+        _trayMenu.Items.Add(_trayRememberGainItem);
         _trayMenu.Items.Add(_trayStartupItem);
         _trayMenu.Items.Add(new ToolStripSeparator());
         _trayMenu.Items.Add(checkUpdatesItem);
@@ -217,6 +227,7 @@ internal sealed class MainForm : Form
         {
             SyncTrayMenuState();
             SyncHeadsetTrayState();
+            _trayRememberGainItem.Checked = _rememberInputGain;
             _trayStartupItem.Checked = IsStartWithWindowsEnabled();
         };
 
@@ -623,8 +634,10 @@ internal sealed class MainForm : Form
         _statusLabel.Font = _semiBoldFont;
         _statusLabel.TextAlign = ContentAlignment.MiddleLeft;
         _statusLabel.AutoEllipsis = true;
+        _statusLabel.AccessibleName = "Connection status";
         _audioStatusLabel.Dock = DockStyle.Fill;
         _audioStatusLabel.Font = _bodyFont;
+        _audioStatusLabel.AccessibleName = "Audio status";
         _statusLabel.Text = "Scanning audio devices…";
         _audioStatusLabel.Text = "Standby";
         statusRow.Controls.Add(_statusLabel, 0, 0);
@@ -673,6 +686,9 @@ internal sealed class MainForm : Form
         _phoneVolumeTrackBar.LargeChange = 10;
         _phoneVolumeTrackBar.Margin = new Padding(0, 0, 4, 0);
         _phoneVolumeTrackBar.Enabled = false;
+        _phoneVolumeTrackBar.AccessibleName = "Input gain";
+        _phoneVolumeTrackBar.AccessibleDescription =
+            "Adjusts the phone's incoming audio level from 0 to 100 percent. Changes only the phone audio stream.";
         _phoneVolumeTrackBar.ValueChanged += (_, _) => OnPhoneVolumeChanged();
         volumePanel.Controls.Add(_phoneVolumeTrackBar);
 
@@ -689,6 +705,7 @@ internal sealed class MainForm : Form
         _phoneMuteButton.Margin = new Padding(4, 0, 0, 0);
         _phoneMuteButton.Enabled = false;
         _phoneMuteButton.Click += (_, _) => TogglePhoneMute();
+        UpdateMuteButtonState();
         volumePanel.Controls.Add(_phoneMuteButton);
         lower.Controls.Add(volumePanel, 0, 0);
 
@@ -708,8 +725,8 @@ internal sealed class MainForm : Form
 
         _toolTip.SetToolTip(_themeButton, _darkMode ? "Switch to light mode" : "Switch to dark mode");
         _toolTip.SetToolTip(_phoneVolumeTrackBar,
-            "Controls only Audriva's audio session. Disabled when Windows does not expose a separate session.");
-        _toolTip.SetToolTip(_phoneMuteButton, "Mute or unmute device audio without changing system volume.");
+            "Controls only the phone's incoming audio stream. Disabled until Windows lists an A2DP audio stream for the phone. Never changes system volume or other apps.");
+        _toolTip.SetToolTip(_phoneMuteButton, "Mute or unmute the phone audio stream without changing system volume or other apps.");
 
         _crossfadeOverlay = new ThemeCrossfadeOverlay();
 
@@ -844,6 +861,27 @@ internal sealed class MainForm : Form
         _trayAutoConnectItem.Checked = _autoConnectEnabled;
     }
 
+    private void ToggleRememberInputGain()
+    {
+        _rememberInputGain = !_rememberInputGain;
+        _inputGainMemory.SetEnabled(_rememberInputGain);
+        _trayRememberGainItem.Checked = _rememberInputGain;
+
+        if (_rememberInputGain &&
+            _activeConnection is not null &&
+            _audioSessionAvailable &&
+            !string.IsNullOrWhiteSpace(_activeDeviceId))
+        {
+            // Treat the level already in use as this phone's starting value.
+            _activeDeviceGainRestored = true;
+            _inputGainMemory.SavePercent(_activeDeviceId, _phoneVolumeTrackBar.Value);
+        }
+        else
+        {
+            _activeDeviceGainRestored = false;
+        }
+    }
+
     private void ToggleStartWithWindows()
     {
         try
@@ -911,6 +949,7 @@ internal sealed class MainForm : Form
 
         _trayDisconnectItem.Enabled = (_activeConnection is not null && !_connecting) || _autoReconnectRunning;
         _trayAutoConnectItem.Checked = _autoConnectEnabled;
+        _trayRememberGainItem.Checked = _rememberInputGain;
     }
 
     private void BuildHeadsetAncSubmenu()
@@ -2005,6 +2044,7 @@ internal sealed class MainForm : Form
             _activeConnection = connection;
             _activeDeviceId = selected.Id;
             _activeDeviceName = selected.Name;
+            _activeDeviceGainRestored = false;
             candidate = null;
 
             await connection.StartAsync();
@@ -2261,6 +2301,7 @@ internal sealed class MainForm : Form
         _activeConnection = null;
         _activeDeviceId = null;
         _activeDeviceName = null;
+        _activeDeviceGainRestored = false;
         _openedSignal?.TrySetCanceled();
         _openedSignal = null;
         Volatile.Write(ref _openedStateSeen, 0);
@@ -2321,12 +2362,24 @@ internal sealed class MainForm : Form
             return;
         }
 
+        // Optional per-phone memory: apply the saved slider level once per
+        // connection, after Windows has exposed the phone's audio stream.
+        if (_rememberInputGain && !_activeDeviceGainRestored && !string.IsNullOrWhiteSpace(_activeDeviceId))
+        {
+            _activeDeviceGainRestored = true;
+            if (_inputGainMemory.GetSavedPercent(_activeDeviceId) is int savedPercent &&
+                _audioSessionVolume.SetVolume(SliderToGain(savedPercent)))
+            {
+                snapshot = snapshot with { Volume = SliderToGain(savedPercent) };
+            }
+        }
+
         SetAudioStatus("Live");
         SetToolTipIfChanged(_audioStatusLabel, ref _lastAudioStatusTip, "Phone A2DP audio session found.");
         SetToolTipIfChanged(_phoneVolumeTrackBar, ref _lastVolumeTip, "Adjust the phone's incoming audio stream only.");
         _phoneMuted = snapshot.Muted;
         _phoneVolumeTrackBar.Muted = _phoneMuted;
-        _phoneMuteButton.Text = _phoneMuted ? "Unmute" : "Mute";
+        UpdateMuteButtonState();
         ApplyVolumeReadoutColor();
 
         if (!_phoneVolumeTrackBar.IsDragging)
@@ -2365,7 +2418,7 @@ internal sealed class MainForm : Form
         _lastAppliedGainPercent = -1;
         _phoneVolumeTrackBar.Muted = false;
         _phoneVolumeValueLabel.Text = "—";
-        _phoneMuteButton.Text = "Mute";
+        UpdateMuteButtonState();
         ApplyVolumeReadoutColor();
     }
 
@@ -2402,9 +2455,21 @@ internal sealed class MainForm : Form
             }
             _phoneMuted = false;
             _phoneVolumeTrackBar.Muted = false;
-            _phoneMuteButton.Text = "Mute";
+            UpdateMuteButtonState();
             ApplyVolumeReadoutColor();
         }
+
+        if (_rememberInputGain && !string.IsNullOrWhiteSpace(_activeDeviceId))
+            _inputGainMemory.SavePercent(_activeDeviceId, level);
+    }
+
+    private void UpdateMuteButtonState()
+    {
+        _phoneMuteButton.Text = _phoneMuted ? "Unmute" : "Mute";
+        _phoneMuteButton.AccessibleName = _phoneMuted ? "Unmute phone stream" : "Mute phone stream";
+        _phoneMuteButton.AccessibleDescription = _phoneMuted
+            ? "The phone audio stream is muted. Activate to unmute it. System volume and other apps are not affected."
+            : "Mute the phone audio stream without changing system volume or other apps.";
     }
 
     private void TogglePhoneMute()
@@ -2421,7 +2486,7 @@ internal sealed class MainForm : Form
 
         _phoneMuted = nextMuted;
         _phoneVolumeTrackBar.Muted = _phoneMuted;
-        _phoneMuteButton.Text = _phoneMuted ? "Unmute" : "Mute";
+        UpdateMuteButtonState();
         ApplyVolumeReadoutColor();
     }
 
@@ -2467,6 +2532,7 @@ internal sealed class MainForm : Form
 
         _statusTone = tone;
         _statusLabel.Text = message;
+        _statusLabel.AccessibleName = $"Connection status: {message}";
         _statusLabel.AccessibleDescription = message;
         ApplyStatusTone();
     }
@@ -2481,6 +2547,7 @@ internal sealed class MainForm : Form
             return;
         }
         _audioStatusLabel.Text = message;
+        _audioStatusLabel.AccessibleName = $"Audio status: {message}";
         _audioStatusLabel.AccessibleDescription = message;
         ApplyAudioStatusColor();
     }

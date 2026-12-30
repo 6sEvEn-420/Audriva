@@ -35,7 +35,7 @@ body:
     attributes:
       label: Audriva version
       description: Shown on the Release page or in Settings > Apps > Installed apps.
-      placeholder: "0.6.2"
+      placeholder: "0.7.0"
     validations:
       required: true
 

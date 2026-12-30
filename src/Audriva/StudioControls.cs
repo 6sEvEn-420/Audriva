@@ -70,7 +70,7 @@ internal static class StudioFonts
 /// Eliminates the bright white bar/thumb in dark mode and prevents any flicker
 /// during theme transitions while keeping full mouse, wheel, and keyboard control.
 /// </summary>
-internal sealed class FlatVolumeSlider : Control
+internal sealed partial class FlatVolumeSlider : Control
 {
     private int _minimum;
     private int _maximum = 100;
@@ -102,6 +102,7 @@ internal sealed class FlatVolumeSlider : Control
         TabStop = true;
         AccessibleRole = AccessibleRole.Slider;
         AccessibleName = "Input gain";
+        AccessibleDescription = "Adjusts the phone's incoming audio level from 0 to 100 percent. Changes only the phone audio stream.";
         Cursor = Cursors.Hand;
         Size = new System.Drawing.Size(112, 30);
     }
@@ -151,8 +152,10 @@ internal sealed class FlatVolumeSlider : Control
         {
             if (_muted == value)
                 return;
+            var oldMuted = _muted;
             _muted = value;
             Invalidate();
+            OnMutedChanged(oldMuted);
         }
     }
 
@@ -165,8 +168,10 @@ internal sealed class FlatVolumeSlider : Control
             var clamped = Math.Clamp(value, _minimum, _maximum);
             if (clamped == _value)
                 return;
+            var oldValue = _value;
             _value = clamped;
             Invalidate();
+            OnValueChanged(oldValue);
             ValueChanged?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -204,6 +209,7 @@ internal sealed class FlatVolumeSlider : Control
             _hovered = false;
         }
         Invalidate();
+        OnEnabledChangedForAccessibility();
     }
 
     protected override void OnMouseEnter(EventArgs e)
@@ -279,6 +285,7 @@ internal sealed class FlatVolumeSlider : Control
     {
         base.OnGotFocus(e);
         Invalidate();
+        OnFocusChangedForAccessibility();
     }
 
     protected override void OnLostFocus(EventArgs e)
@@ -396,7 +403,7 @@ internal sealed class FlatVolumeSlider : Control
 /// Right-aligned connection status label with a 6 px status dot
 /// (muted slate for Standby, light or ink for Live, amber for Connecting/Retry).
 /// </summary>
-internal sealed class StatusIndicatorLabel : Control
+internal sealed partial class StatusIndicatorLabel : Control
 {
     private Color _dotColor = Color.FromArgb(100, 108, 120);
     private System.Windows.Forms.Timer? _pulseTimer;

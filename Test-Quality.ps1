@@ -9,10 +9,14 @@ $mainPath = Join-Path $sourceDir 'MainForm.cs'
 $programPath = Join-Path $sourceDir 'Program.cs'
 $volumePath = Join-Path $sourceDir 'AudioSessionVolumeController.cs'
 $togglePath = Join-Path $sourceDir 'PlanetToggle.cs'
+$sliderAutomationPath = Join-Path $sourceDir 'SliderAutomation.cs'
+$inputMemoryPath = Join-Path $sourceDir 'InputGainMemory.cs'
 $main = Get-Content $mainPath -Raw
 $program = Get-Content $programPath -Raw
 $volume = Get-Content $volumePath -Raw
 $toggle = Get-Content $togglePath -Raw
+$sliderAutomation = Get-Content $sliderAutomationPath -Raw
+$inputMemory = Get-Content $inputMemoryPath -Raw
 $project = [xml](Get-Content $projectPath -Raw)
 $manifest = [xml](Get-Content $manifestPath -Raw)
 $readme = Get-Content (Join-Path $root 'README.md') -Raw
@@ -35,7 +39,7 @@ $optimizeNode = $project.SelectSingleNode('//PropertyGroup/Optimize')
 $optimizeCondition = if ($optimizeNode -is [System.Xml.XmlElement]) { $optimizeNode.GetAttribute('Condition') } else { '' }
 Add-Check 'Release optimization enabled' (($optimizeNode.InnerText -eq 'true') -and ($optimizeCondition -like "*'Release'*"))
 Add-Check 'Assembly is named Audriva' ($project.Project.PropertyGroup.AssemblyName -eq 'Audriva')
-Add-Check 'Version metadata is 0.6.2' ($project.Project.PropertyGroup.Version -eq '0.6.2')
+Add-Check 'Version metadata is 0.7.0' ($project.Project.PropertyGroup.Version -eq '0.7.0')
 Add-Check 'Custom multi-resolution application icon exists' ((Test-Path (Join-Path $sourceDir 'Audriva.ico')) -and ($project.Project.PropertyGroup.ApplicationIcon -eq 'Audriva.ico'))
 Add-Check 'Studio WinForms layout and custom controls configured' ((Contains $main 'SeamFreeGroupBox') -and (Contains $main 'StudioDeviceListBox') -and (Contains $main 'FlatVolumeSlider') -and (Contains $main 'StatusIndicatorLabel') -and (Contains $main 'StudioFonts') -and (Contains $main 'Size = new System.Drawing.Size(660, 500)') -and (Contains $main 'MinimumSize = new System.Drawing.Size(560, 430)'))
 Add-Check 'WinForms Size references are fully qualified to avoid Windows.Foundation ambiguity' ((Contains $main 'new System.Drawing.Size(660, 500)') -and (Contains $main 'new System.Drawing.Size(560, 430)') -and (-not ($main -match '\bnew\s+Size\s*\(')))
@@ -125,6 +129,12 @@ $audioColorMatch = [regex]::Match($main, 'private void ApplyAudioStatusColor\(\)
 Add-Check 'Live readout uses neutral foreground, not neon green' ($audioColorMatch.Success -and ($audioColorMatch.Groups['body'].Value -notmatch 'DarkGreen|Color\.Green|128, 210, 164'))
 Add-Check 'Idle and disconnected labels use minimalist telemetry copy' ((Contains $main 'SetAudioStatus("Standby")') -and (Contains $main 'SetAudioStatus(_activeConnection is null ? "Standby" : _autoReconnectRunning ? "Connecting" : "Disconnected")'))
 Add-Check 'Windows Sound Settings action present' (Contains $main 'ms-settings:sound')
+Add-Check 'Input gain slider exposes UI Automation slider patterns' ((Contains $sliderAutomation 'IRawElementProviderSimple') -and (Contains $sliderAutomation 'IRangeValueProvider') -and (Contains $sliderAutomation 'IValueProvider') -and (Contains $sliderAutomation 'RangeValuePatternIdentifiers.Pattern') -and (Contains $sliderAutomation 'ValuePatternIdentifiers.Pattern') -and (Contains $sliderAutomation 'AutomationInteropProvider.ReturnRawElementProvider') -and (Contains $sliderAutomation 'ElementNotEnabledException') -and (Contains $sliderAutomation 'AutomationElementIdentifiers.ItemStatusProperty') -and (Contains $sliderAutomation 'AutomationElementIdentifiers.HelpTextProperty') -and (Contains $sliderAutomation 'CreateAccessibilityInstance'))
+Add-Check 'Slider value and mute changes raise automation events' ((Contains $sliderAutomation 'RaiseAutomationPropertyChangedEvent') -and (Contains $sliderAutomation 'RangeValuePatternIdentifiers.ValueProperty') -and (Contains $sliderAutomation 'ValuePatternIdentifiers.ValueProperty') -and (Contains $sliderAutomation 'AccessibilityNotifyClients(AccessibleEvents.ValueChange') -and (Contains $main '_phoneVolumeTrackBar.Muted = _phoneMuted'))
+Add-Check 'Status labels and Mute button expose clear accessible names' ((Contains $main '_statusLabel.AccessibleName = $"Connection status: {message}"') -and (Contains $main '_audioStatusLabel.AccessibleName = $"Audio status: {message}"') -and (Contains $main '_phoneVolumeTrackBar.AccessibleName = "Input gain"') -and (Contains $main '"Mute phone stream"') -and (Contains $main '"Unmute phone stream"') -and (Contains $main '_statusLabel.AccessibleDescription = message') -and (Contains $main '_audioStatusLabel.AccessibleDescription = message'))
+Add-Check 'Slider accessibility uses the framework UIA reference without packages' ((Contains $project.OuterXml 'Microsoft.WindowsDesktop.App.WPF') -and (-not (Contains $project.OuterXml '<PackageReference')))
+Add-Check 'Remember input gain is opt-in and stored per phone' ((Contains $main '_rememberInputGain = _inputGainMemory.Enabled') -and (Contains $main 'ToggleRememberInputGain') -and (Contains $main '"Remember input gain per phone"') -and (Contains $main '_activeDeviceGainRestored') -and (Contains $main 'GetSavedPercent(_activeDeviceId)') -and (Contains $main 'SavePercent(_activeDeviceId, level)') -and (Contains $main 'snapshot = snapshot with { Volume = SliderToGain(savedPercent) }') -and (Contains $inputMemory 'RememberInputGain') -and (Contains $inputMemory 'InputGainLevels') -and (Contains $inputMemory 'SHA256.HashData') -and (Contains $inputMemory 'ClearSavedLevels') -and (Contains $inputMemory 'DeleteSubKeyTree'))
+Add-Check 'Remember input gain defaults off and clears levels when disabled' ((Contains $inputMemory 'if (!enabled)') -and (Contains $inputMemory 'if (percent < 0 || percent > 100 || !Enabled)') -and (Contains $inputMemory 'GetSavedPercent') -and (Contains $main 'if (_rememberInputGain && !string.IsNullOrWhiteSpace(_activeDeviceId))'))
 
 $allSource = (Get-ChildItem $sourceDir -Filter '*.cs' | ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
 Add-Check 'No diagnostic logger references' (-not ($allSource -match 'DiagnosticLog|OpenCurrentLog|StreamWriter|FileStream'))

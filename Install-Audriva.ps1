@@ -27,7 +27,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $appName = 'Audriva'
-$appVersion = '0.6.2'
+$appVersion = '0.7.0'
 $publisher = 'Audriva Project'
 $appUserModelId = 'Audriva.Audriva'
 $installDir = Join-Path $env:LOCALAPPDATA 'Programs\Audriva'
@@ -86,7 +86,7 @@ else {
     Cleanly uninstalls Audriva and removes all per-user Windows registrations.
 
 .PARAMETER RemoveSettings
-    Also remove the saved settings registry key (HKCU\Software\Audriva: DarkMode, LastDeviceId, AutoConnect).
+    Also remove the saved settings registry key (HKCU\Software\Audriva: DarkMode, LastDeviceId, AutoConnect, RememberInputGain and saved input gain levels).
 #>
 [CmdletBinding()]
 param(
@@ -165,7 +165,7 @@ if (Test-Path -LiteralPath $installDir) {
 
 Write-Host "Audriva has been uninstalled and unregistered from Windows." -ForegroundColor Green
 if (-not $RemoveSettings) {
-    Write-Host "Saved settings under HKCU:\Software\Audriva (DarkMode, LastDeviceId, AutoConnect) were preserved (pass -RemoveSettings to delete them)."
+    Write-Host "Saved settings under HKCU:\Software\Audriva (DarkMode, LastDeviceId, AutoConnect, RememberInputGain and saved input gain levels) were preserved (pass -RemoveSettings to delete them)."
 }
 '@
     Set-Content -LiteralPath $uninstallTarget -Value $uninstallFallback -Encoding UTF8

@@ -42,7 +42,7 @@ Change the version everywhere below. They all need to match.
 | `docs/COMPATIBILITY.md` | The line "last checked on … with **Audriva X.Y.Z**" when you re-test hardware |
 | `Test-Quality.ps1` | The version check `Version metadata is X.Y.Z` |
 | `Test-StaticQuality.py` | The version check `Version metadata is X.Y.Z` (update both places) |
-| `.github/ISSUE_TEMPLATE/bug_report.yml` | The `version` field placeholder |
+| `.github/ISSUE_TEMPLATE/bug_report.yml`, `hardware_report.yml`, `test_report.yml` | The `version` field placeholder |
 | `packaging/winget/` | A new `manifests/a/Audriva/Audriva/X.Y.Z/` folder (see [Winget manifest and submission](#winget-manifest-and-submission)) |
 
 Do not change the version of an already published release. If a published release is broken, cut a new PATCH version instead.
@@ -68,10 +68,10 @@ Run these on Windows with the .NET 10 SDK. All must pass:
 # Build with 0 warnings and 0 errors
 dotnet build Audriva.sln -c Release
 
-# 81 static checks plus the unit tests (reported as check 82), then publish artifacts\win-x64\Audriva.exe and .sha256
+# 87 static checks plus the unit tests (reported as check 88), then publish artifacts\win-x64\Audriva.exe and .sha256
 .\Test-Quality.ps1 -Build
 
-# Cross-platform Python static checks (84 checks, Python 3.9+)
+# Cross-platform Python static checks (92 checks, Python 3.9+)
 python .\Test-StaticQuality.py
 ```
 
@@ -212,8 +212,8 @@ gh release create vX.Y.Z `
 - [ ] Version updated in all files in the table
 - [ ] `CHANGELOG.md` has the `X.Y.Z` section and a fresh `Unreleased` heading
 - [ ] `dotnet build Audriva.sln -c Release` passes with 0 warnings
-- [ ] `.\Test-Quality.ps1 -Build` passes (81 static checks plus the unit tests, reported as 82/82), `Audriva.exe` produced
-- [ ] `python .\Test-StaticQuality.py` passes (84/84)
+- [ ] `.\Test-Quality.ps1 -Build` passes (87 static checks plus the unit tests, reported as 88/88), `Audriva.exe` produced
+- [ ] `python .\Test-StaticQuality.py` passes (92/92)
 - [ ] Hardware checks done or the gap is stated in the commit message
 - [ ] Commit `Release vX.Y.Z` pushed to `main`
 - [ ] Annotated tag `vX.Y.Z` pushed

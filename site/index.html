@@ -95,7 +95,15 @@
             "name": "Where does Audriva store my settings?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Three values in the registry under HKCU\\Software\\Audriva: DarkMode, LastDeviceId and AutoConnect. It also caches its notification icon at %LOCALAPPDATA%\\Audriva\\NotificationIcon.png and registers its notification identity under HKCU\\Software\\Classes\\AppUserModelId\\Audriva.Audriva. It writes no logs."
+              "text": "Audriva stores preferences under HKCU\\Software\\Audriva: DarkMode, LastDeviceId, AutoConnect and RememberInputGain (off by default). While Remember input gain per phone is on, it also stores one percentage per phone under HKCU\\Software\\Audriva\\InputGainLevels, named with a SHA-256 hash of the device id; turning the option off deletes that subkey. It also caches its notification icon at %LOCALAPPDATA%\\Audriva\\NotificationIcon.png and registers its notification identity under HKCU\\Software\\Classes\\AppUserModelId\\Audriva.Audriva. It writes no logs."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Audriva remember my Input gain?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, if you turn on Remember input gain per phone in the tray menu. It is off by default so every connection starts at 100% (90% of the Windows capture input). When enabled, the level is saved per phone and restored after the phone audio stream appears; turning it off clears the saved levels. Mute is never remembered."
             }
           },
           {
@@ -234,7 +242,7 @@
                   <tr><th scope="row">Administrator rights</th><td class="col-audriva">Never</td><td>Usually required</td></tr>
                   <tr><th scope="row">Background services</th><td class="col-audriva">None</td><td>One or more</td></tr>
                   <tr><th scope="row">Network access or telemetry</th><td class="col-audriva">None</td><td>Often bundled</td></tr>
-                  <tr><th scope="row">Settings on disk</th><td class="col-audriva">3 small registry values</td><td>Config files and logs</td></tr>
+                  <tr><th scope="row">Settings on disk</th><td class="col-audriva">Small per-user registry values</td><td>Config files and logs</td></tr>
                   <tr><th scope="row">License</th><td class="col-audriva">MIT</td><td>Often closed</td></tr>
                 </tbody>
               </table>
@@ -353,7 +361,7 @@
           <article class="feature" data-reveal>
             <p class="feature-tag">01 · Input gain</p>
             <h3>Headroom for the phone stream</h3>
-            <p>The slider's 100% maps to 90% of Windows' hidden A2DP capture input level, leaving headroom that reduces clipping and static. At 50% it sets the input to 45%. Output volume, other apps and the phone's own volume are never touched.</p>
+            <p>The slider's 100% maps to 90% of Windows' hidden A2DP capture input level, leaving headroom that reduces clipping and static. At 50% it sets the input to 45%. By default it starts fresh at 100% on every connection; the tray option <strong>Remember input gain per phone</strong> can restore a saved level instead. Output volume, other apps and the phone's own volume are never touched.</p>
           </article>
           <article class="feature" data-reveal>
             <p class="feature-tag">02 · Mute</p>
@@ -363,7 +371,7 @@
           <article class="feature" data-reveal>
             <p class="feature-tag">03 · Tray</p>
             <h3>Close the window, keep the relay</h3>
-            <p>Closing hides Audriva in the tray. Quick-connect, Auto-connect on launch, Start with Windows and Check for updates live in the tray menu.</p>
+            <p>Closing hides Audriva in the tray. Quick-connect, Auto-connect on launch, Remember input gain per phone, Start with Windows and Check for updates live in the tray menu.</p>
           </article>
           <article class="feature" data-reveal>
             <p class="feature-tag">04 · Reconnect</p>
@@ -378,7 +386,7 @@
           <article class="feature" data-reveal>
             <p class="feature-tag">06 · Access &amp; speed</p>
             <h3>Keyboard, theme and motion</h3>
-            <p><kbd>Enter</kbd> connects, <kbd>F5</kbd> or <kbd>Ctrl</kbd>+<kbd>R</kbd> rescans, <kbd>Ctrl</kbd>+<kbd>M</kbd> mutes and <kbd>Ctrl</kbd>+<kbd>T</kbd> switches the theme. High Contrast and reduced-motion settings are respected.</p>
+            <p><kbd>Enter</kbd> connects, <kbd>F5</kbd> or <kbd>Ctrl</kbd>+<kbd>R</kbd> rescans, <kbd>Ctrl</kbd>+<kbd>M</kbd> mutes and <kbd>Ctrl</kbd>+<kbd>T</kbd> switches the theme. Screen readers get a real slider with its 0-100 value and the current muted or unavailable state. High Contrast and reduced-motion settings are respected.</p>
           </article>
         </div>
         <div class="shot-grid">
@@ -502,7 +510,11 @@
           </details>
           <details>
             <summary>Where does Audriva store my settings?</summary>
-            <p>Three values in the registry under <code>HKCU\Software\Audriva</code>: <code>DarkMode</code>, <code>LastDeviceId</code> and <code>AutoConnect</code>. It also caches its notification icon at <code>%LOCALAPPDATA%\Audriva\NotificationIcon.png</code> and registers its notification identity under <code>HKCU\Software\Classes\AppUserModelId\Audriva.Audriva</code>. It writes no logs.</p>
+            <p>Values in the registry under <code>HKCU\Software\Audriva</code>: <code>DarkMode</code>, <code>LastDeviceId</code>, <code>AutoConnect</code> and <code>RememberInputGain</code> (off by default). While <strong>Remember input gain per phone</strong> is on, one percentage per phone is also stored under <code>HKCU\Software\Audriva\InputGainLevels</code>, named with a SHA-256 hash of the device id; turning the option off deletes that subkey. Audriva also caches its notification icon at <code>%LOCALAPPDATA%\Audriva\NotificationIcon.png</code> and registers its notification identity under <code>HKCU\Software\Classes\AppUserModelId\Audriva.Audriva</code>. It writes no logs.</p>
+          </details>
+          <details>
+            <summary>Does Audriva remember my Input gain?</summary>
+            <p>Yes, if you turn on <strong>Remember input gain per phone</strong> in the tray menu. It is off by default, so every connection starts at 100% (90% of the Windows capture input). When enabled, the level is saved per phone and restored after the phone's audio stream appears; turning it off clears the saved levels. Mute is never remembered.</p>
           </details>
           <details>
             <summary>Why does Windows show a SmartScreen warning?</summary>

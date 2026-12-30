@@ -4,8 +4,8 @@
 
 | Version | Supported |
 | --- | --- |
-| `0.6.2` | Yes |
-| `< 0.6.2` | No |
+| `0.7.0` | Yes |
+| `< 0.7.0` | No |
 
 ## Reporting a vulnerability
 
@@ -46,7 +46,7 @@ Audriva is built to keep its attack surface small:
 
 - Runs as **`asInvoker`** and never requests administrator privileges.
 - Makes no network connections, sends no telemetry, and writes no diagnostic log files.
-- Stores local preferences under `HKCU\Software\Audriva`: `DarkMode` (DWORD), `AutoConnect` (DWORD, default `0`), and `LastDeviceId` (string).
+- Stores local preferences under `HKCU\Software\Audriva`: `DarkMode` (DWORD), `AutoConnect` (DWORD, default `0`), `RememberInputGain` (DWORD, default `0`), and `LastDeviceId` (string). While the optional **Remember input gain per phone** preference is on, it also stores one DWORD percentage (0-100) per phone under `HKCU\Software\Audriva\InputGainLevels`, named with a SHA-256 hash of the normalised device id; turning that preference off deletes the subkey.
 - At each launch, writes a cached copy of its own icon to `%LOCALAPPDATA%\Audriva\NotificationIcon.png` and registers `HKCU\Software\Classes\AppUserModelId\Audriva.Audriva` (`DisplayName`, `IconUri`) so tray notifications show the Audriva name and icon. It writes no other files and no logs.
 - Writes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Audriva` only when the user turns on **Start with Windows** (tray menu or `Install-Audriva.ps1 -StartWithWindows`).
 - Release builds ship `Audriva.exe.sha256` next to the executable.

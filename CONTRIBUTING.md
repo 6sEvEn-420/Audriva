@@ -52,7 +52,7 @@ dotnet build Audriva.sln -c Release
 # Publish single-file x64 release binary to artifacts\win-x64\Audriva.exe
 .\Build-Release.ps1
 
-# Run all quality checks: 81 static checks plus the unit tests (reported as check 82)
+# Run all quality checks: 87 static checks plus the unit tests (reported as check 88)
 .\Test-Quality.ps1
 .\Test-Quality.ps1 -Build
 

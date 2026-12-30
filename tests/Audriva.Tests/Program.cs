@@ -27,6 +27,9 @@ internal static class Program
         await RunAsync("similar phone names do not match another phone's session", TestMusicSessionRejectsSimilarNames);
         await RunAsync("non-A2DP sessions are never treated as phone music", TestMusicSessionRejectsOtherStreams);
         await RunAsync("empty names and surrounding whitespace are handled safely", TestMusicSessionInputHandling);
+        await RunAsync("input gain memory stores per-phone percentages when enabled", TestInputGainMemoryRoundTrip);
+        await RunAsync("input gain memory validates percentages and ignores bad values", TestInputGainMemoryValidation);
+        await RunAsync("input gain memory clears saved levels when disabled", TestInputGainMemoryClearOnDisable);
         await RunAsync("timed operation returns the result when it finishes in time", TestTimedOperationResult);
         await RunAsync("timed operation times out when the task never finishes", TestTimedOperationTimeout);
         await RunAsync("timed operation stops waiting when cancelled", TestTimedOperationCancellation);
@@ -251,6 +254,99 @@ internal static class Program
         Assert(!AudioSessionVolumeController.IsPhoneMusicSession("Microphone ( A2DP SNK)", "   "), "blank phone name inside match");
         Assert(AudioSessionVolumeController.IsPhoneMusicSession(
             "Microphone (Pixel 8 A2DP SNK)", "  Pixel 8  "), "surrounding whitespace in phone name");
+        return Task.CompletedTask;
+    }
+
+    private static void WithTestInputGainMemory(Action<InputGainMemory, string> test)
+    {
+        var settingsPath = @"Software\Audriva.Tests." + Guid.NewGuid().ToString("N");
+        try
+        {
+            test(new InputGainMemory(settingsPath), settingsPath);
+        }
+        finally
+        {
+            try { Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(settingsPath, throwOnMissingSubKey: false); }
+            catch (Exception) { }
+        }
+    }
+
+    private static Task TestInputGainMemoryRoundTrip()
+    {
+        WithTestInputGainMemory((memory, settingsPath) =>
+        {
+            Assert(!memory.Enabled, "remembering input gain must be opt-in by default");
+            AssertEq<int?>(null, memory.GetSavedPercent("phone-A"), "unset phone");
+            Assert(!memory.SavePercent("phone-A", 73), "saving must be refused while the option is off");
+            AssertEq<int?>(null, memory.GetSavedPercent("phone-A"), "disabled save must not persist");
+
+            memory.SetEnabled(true);
+            Assert(memory.Enabled, "preference should persist after enabling");
+            AssertEq(1, Convert.ToInt32(Microsoft.Win32.Registry.GetValue(
+                $@"HKEY_CURRENT_USER\{settingsPath}", InputGainMemory.RememberValueName, null)), "remember value");
+
+            Assert(memory.SavePercent("phone-A", 73), "save phone A");
+            Assert(memory.SavePercent("phone-B", 0), "save phone B at the bottom of the range");
+            Assert(memory.SavePercent("phone-C", 100), "save phone C at the top of the range");
+            AssertEq<int?>(73, memory.GetSavedPercent("phone-A"), "phone A value");
+            AssertEq<int?>(73, memory.GetSavedPercent("  phone-a  "), "device ids should ignore case and outer whitespace");
+            AssertEq<int?>(0, memory.GetSavedPercent("phone-B"), "phone B value");
+            AssertEq<int?>(100, memory.GetSavedPercent("phone-C"), "phone C value");
+            AssertEq<int?>(null, memory.GetSavedPercent("phone-D"), "an unrelated phone has no saved value");
+
+            var valueName = InputGainMemory.DeviceValueName("phone-A");
+            Assert(valueName is not null && valueName.Length == 64, "device value name should be a SHA-256 hex string");
+            Assert(valueName == valueName!.ToUpperInvariant(), "device value name should be stable upper-case hex");
+            Assert(!valueName.Contains("PHONE", StringComparison.Ordinal), "raw device id must not appear in the value name");
+        });
+        return Task.CompletedTask;
+    }
+
+    private static Task TestInputGainMemoryValidation()
+    {
+        WithTestInputGainMemory((memory, settingsPath) =>
+        {
+            memory.SetEnabled(true);
+            Assert(!memory.SavePercent("phone-A", -1), "negative percentage rejected");
+            Assert(!memory.SavePercent("phone-A", 101), "percentage above 100 rejected");
+            Assert(!memory.SavePercent(null, 50), "null device id rejected");
+            Assert(!memory.SavePercent("   ", 50), "blank device id rejected");
+            AssertEq<int?>(null, memory.GetSavedPercent("phone-A"), "rejected saves leave no value");
+            AssertEq<int?>(null, memory.GetSavedPercent(null), "null device id has no saved value");
+
+            // Corrupt or hand-edited registry data must read as "no saved level".
+            var levelsPath = $@"{settingsPath}\{InputGainMemory.LevelsSubKeyName}";
+            using (var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(levelsPath, writable: true))
+            {
+                key!.SetValue(InputGainMemory.DeviceValueName("phone-A")!, 150, Microsoft.Win32.RegistryValueKind.DWord);
+                key.SetValue(InputGainMemory.DeviceValueName("phone-B")!, "loud", Microsoft.Win32.RegistryValueKind.String);
+            }
+            AssertEq<int?>(null, memory.GetSavedPercent("phone-A"), "out-of-range stored value ignored");
+            AssertEq<int?>(null, memory.GetSavedPercent("phone-B"), "non-numeric stored value ignored");
+        });
+        return Task.CompletedTask;
+    }
+
+    private static Task TestInputGainMemoryClearOnDisable()
+    {
+        WithTestInputGainMemory((memory, settingsPath) =>
+        {
+            memory.SetEnabled(true);
+            Assert(memory.SavePercent("phone-A", 45), "save A");
+            Assert(memory.SavePercent("phone-B", 80), "save B");
+            var levelsPath = $@"{settingsPath}\{InputGainMemory.LevelsSubKeyName}";
+            Assert(Microsoft.Win32.Registry.CurrentUser.OpenSubKey(levelsPath, writable: false) is not null, "levels key exists");
+
+            memory.SetEnabled(false);
+            Assert(!memory.Enabled, "preference should persist after disabling");
+            Assert(Microsoft.Win32.Registry.CurrentUser.OpenSubKey(levelsPath, writable: false) is null, "levels key removed");
+            AssertEq<int?>(null, memory.GetSavedPercent("phone-A"), "phone A cleared");
+            AssertEq<int?>(null, memory.GetSavedPercent("phone-B"), "phone B cleared");
+            Assert(!memory.SavePercent("phone-A", 60), "saving is refused after disabling");
+
+            memory.SetEnabled(true);
+            AssertEq<int?>(null, memory.GetSavedPercent("phone-A"), "re-enabling starts from a clean slate");
+        });
         return Task.CompletedTask;
     }
 

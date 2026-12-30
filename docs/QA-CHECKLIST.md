@@ -1,11 +1,11 @@
-# Audriva 0.6.2 — QA and release checklist
+# Audriva 0.7.0 — QA and release checklist
 
 Audriva is a selected working name and has not undergone formal trademark clearance.
 
 ## A. Automated checks in the source tree
 
-- [x] `python Test-StaticQuality.py` passes (84/84).
-- [x] PowerShell static checks plus the unit tests pass with `Test-Quality.ps1` (82/82).
+- [x] `python Test-StaticQuality.py` passes (92/92).
+- [x] PowerShell static checks plus the unit tests pass with `Test-Quality.ps1` (88/88: 87 static checks and the unit test run, 17 tests).
 - [x] C# delimiter scan passed for all `.cs` files.
 - [x] Project and manifest XML parsed successfully.
 - [x] ICO resource directory and image offsets validated.
@@ -178,7 +178,9 @@ Do not call a release production-ready until the Windows build, PowerShell tests
 - [ ] Turn High Contrast off while Audriva is open; the saved light/dark theme comes back and the current theme is kept.
 - [ ] Turn off Settings > Accessibility > Visual effects > Animation effects; the theme toggle is instant, the status dot stops pulsing, and no celestial events appear.
 - [ ] With animations on, theme toggle, crossfade and tray notifications behave as before.
-- [ ] The Input gain slider, Mute button and status text have clear names in Narrator or NVDA, and the slider reports its value when issue #12 and #18 are complete.
+- [x] UI Automation client confirms Input gain is a Slider named `Input gain` (RangeValue 0-100, step 1, page 10; Value pattern as `N%` / `N% (muted)`), reports disabled/read-only and muted `ItemStatus`, updates when changed through `RangeValue.SetValue`, and status/Mute controls expose clear names.
+- [ ] Manual Narrator or NVDA listening pass confirms the spoken announcements on 0.7.0 (the UI Automation tree and patterns it reads were verified with a UIA client).
+- [ ] With **Remember input gain per phone** off, every new connection starts at 100%. With it on, a changed level is saved per phone, restored after reconnecting and relaunching, and turning the option off clears the saved levels.
 
 ## K. Access, release and launch readiness
 

@@ -3,7 +3,7 @@
     Cleanly uninstalls Audriva and removes all per-user Windows registrations.
 
 .PARAMETER RemoveSettings
-    Also remove the saved settings registry key (HKCU\Software\Audriva: DarkMode, LastDeviceId, AutoConnect).
+    Also remove the saved settings registry key (HKCU\Software\Audriva: DarkMode, LastDeviceId, AutoConnect, RememberInputGain and saved input gain levels).
 #>
 [CmdletBinding()]
 param(
@@ -82,5 +82,5 @@ if (Test-Path -LiteralPath $installDir) {
 
 Write-Host "Audriva has been uninstalled and unregistered from Windows." -ForegroundColor Green
 if (-not $RemoveSettings) {
-    Write-Host "Saved settings under HKCU:\Software\Audriva (DarkMode, LastDeviceId, AutoConnect) were preserved (pass -RemoveSettings to delete them)."
+    Write-Host "Saved settings under HKCU:\Software\Audriva (DarkMode, LastDeviceId, AutoConnect, RememberInputGain and saved input gain levels) were preserved (pass -RemoveSettings to delete them)."
 }
