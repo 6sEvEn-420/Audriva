@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <sub>Open source under MIT &nbsp;·&nbsp; <a href="https://github.com/6sEvEn-420/Audriva/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">Good first issues</a> &nbsp;·&nbsp; <a href="ROADMAP.md">Roadmap</a> &nbsp;·&nbsp; <a href="CONTRIBUTING.md">Contributing</a></sub>
+  <sub>Open source under MIT &nbsp;·&nbsp; <a href="https://github.com/6sEvEn-420/Audriva/issues/23">Testers wanted</a> &nbsp;·&nbsp; <a href="https://github.com/6sEvEn-420/Audriva/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">Good first issues</a> &nbsp;·&nbsp; <a href="ROADMAP.md">Roadmap</a> &nbsp;·&nbsp; <a href="CONTRIBUTING.md">Contributing</a></sub>
 </p>
 
 <p align="center">
@@ -43,6 +43,7 @@
 - [System requirements](#system-requirements)
 - [Download and install](#download-and-install)
 - [Hardware compatibility](#hardware-compatibility)
+- [Testers wanted](#testers-wanted)
 - [Usage](#usage)
 - [Troubleshooting](#troubleshooting)
 - [FAQ](#faq)
@@ -125,6 +126,17 @@ Your Bluetooth adapter has to act as an **A2DP sink**, meaning it can receive au
 | Phone | Nothing Phone (4a) Pro |
 
 Windows 10 and most other adapters and phones have not been tested yet. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for the full tables, an explanation of the A2DP sink requirement, a quick check for your PC, and how to report your setup.
+
+---
+
+## Testers wanted
+
+Audriva has only been tested on one laptop, one phone and one adapter so far. You can help even if you do not have a Bluetooth adapter:
+
+- **Clean Windows VM install (10–15 minutes, no Bluetooth needed):** download, verify and install the release in a fresh Windows 10 or 11 VM, then check the app UI, tray, theme, `Start with Windows` and uninstall. This is the quickest way to help.
+- **Feature and hardware test (needs an A2DP sink adapter and a phone):** check phone audio mixing, Input gain, Mute, reconnect and tray behaviour on your setup.
+
+Steps for both tracks are in [docs/TESTING.md](docs/TESTING.md). Share results in [Testers wanted #23](https://github.com/6sEvEn-420/Audriva/issues/23) or with the [test report form](https://github.com/6sEvEn-420/Audriva/issues/new?template=test_report.yml). Hardware results also go to the [hardware report form](https://github.com/6sEvEn-420/Audriva/issues/new?template=hardware_report.yml). A clean pass helps as much as a failure.
 
 ---
 
@@ -346,7 +358,7 @@ Audriva/
 │   ├── workflows/release.yml           # Release: publish and attach assets on a v* tag
 │   ├── workflows/codeql.yml            # CodeQL: security scan of C# code and workflows
 │   ├── dependabot.yml                  # Weekly update PRs for Actions and .NET dependencies
-│   ├── ISSUE_TEMPLATE/                 # Bug report, feature request and hardware report forms
+│   ├── ISSUE_TEMPLATE/                 # Bug report, feature request, hardware report and test report forms
 │   └── PULL_REQUEST_TEMPLATE.md        # PR checklist
 ├── Audriva.sln                         # Standard .NET solution file
 ├── global.json                         # Pins the .NET 10 SDK for builds
@@ -378,6 +390,7 @@ Audriva/
 │   ├── METRICS.md                      # North Star proxy and weekly metrics snapshot
 │   ├── POSITIONING.md                  # Product positioning, audience and brand voice
 │   ├── QA-CHECKLIST.md                 # Manual and hardware release checklist
+│   ├── TESTING.md                      # Clean-VM and feature test steps for volunteers
 │   └── images/                         # Screenshots, 3D overview and social preview banner
 ├── packaging/winget/                   # Winget manifests for the portable package
 ├── Build-Release.ps1                   # Single-file x64 publish script
@@ -417,7 +430,7 @@ Found a security problem? Report it privately; see [SECURITY.md](SECURITY.md).
 
 ## Contributing
 
-Ideas, bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), follow the [Code of Conduct](CODE_OF_CONDUCT.md), look at [ROADMAP.md](ROADMAP.md) for what is planned, and browse the open [good first issues](https://github.com/6sEvEn-420/Audriva/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). People who helped outside code commits are listed in [CONTRIBUTORS.md](CONTRIBUTORS.md).
+Ideas, bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), follow the [Code of Conduct](CODE_OF_CONDUCT.md), look at [ROADMAP.md](ROADMAP.md) for what is planned, and browse the open [good first issues](https://github.com/6sEvEn-420/Audriva/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). You can also help without writing code by testing a clean VM install or your setup ([docs/TESTING.md](docs/TESTING.md), [testers thread #23](https://github.com/6sEvEn-420/Audriva/issues/23)). People who helped outside code commits are listed in [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 Releases are published by maintainers using [RELEASING.md](RELEASING.md). Product positioning is in [docs/POSITIONING.md](docs/POSITIONING.md), the maintainer runbook is in [docs/MAINTAINING.md](docs/MAINTAINING.md), and the portfolio write-up is [docs/CASE_STUDY.md](docs/CASE_STUDY.md).
 
@@ -425,7 +438,7 @@ Good first contributions:
 
 - Report a bug with exact steps and your Windows build.
 - Improve the troubleshooting table or docs.
-- Test on a phone or Bluetooth adapter that is not listed yet.
+- Test a clean install in a Windows VM (no Bluetooth needed) or try the features on your phone and adapter; see [docs/TESTING.md](docs/TESTING.md).
 
 ---
 

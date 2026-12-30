@@ -9,7 +9,7 @@ A small, honest launch works better than posting the same link to five networks.
 - [ ] Social preview and README show the same visual identity.
 - [ ] A demo clip or GIF is ready. A 30–45 second recording of phone audio mixing with PC audio is more convincing than any paragraph. Show Input gain, Mute and disconnect/reconnect.
 - [ ] Current release assets and SHA-256 verified from a clean download.
-- [ ] At least one clean-VM install tested for the release being promoted.
+- [ ] At least one clean-VM install tested for the release being promoted ([clean-VM steps](TESTING.md); volunteers in [#23](https://github.com/6sEvEn-420/Audriva/issues/23)).
 - [ ] Hardware reports are open for Windows 10, USB adapters and other phones (#3, #4, #5).
 - [ ] A short reply plan for common questions: adapter needs A2DP sink, one phone at a time, x64 only, unsigned exe.
 - [ ] Name check and basic trademark search reviewed before printing merchandise or buying a domain.

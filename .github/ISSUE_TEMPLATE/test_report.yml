@@ -1,0 +1,102 @@
+name: Test report
+description: Share the result of a clean Windows VM install or a feature test.
+title: "[Test]: "
+labels: ["testing"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing Audriva. The checklists are in docs/TESTING.md. Leave out Bluetooth addresses, phone numbers and other personal data. For security problems, use SECURITY.md instead.
+
+  - type: dropdown
+    id: track
+    attributes:
+      label: What did you test?
+      options:
+        - Clean Windows VM install (no Bluetooth needed)
+        - Feature test with a phone
+        - Both
+    validations:
+      required: true
+
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Everything passed
+        - Some checks failed
+        - Could not install or start
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Audriva version
+      description: Shown on the Release page or in Settings > Apps > Installed apps.
+      placeholder: "0.6.2"
+    validations:
+      required: true
+
+  - type: input
+    id: windows
+    attributes:
+      label: Windows edition, version, and build
+      description: Run winver in the VM or on your PC and copy the edition and build number.
+      placeholder: "Windows 10 Pro 22H2, build 19045"
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: VM software or PC
+      description: For a VM, name the host (Hyper-V, VirtualBox, VMware, cloud) and note if the guest was a fresh Windows install. For a PC, the model is enough.
+      placeholder: "VirtualBox 7.x on Windows 11, fresh Windows 10 guest"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install or run Audriva?
+      options:
+        - Install-Audriva.ps1
+        - Install-Audriva.ps1 with -DesktopShortcut or -StartWithWindows
+        - Ran Audriva.exe directly
+        - Built from source with Build-Release.ps1
+        - Other (describe below)
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened?
+      description: List the checks that passed and anything that failed. Paste the exact message or attach screenshots for failures.
+      placeholder: |
+        Clean VM track on a fresh Windows 10 22H2 guest.
+        Hash matched. Installer completed. Start Menu and Win+R launch worked.
+        Theme survived a restart. Tray restore worked. Uninstall removed the folder.
+    validations:
+      required: true
+
+  - type: textarea
+    id: hardware
+    attributes:
+      label: Phone and Bluetooth adapter (feature tests only)
+      description: Phone model and Android version, adapter name or chipset, and whether the A2DP SNK device was present.
+      placeholder: "Pixel 8, Android 15, USB adapter model ..."
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I did not include my Bluetooth address or other personal data.
+          required: true
+        - label: This report is not a security problem (those go through SECURITY.md).
+          required: true

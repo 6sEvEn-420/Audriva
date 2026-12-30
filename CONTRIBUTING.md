@@ -2,6 +2,13 @@
 
 Thanks for taking the time to help. Read [ROADMAP.md](ROADMAP.md) for what is planned and [docs/POSITIONING.md](docs/POSITIONING.md) for the product story. People who helped outside code commits are listed in [CONTRIBUTORS.md](CONTRIBUTORS.md). Maintainer triage and review rules are in [docs/MAINTAINING.md](docs/MAINTAINING.md).
 
+## Ways to help
+
+- **Test a clean install without Bluetooth hardware:** follow [docs/TESTING.md](docs/TESTING.md) and report in the [testers issue #23](https://github.com/6sEvEn-420/Audriva/issues/23). About 10–15 minutes in a fresh Windows VM.
+- **Test features or hardware:** use the [test report form](https://github.com/6sEvEn-420/Audriva/issues/new?template=test_report.yml) or the [hardware report form](https://github.com/6sEvEn-420/Audriva/issues/new?template=hardware_report.yml).
+- **Pick up a small task:** browse the open [good first issues](https://github.com/6sEvEn-420/Audriva/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or [help wanted](https://github.com/6sEvEn-420/Audriva/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) tasks. Docs and tests need no Bluetooth hardware.
+- **Report a bug:** use the [issue forms](https://github.com/6sEvEn-420/Audriva/issues/new/choose). Security problems go to [SECURITY.md](SECURITY.md), not a public issue.
+
 ## Design principles
 
 1. **Keep it small:** no NuGet packages, no background services, no telemetry, no diagnostic log files.
@@ -25,6 +32,7 @@ Everyone taking part in this project follows the [Code of Conduct](CODE_OF_CONDU
 - **enhancement**: a new feature or an improvement to an existing one.
 - **good first issue**: a small task for someone new to the project.
 - **needs hardware test**: the change needs checking on a real phone or Bluetooth adapter before it can be closed.
+- **testing**: help verifying installs, UI and features without a code change.
 
 Add a label only when it fits. Maintainers may change labels at any time. Browse the open [good first issues](https://github.com/6sEvEn-420/Audriva/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or the [help wanted](https://github.com/6sEvEn-420/Audriva/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) tasks.
 

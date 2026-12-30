@@ -18,7 +18,7 @@ Confirmed reports go into [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). Reliab
 
 - Get the winget package through review so `winget install Audriva.Audriva` works.
 - Choose a code-signing path (SignPath Foundation or a certificate) and sign release builds when available.
-- Keep shipping `Audriva.exe.sha256` and test each minor release on a clean Windows VM.
+- Keep shipping `Audriva.exe.sha256` and test each minor release on a clean Windows VM ([volunteer steps](docs/TESTING.md), [testers wanted #23](https://github.com/6sEvEn-420/Audriva/issues/23)).
 - Keep the README, social preview and 3D overview image consistent.
 
 ### Accessibility and tests
@@ -46,5 +46,6 @@ Confirmed reports go into [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). Reliab
 Hardware is not needed for every task. Docs, tests and small UI fixes help too.
 
 1. Read [CONTRIBUTING.md](CONTRIBUTING.md).
-2. Pick an open issue, or report your phone, adapter and Windows build with the [hardware report form](https://github.com/6sEvEn-420/Audriva/issues/new?template=hardware_report.yml).
-3. Use [docs/METRICS.md](docs/METRICS.md) if you want to see how progress is measured without telemetry.
+2. Test a clean Windows VM install (10–15 minutes, no Bluetooth needed) or try the features and report the result: [docs/TESTING.md](docs/TESTING.md), [testers issue #23](https://github.com/6sEvEn-420/Audriva/issues/23).
+3. Pick an open issue, or report your phone, adapter and Windows build with the [hardware report form](https://github.com/6sEvEn-420/Audriva/issues/new?template=hardware_report.yml).
+4. Use [docs/METRICS.md](docs/METRICS.md) if you want to see how progress is measured without telemetry.

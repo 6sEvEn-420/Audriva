@@ -4,7 +4,7 @@ Audriva receives phone audio through the Windows `AudioPlaybackConnection` API. 
 
 All entries were last checked on **2026-12-28** with **Audriva 0.6.2**.
 
-Only one setup has been confirmed so far. The open hardware-test issues are [#3](https://github.com/6sEvEn-420/Audriva/issues/3) (Windows 10), [#4](https://github.com/6sEvEn-420/Audriva/issues/4) (USB Bluetooth adapter) and [#5](https://github.com/6sEvEn-420/Audriva/issues/5) (another Android phone).
+Only one setup has been confirmed so far. The open hardware-test issues are [#3](https://github.com/6sEvEn-420/Audriva/issues/3) (Windows 10), [#4](https://github.com/6sEvEn-420/Audriva/issues/4) (USB Bluetooth adapter) and [#5](https://github.com/6sEvEn-420/Audriva/issues/5) (another Android phone). You can also help without Bluetooth hardware by testing a [clean Windows VM install](TESTING.md); see the [testers issue #23](https://github.com/6sEvEn-420/Audriva/issues/23).
 
 ## The A2DP sink requirement in plain words
 
@@ -68,6 +68,7 @@ These should work, but nobody has recorded a test on this repository yet. Report
 | iPhone and other iOS devices | Not tested. iOS does not normally act as an A2DP source to a PC. |
 | Other Android phones | Not tested |
 | ARM64 devices | Not supported (Audriva is x64 only) |
+| Clean Windows VM install (Windows 10 or 11, no phone needed) | Not tested by a volunteer yet; steps in [TESTING.md](TESTING.md) |
 
 ## Known limitations
 
@@ -80,7 +81,7 @@ These should work, but nobody has recorded a test on this repository yet. Report
 
 If your phone, adapter or Windows build works or fails, tell us so this page stays useful:
 
-1. Open a [hardware report](https://github.com/6sEvEn-420/Audriva/issues/new?template=hardware_report.yml) for a setup that works or fails. If Audriva misbehaves on your setup, use a [bug report](https://github.com/6sEvEn-420/Audriva/issues/new?template=bug_report.yml) instead.
+1. Open a [hardware report](https://github.com/6sEvEn-420/Audriva/issues/new?template=hardware_report.yml) for a setup that works or fails. If Audriva misbehaves on your setup, use a [bug report](https://github.com/6sEvEn-420/Audriva/issues/new?template=bug_report.yml) instead. For a clean VM install or a feature check, use the [test report form](https://github.com/6sEvEn-420/Audriva/issues/new?template=test_report.yml) or comment in [#23](https://github.com/6sEvEn-420/Audriva/issues/23).
 2. Include:
    - Phone model and Android or iOS version
    - Bluetooth adapter name (or PC model if it is built in)

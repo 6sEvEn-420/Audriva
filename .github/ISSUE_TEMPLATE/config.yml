@@ -3,6 +3,9 @@ contact_links:
   - name: Report a security problem privately
     url: https://github.com/6sEvEn-420/Audriva/security/advisories/new
     about: Do not open a public issue for security problems. Use private vulnerability reporting.
+  - name: Volunteer to test Audriva
+    url: https://github.com/6sEvEn-420/Audriva/issues/23
+    about: Try a clean Windows VM install (no Bluetooth needed) or test the features and share your results.
   - name: Documentation and troubleshooting
     url: https://github.com/6sEvEn-420/Audriva#troubleshooting
     about: Check the README troubleshooting table before you open an issue.
