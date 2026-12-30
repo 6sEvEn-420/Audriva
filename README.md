@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <sub>Open source under MIT &nbsp;·&nbsp; <a href="https://github.com/6sEvEn-420/Audriva/issues/23">Testers wanted</a> &nbsp;·&nbsp; <a href="https://github.com/6sEvEn-420/Audriva/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">Good first issues</a> &nbsp;·&nbsp; <a href="ROADMAP.md">Roadmap</a> &nbsp;·&nbsp; <a href="CONTRIBUTING.md">Contributing</a></sub>
+  <sub><a href="https://6seven-420.github.io/Audriva/"><strong>Website</strong></a> &nbsp;·&nbsp; Open source under MIT &nbsp;·&nbsp; <a href="https://github.com/6sEvEn-420/Audriva/issues/23">Testers wanted</a> &nbsp;·&nbsp; <a href="https://github.com/6sEvEn-420/Audriva/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">Good first issues</a> &nbsp;·&nbsp; <a href="ROADMAP.md">Roadmap</a> &nbsp;·&nbsp; <a href="CONTRIBUTING.md">Contributing</a></sub>
 </p>
 
 <p align="center">
@@ -356,6 +356,7 @@ Audriva/
 ├── .github/
 │   ├── workflows/ci.yml                # CI: build, tests, static QA, publish artifact
 │   ├── workflows/release.yml           # Release: publish and attach assets on a v* tag
+│   ├── workflows/pages.yml             # Pages: deploy the landing page from site/ on pushes to main
 │   ├── workflows/codeql.yml            # CodeQL: security scan of C# code and workflows
 │   ├── dependabot.yml                  # Weekly update PRs for Actions and .NET dependencies
 │   ├── ISSUE_TEMPLATE/                 # Bug report, feature request, hardware report and test report forms
@@ -392,6 +393,7 @@ Audriva/
 │   ├── QA-CHECKLIST.md                 # Manual and hardware release checklist
 │   ├── TESTING.md                      # Clean-VM and feature test steps for volunteers
 │   └── images/                         # Screenshots, 3D overview and social preview banner
+├── site/                                # GitHub Pages landing page (HTML, CSS, JS and assets)
 ├── packaging/winget/                   # Winget manifests for the portable package
 ├── Build-Release.ps1                   # Single-file x64 publish script
 ├── Install-Audriva.ps1                 # Per-user Windows installer and registrar

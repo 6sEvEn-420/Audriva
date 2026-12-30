@@ -57,6 +57,7 @@ Merge with rebase to keep one clean commit per PR and preserve the author. If a 
 - Cut a PATCH for fixes, a MINOR for features or user-visible changes, and a MAJOR only at 1.0.
 - Before tagging, run the full [RELEASING.md](../RELEASING.md) checklist and record what was tested on real hardware.
 - After release, upload the social preview if it changed (GitHub Settings → General → Social preview), check the live asset hash, and take a metrics snapshot with `scripts/Get-RepoMetrics.ps1`.
+- The landing page in `site/` deploys to GitHub Pages through `.github/workflows/pages.yml` on pushes to `main` that touch `site/`; review it when install steps, release facts or tester links change.
 - Take a metrics snapshot weekly and write one line in [METRICS.md](METRICS.md). Review the roadmap monthly.
 
 ## Launch cadence

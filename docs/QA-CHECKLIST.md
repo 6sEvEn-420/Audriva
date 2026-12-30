@@ -186,6 +186,7 @@ Do not call a release production-ready until the Windows build, PowerShell tests
 - [ ] Only the owner account has Admin; Write access is limited to trusted active contributors and unused invites are removed.
 - [ ] Release signing status is recorded. If signed, `Get-AuthenticodeSignature .\Audriva.exe` reports `Valid`; if not, the README and launch notes say the exe is unsigned.
 - [ ] The social preview in GitHub Settings matches the current README visual (1280×640, under 1 MB).
+- [ ] The landing page at <https://6seven-420.github.io/Audriva/> is live, matches the current release, install steps and testers links, and loads with no console errors or horizontal overflow on desktop and mobile.
 - [ ] The release was tested on a clean Windows VM or PC and the result is written down ([TESTING.md](TESTING.md) Track A; volunteer reports in [#23](https://github.com/6sEvEn-420/Audriva/issues/23)).
 - [ ] A metrics snapshot from `.\scripts\Get-RepoMetrics.ps1` is recorded in [METRICS.md](METRICS.md). No telemetry or analytics were added to the app.
 - [ ] The working name **Audriva** has a recorded trademark/handle check before wide promotion. Similar marks exist in audio/software categories; get legal advice before commercial use.
