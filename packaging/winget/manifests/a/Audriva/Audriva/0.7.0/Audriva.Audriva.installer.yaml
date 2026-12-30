@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
+﻿# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 
 PackageIdentifier: Audriva.Audriva
 PackageVersion: 0.7.0
@@ -9,7 +9,7 @@ Commands:
 Installers:
   - Architecture: x64
     InstallerUrl: https://github.com/6sEvEn-420/Audriva/releases/download/v0.7.0/Audriva.exe
-    InstallerSha256: 7EFC3C087860DBAF07C53ABA415856CC068183241C1AAE5C0AFAC269C60AEEB1
+    InstallerSha256: 8CB00214C5B40F4F3AB0E832C2EDF75E90643209F3B21D77FE94CAECFB7346AF
     Dependencies:
       PackageDependencies:
         - PackageIdentifier: Microsoft.DotNet.DesktopRuntime.10
