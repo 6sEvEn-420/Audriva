@@ -23,6 +23,7 @@ internal static class Program
         Console.WriteLine("==================");
 
         await RunAsync("status request parses the reply into headset status", TestStatusAsync);
+        await RunAsync("status request returns null for malformed JSON", TestMalformedStatusAsync);
         await RunAsync("set_anc request sends mode and level and parses the reply", TestSetAncAsync);
         await RunAsync("show request returns true only when Eclipse replies ok", TestShowAsync);
         await RunAsync("status request returns null when Eclipse is not running", TestNoServerAsync);
@@ -144,6 +145,15 @@ internal static class Program
         AssertEq("Deep", status.AncLevel, "ancLevel");
         AssertEq(2, status.EqPresetId ?? -1, "eqPresetId");
         AssertEq<string?>(null, status.Error, "error");
+    }
+
+    private static async Task TestMalformedStatusAsync()
+    {
+        TuneBridgeClient.PipeName = NewTestPipe();
+        await RunFakeEclipseAsync(
+            "not json",
+            req => AssertEq("status", req.GetProperty("cmd").GetString(), "request cmd"),
+            () => Assert(TuneBridgeClient.TryGetStatus(timeoutMs: ReplyTimeoutMs) is null, "malformed reply should return null"));
     }
 
     private static async Task TestSetAncAsync()
