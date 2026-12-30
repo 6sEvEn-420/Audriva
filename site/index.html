@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Audriva — Phone audio on your PC, no virtual audio cable</title>
-  <meta name="description" content="Play phone audio through your PC alongside PC sound. Native Windows Bluetooth relay, no virtual audio cable, admin rights or telemetry. Free and open source." />
+  <title>Audriva — Phone audio, mixed into your PC</title>
+  <meta name="description" content="Play phone audio through your PC alongside PC sound. Native Windows Bluetooth relay with no virtual audio cable, admin rights or telemetry. Free and open source." />
   <link rel="canonical" href="https://6seven-420.github.io/Audriva/" />
-  <meta name="theme-color" content="#05070c" />
+  <meta name="theme-color" content="#04070d" />
   <meta name="color-scheme" content="dark" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" href="assets/icon-192.png" />
@@ -14,7 +14,7 @@
 
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Audriva" />
-  <meta property="og:title" content="Audriva — Phone audio on your PC, no virtual audio cable" />
+  <meta property="og:title" content="Audriva — Phone audio, mixed into your PC" />
   <meta property="og:description" content="Play your phone's audio through your PC alongside PC sound. Native Windows APIs, no virtual audio driver, no admin rights, no telemetry." />
   <meta property="og:url" content="https://6seven-420.github.io/Audriva/" />
   <meta property="og:image" content="https://6seven-420.github.io/Audriva/assets/social-preview.png" />
@@ -24,11 +24,13 @@
   <meta property="og:locale" content="en_US" />
 
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Audriva — Phone audio on your PC, no virtual audio cable" />
+  <meta name="twitter:title" content="Audriva — Phone audio, mixed into your PC" />
   <meta name="twitter:description" content="Play your phone's audio through your PC alongside PC sound. Native Windows APIs, no virtual audio driver, no admin rights, no telemetry." />
   <meta name="twitter:image" content="https://6seven-420.github.io/Audriva/assets/social-preview.png" />
   <meta name="twitter:image:alt" content="Audriva: phone audio, mixed into your PC." />
 
+  <link rel="preload" href="assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/instrument-serif-italic-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="styles.css" />
 
   <script type="application/ld+json">
@@ -120,204 +122,271 @@
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
+  <div class="scroll-progress" aria-hidden="true"><span id="scroll-progress-bar"></span></div>
+
+  <div class="stage-backdrop" id="stage-backdrop" aria-hidden="true">
+    <canvas id="gl" class="stage-canvas"></canvas>
+    <div class="stage-scrim"></div>
+    <div class="stage-grain"></div>
+  </div>
 
   <header class="site-header" id="top">
     <div class="wrap header-inner">
       <a class="brand" href="#top" aria-label="Audriva home">
         <img src="assets/icon-64.png" width="36" height="36" alt="" />
         <span class="brand-name">Audriva</span>
-        <span class="brand-sub">Bluetooth audio relay</span>
+        <span class="brand-tag">Audio relay</span>
       </a>
-      <nav class="site-nav" aria-label="Primary">
-        <a class="nav-link" href="#why">Why</a>
-        <a class="nav-link" href="#how-it-works">How it works</a>
-        <a class="nav-link" href="#features">Features</a>
-        <a class="nav-link" href="#install">Install</a>
-        <a class="nav-link" href="#testers">Testers</a>
-        <a class="nav-link" href="#faq">FAQ</a>
-        <a class="nav-github" href="https://github.com/6sEvEn-420/Audriva" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+      <nav class="site-nav" id="primary-nav" aria-label="Primary">
+        <a href="#why">Why</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#lab">Signal lab</a>
+        <a href="#app">App</a>
+        <a href="#install">Install</a>
+        <a href="#testers">Testers</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="header-actions">
+        <a class="header-github" href="https://github.com/6sEvEn-420/Audriva" rel="noopener">
+          GitHub <span class="arrow" aria-hidden="true">↗</span>
+        </a>
+        <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="mobile-menu">
+          <span class="sr-only">Open menu</span>
+          <span class="menu-lines" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+    <div class="mobile-menu" id="mobile-menu" hidden>
+      <nav class="wrap" aria-label="Mobile">
+        <a href="#why">Why Audriva</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#lab">Signal lab</a>
+        <a href="#app">The app</a>
+        <a href="#install">Install</a>
+        <a href="#testers">Testers wanted</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/6sEvEn-420/Audriva" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
     </div>
   </header>
 
   <main id="main">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="wrap hero-grid">
-        <div class="hero-copy">
-          <p class="eyebrow">Bluetooth audio relay · Windows 10 / 11 · x64</p>
-          <h1 id="hero-title">Phone audio on your PC, <span class="accent">without the virtual audio cable.</span></h1>
-          <p class="lede">Audriva receives audio from your paired phone over Bluetooth and mixes it with whatever your PC is playing. It uses built-in Windows APIs, so there is no virtual audio driver, no admin rights, no background service and no telemetry.</p>
-          <div class="hero-actions">
-            <a class="button button-primary" href="https://github.com/6sEvEn-420/Audriva/releases/latest">Download for Windows <span aria-hidden="true">↓</span></a>
-            <a class="button button-ghost" href="#install">See install options</a>
+    <div class="story" id="story">
+      <section class="hero chapter" id="hero" data-chapter="hero" data-hud="01 — Hero">
+        <div class="wrap hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="signal-dot" aria-hidden="true"></span>Bluetooth audio relay · Windows 10 / 11 · x64</p>
+            <h1>Phone audio, <em>mixed into</em> your PC.</h1>
+            <p class="lede">Audriva catches Bluetooth audio from your paired phone and folds it into whatever your PC is playing. Built on native Windows APIs: no virtual audio cable, no kernel driver, no admin rights, no telemetry.</p>
+            <div class="hero-actions">
+              <a class="button button-primary" href="https://github.com/6sEvEn-420/Audriva/releases/latest">Download for Windows <span class="btn-arrow" aria-hidden="true">↓</span></a>
+              <a class="button button-ghost" href="#lab">Explore the signal lab <span class="btn-arrow" aria-hidden="true">→</span></a>
+            </div>
+            <p class="hero-note">Free and open source under MIT. Needs the <span class="nowrap">.NET 10 Desktop Runtime (x64)</span> and a Bluetooth adapter that supports A2DP sink.</p>
           </div>
-          <p class="hero-meta">Free and open source under MIT. Needs the .NET 10 Desktop Runtime (x64) and a Bluetooth adapter that supports A2DP sink.</p>
+          <div class="hero-visual" id="hero-visual">
+            <picture>
+              <source srcset="assets/phone-to-pc.webp" type="image/webp" />
+              <img src="assets/phone-to-pc.png" width="960" height="804" alt="3D illustration: a phone's audio waveform flows into the Audriva window, then out as one mixed signal to a speaker." fetchpriority="high" />
+            </picture>
+            <span class="corner corner-tl" aria-hidden="true"></span>
+            <span class="corner corner-tr" aria-hidden="true"></span>
+            <span class="corner corner-bl" aria-hidden="true"></span>
+            <span class="corner corner-br" aria-hidden="true"></span>
+            <span class="hero-badge" aria-hidden="true"><i></i>Live WebGL · ray-traced backdrop</span>
+          </div>
         </div>
-        <figure class="hero-visual">
-          <img src="assets/phone-to-pc.png" width="960" height="804" alt="3D illustration: a phone's audio waveform flows into the Audriva window, then out as one mixed signal to a speaker." fetchpriority="high" />
-          <figcaption>Phone waveform → Audriva → one mixed output on your PC</figcaption>
-        </figure>
-      </div>
-      <div class="wrap">
-        <ul class="fact-strip" aria-label="What Audriva does and does not install">
-          <li><strong>0</strong><span>virtual audio drivers</span></li>
-          <li><strong>0</strong><span>admin rights required</span></li>
-          <li><strong>0</strong><span>telemetry or network calls</span></li>
-          <li><strong>1</strong><span>phone at a time</span></li>
-        </ul>
-      </div>
-    </section>
+        <div class="wrap">
+          <ul class="telemetry" aria-label="What Audriva does and does not install">
+            <li><span class="tele-label">Drivers installed</span><span class="tele-value">0</span></li>
+            <li><span class="tele-label">Admin rights</span><span class="tele-value">0</span></li>
+            <li><span class="tele-label">Telemetry calls</span><span class="tele-value">0</span></li>
+            <li><span class="tele-label">Phones at a time</span><span class="tele-value">1</span></li>
+            <li class="tele-scroll"><span class="scroll-line" aria-hidden="true"></span>Scroll to trace the signal</li>
+          </ul>
+        </div>
+      </section>
 
-    <section class="section" id="why" aria-labelledby="why-title">
-      <div class="wrap">
-        <div class="section-head">
-          <p class="section-label">01 — The difference</p>
-          <h2 id="why-title">Skip the virtual audio cable.</h2>
-          <p>Most guides for playing phone audio through a PC point to a virtual audio cable. That works, but it usually means a kernel driver, administrator rights, a background service and configuration files. Audriva asks Windows to do the receiving itself.</p>
-        </div>
-        <div class="comparison" role="region" aria-label="Audriva compared with a typical virtual audio cable" tabindex="0">
-          <table>
-            <caption>Audriva compared with a typical virtual audio cable</caption>
-            <thead>
-              <tr>
-                <th scope="col"><span class="sr-only">Feature</span></th>
-                <th scope="col" class="col-audriva">Audriva</th>
-                <th scope="col">Typical virtual audio cable</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">Extra driver install</th>
-                <td class="col-audriva">None</td>
-                <td>Kernel audio driver</td>
-              </tr>
-              <tr>
-                <th scope="row">Administrator rights</th>
-                <td class="col-audriva">Never</td>
-                <td>Usually required</td>
-              </tr>
-              <tr>
-                <th scope="row">Background services</th>
-                <td class="col-audriva">None</td>
-                <td>One or more</td>
-              </tr>
-              <tr>
-                <th scope="row">Network access or telemetry</th>
-                <td class="col-audriva">None</td>
-                <td>Often bundled</td>
-              </tr>
-              <tr>
-                <th scope="row">Settings on disk</th>
-                <td class="col-audriva">3 small registry values</td>
-                <td>Config files and logs</td>
-              </tr>
-              <tr>
-                <th scope="row">License</th>
-                <td class="col-audriva">MIT</td>
-                <td>Often closed</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section class="section section-alt" id="how-it-works" aria-labelledby="how-title">
-      <div class="wrap">
-        <div class="section-head">
-          <p class="section-label">02 — How it works</p>
-          <h2 id="how-title">Three steps, then press play.</h2>
-          <p>Audriva uses the Windows <code>AudioPlaybackConnection</code> API to receive Bluetooth (A2DP) audio from a paired phone and play it on your default output device.</p>
-        </div>
-        <ol class="steps">
-          <li>
-            <span class="step-num" aria-hidden="true">01</span>
-            <div>
-              <h3>Pair your phone</h3>
-              <p>Pair it in Windows <strong>Settings → Bluetooth &amp; devices</strong> and turn on media audio for the phone.</p>
+      <section class="section why chapter" id="why" data-chapter="why" data-hud="02 — The difference">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="section-label"><span>01</span>The difference</p>
+            <h2>Virtual cables are <em>a lot of</em> plumbing.</h2>
+            <p class="section-lede">Most guides point to a virtual audio cable: kernel driver, admin rights, a background service and config files. Audriva skips the plumbing and asks Windows' built-in <code>AudioPlaybackConnection</code> API to do the receiving.</p>
+          </div>
+          <div class="compare-panel panel" data-reveal>
+            <div class="panel-bar" aria-hidden="true">
+              <span class="panel-title">Signal audit</span>
+              <span class="panel-meta">Audriva vs typical virtual audio cable</span>
             </div>
-          </li>
-          <li>
-            <span class="step-num" aria-hidden="true">02</span>
-            <div>
-              <h3>Open Audriva and connect</h3>
-              <p>Select the phone in <strong>Audio devices</strong> and click <strong>Connect</strong>, or press <kbd>Enter</kbd>. The status changes to <strong>Live</strong>.</p>
+            <div class="comparison" role="region" aria-label="Audriva compared with a typical virtual audio cable" tabindex="0">
+              <table>
+                <caption>Audriva compared with a typical virtual audio cable</caption>
+                <thead>
+                  <tr>
+                    <th scope="col"><span class="sr-only">Feature</span></th>
+                    <th scope="col" class="col-audriva">Audriva</th>
+                    <th scope="col">Typical virtual audio cable</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">Extra driver install</th><td class="col-audriva">None</td><td>Kernel audio driver</td></tr>
+                  <tr><th scope="row">Administrator rights</th><td class="col-audriva">Never</td><td>Usually required</td></tr>
+                  <tr><th scope="row">Background services</th><td class="col-audriva">None</td><td>One or more</td></tr>
+                  <tr><th scope="row">Network access or telemetry</th><td class="col-audriva">None</td><td>Often bundled</td></tr>
+                  <tr><th scope="row">Settings on disk</th><td class="col-audriva">3 small registry values</td><td>Config files and logs</td></tr>
+                  <tr><th scope="row">License</th><td class="col-audriva">MIT</td><td>Often closed</td></tr>
+                </tbody>
+              </table>
             </div>
-          </li>
-          <li>
-            <span class="step-num" aria-hidden="true">03</span>
-            <div>
-              <h3>Press play on the phone</h3>
-              <p>Phone audio plays through your PC's default output alongside PC sound. Use <strong>Input gain</strong> or <strong>Mute</strong> to adjust only the phone stream.</p>
+          </div>
+          <ul class="chip-row" data-reveal>
+            <li>Native <code>AudioPlaybackConnection</code></li>
+            <li>Per-user install</li>
+            <li>One <code>.exe</code>, zero NuGet packages</li>
+            <li>Read-only lookup for the A2DP capture endpoint</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section how chapter" id="how-it-works" data-chapter="how" data-hud="03 — Trace the signal">
+        <div class="wrap how-grid">
+          <div class="how-copy">
+            <div class="section-head">
+              <p class="section-label"><span>02</span>How it works</p>
+              <h2>Three moves, <em>then press play.</em></h2>
+              <p class="section-lede">Audriva receives Bluetooth (A2DP) audio through Windows' <code>AudioPlaybackConnection</code> API and plays it on your default output device.</p>
             </div>
-          </li>
-        </ol>
-        <div class="callout">
-          <h3>A2DP sink is the one hardware requirement.</h3>
-          <p>Your Bluetooth adapter has to receive audio from the phone, not only send PC audio to headphones. Many adapters cannot do this, and no app can change that. Run this in PowerShell to check:</p>
-          <pre><code>Get-PnpDevice -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -like '*A2DP SNK*' } | Select-Object Status, FriendlyName</code></pre>
-          <p>An entry with status <code>OK</code> and your phone's name means Windows has the sink service. <a href="https://github.com/6sEvEn-420/Audriva/blob/main/docs/COMPATIBILITY.md#how-to-check-before-you-install" rel="noopener">Check your adapter in the compatibility guide <span aria-hidden="true">↗</span></a></p>
+            <ol class="steps" id="steps">
+              <li class="step" data-step="0" data-hud-label="01 / 03 — Phone link" data-hud-desc="The phone's waveform is picked up over Bluetooth A2DP.">
+                <span class="step-index" aria-hidden="true">01</span>
+                <div class="step-body">
+                  <h3>Pair your phone</h3>
+                  <p>Pair it in Windows <strong>Settings → Bluetooth &amp; devices</strong> and turn on media audio for the phone.</p>
+                </div>
+              </li>
+              <li class="step" data-step="1" data-hud-label="02 / 03 — Audriva relay" data-hud-desc="The app receives the stream and folds it into PC sound.">
+                <span class="step-index" aria-hidden="true">02</span>
+                <div class="step-body">
+                  <h3>Connect in Audriva</h3>
+                  <p>Open Audriva, select the phone in <strong>Audio devices</strong> and click <strong>Connect</strong> — or press <kbd>Enter</kbd>. The status turns <strong>Live</strong>.</p>
+                </div>
+              </li>
+              <li class="step" data-step="2" data-hud-label="03 / 03 — Mixed output" data-hud-desc="One signal leaves your speakers: phone and PC audio together.">
+                <span class="step-index" aria-hidden="true">03</span>
+                <div class="step-body">
+                  <h3>Press play</h3>
+                  <p>Phone audio lands in your PC's default output beside PC sound. Shape only the phone stream with <strong>Input gain</strong> or <strong>Mute</strong>.</p>
+                </div>
+              </li>
+            </ol>
+            <div class="callout panel" data-reveal>
+              <p class="panel-title">One hardware check — A2DP sink</p>
+              <p>Your Bluetooth adapter has to receive audio from the phone, not only send PC audio to headphones. Many adapters cannot do this, and no app can change that. Run this in PowerShell to check:</p>
+              <div class="command">
+                <pre><code id="cmd-a2dp">Get-PnpDevice -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -like '*A2DP SNK*' } | Select-Object Status, FriendlyName</code></pre>
+                <button type="button" class="copy-btn" data-copy-target="cmd-a2dp" aria-label="Copy A2DP check command" hidden>Copy</button>
+              </div>
+              <p>An entry with status <code>OK</code> and your phone's name means Windows has the sink service. <a href="https://github.com/6sEvEn-420/Audriva/blob/main/docs/COMPATIBILITY.md#how-to-check-before-you-install" rel="noopener">Check your adapter in the compatibility guide <span aria-hidden="true">↗</span></a></p>
+            </div>
+          </div>
+          <aside class="how-stage" aria-label="Live 3D rig status">
+            <div class="how-hud panel">
+              <p class="hud-kicker"><span class="hud-pulse" aria-hidden="true"></span>Live 3D rig</p>
+              <p class="hud-step" id="how-hud-step">01 / 03 — Phone link</p>
+              <p class="hud-desc" id="how-hud-desc">The phone's waveform is picked up over Bluetooth A2DP.</p>
+              <div class="how-meter" aria-hidden="true"><span></span><span></span><span></span></div>
+            </div>
+          </aside>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="section" id="features" aria-labelledby="features-title">
-      <div class="wrap">
-        <div class="section-head">
-          <p class="section-label">03 — What it does</p>
-          <h2 id="features-title">Small app. Useful controls.</h2>
-          <p>Everything stays on your PC and out of your way.</p>
+      <section class="section lab chapter" id="lab" data-chapter="lab" data-hud="04 — Signal lab">
+        <div class="wrap lab-grid">
+          <div class="lab-copy">
+            <div class="section-head">
+              <p class="section-label"><span>03</span>Signal lab</p>
+              <h2>Turn the knobs. <em>Watch the signal.</em></h2>
+              <p class="section-lede">An interactive illustration of <strong>Input gain</strong> and <strong>Mute</strong>. Move the slider or cut the stream and watch the 3D rig and scope respond. No audio is played or sent by this page.</p>
+            </div>
+            <div class="lab-console panel" id="lab-console">
+              <div class="lab-row">
+                <label class="lab-label" for="gain">Input gain <span>illustrative</span></label>
+                <output class="lab-value" id="gain-out" for="gain">100%</output>
+              </div>
+              <input class="range" type="range" id="gain" min="0" max="100" step="1" value="100" aria-describedby="gain-help" />
+              <div class="range-scale" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div>
+              <p class="lab-help" id="gain-help">The app maps slider 100% to 90% of Windows' hidden A2DP capture input, keeping 10% headroom against clipping. If that endpoint is missing, it falls back to the phone's audio session volume.</p>
+              <dl class="lab-stats">
+                <div class="stat"><dt>Windows capture input</dt><dd id="capture-out">90%</dd></div>
+                <div class="stat"><dt>Headroom</dt><dd id="headroom-out">10%</dd></div>
+                <div class="stat"><dt>Stream state</dt><dd id="state-out">Live</dd></div>
+              </dl>
+              <div class="lab-actions">
+                <button type="button" class="button button-small button-ghost" id="mute-toggle" aria-pressed="false">Mute phone stream</button>
+                <span class="lab-hint">PC audio, output volume and other apps are never touched.</span>
+              </div>
+              <div class="scope-wrap">
+                <canvas class="scope" id="scope" width="640" height="140" role="img" aria-label="Illustrative oscilloscope: the phone waveform amplitude follows Input gain and fades when muted; the PC audio wave continues unchanged."></canvas>
+                <div class="scope-legend" aria-hidden="true">
+                  <span><i class="swatch swatch-cyan"></i>Phone stream</span>
+                  <span><i class="swatch swatch-gold"></i>PC audio · untouched</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="lab-stage" aria-hidden="true"></div>
         </div>
-        <div class="feature-grid">
-          <article class="feature">
-            <p class="feature-tag">Input gain</p>
-            <h3>Headroom for the phone stream</h3>
-            <p>The slider's 100% maps to 90% of Windows' hidden A2DP capture input level, leaving headroom that reduces clipping and static. At 50% it sets the input to 45%. Output volume, other apps and the phone's own volume are never touched.</p>
-          </article>
-          <article class="feature">
-            <p class="feature-tag">Mute</p>
-            <h3>Silences only the phone</h3>
-            <p>Mute and Unmute affect only the connected phone stream. Your music, game or call keeps playing.</p>
-          </article>
-          <article class="feature">
-            <p class="feature-tag">Tray</p>
-            <h3>Close the window, keep the relay</h3>
-            <p>Closing hides Audriva in the tray. Quick-connect, Auto-connect on launch, Start with Windows and Check for updates live in the tray menu.</p>
-          </article>
-          <article class="feature">
-            <p class="feature-tag">Reconnect</p>
-            <h3>Bounded retries, clear status</h3>
-            <p>If Bluetooth drops, Audriva retries up to five times and cancels cleanly. Connection attempts stop after a 12-second deadline instead of hanging.</p>
-          </article>
-          <article class="feature">
-            <p class="feature-tag">Privacy</p>
-            <h3>Quiet by design</h3>
-            <p>No background service, no network calls, no log files. When hidden in the tray, visual timers stop, polling pauses and the cached sky bitmap is released.</p>
-          </article>
-          <article class="feature">
-            <p class="feature-tag">Access and speed</p>
-            <h3>Keyboard shortcuts and system settings</h3>
-            <p><kbd>Enter</kbd> connects, <kbd>F5</kbd> or <kbd>Ctrl</kbd>+<kbd>R</kbd> rescans, <kbd>Ctrl</kbd>+<kbd>M</kbd> mutes and <kbd>Ctrl</kbd>+<kbd>T</kbd> switches the theme. High Contrast and reduced-motion settings are respected.</p>
-          </article>
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
 
-    <section class="section section-alt" id="app" aria-labelledby="app-title">
+    <section class="section opaque" id="app" aria-labelledby="app-title">
       <div class="wrap">
         <div class="section-head split-head">
           <div>
-            <p class="section-label">04 — The app</p>
-            <h2 id="app-title">A night sky, or plain Windows.</h2>
+            <p class="section-label"><span>04</span>Inside the app</p>
+            <h2 id="app-title">Small footprint. <em>Serious controls.</em></h2>
           </div>
-          <p>Dark mode draws a procedural deep-space sky with constellations and Saturn. Light mode keeps the standard WinForms look. Both do the same job.</p>
+          <p>Everything stays on your PC and out of your way. Dark mode draws a deep-space sky; light mode keeps the standard Windows look. Both do the same job.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature" data-reveal>
+            <p class="feature-tag">01 · Input gain</p>
+            <h3>Headroom for the phone stream</h3>
+            <p>The slider's 100% maps to 90% of Windows' hidden A2DP capture input level, leaving headroom that reduces clipping and static. At 50% it sets the input to 45%. Output volume, other apps and the phone's own volume are never touched.</p>
+          </article>
+          <article class="feature" data-reveal>
+            <p class="feature-tag">02 · Mute</p>
+            <h3>Silences only the phone</h3>
+            <p>Mute and Unmute affect only the connected phone stream. Your music, game or call keeps playing.</p>
+          </article>
+          <article class="feature" data-reveal>
+            <p class="feature-tag">03 · Tray</p>
+            <h3>Close the window, keep the relay</h3>
+            <p>Closing hides Audriva in the tray. Quick-connect, Auto-connect on launch, Start with Windows and Check for updates live in the tray menu.</p>
+          </article>
+          <article class="feature" data-reveal>
+            <p class="feature-tag">04 · Reconnect</p>
+            <h3>Bounded retries, clear status</h3>
+            <p>If Bluetooth drops, Audriva retries up to five times and cancels cleanly. Connection attempts stop after a 12-second deadline instead of hanging.</p>
+          </article>
+          <article class="feature" data-reveal>
+            <p class="feature-tag">05 · Privacy</p>
+            <h3>Quiet by design</h3>
+            <p>No background service, no network calls, no log files. When hidden in the tray, visual timers stop, polling pauses and the cached sky bitmap is released.</p>
+          </article>
+          <article class="feature" data-reveal>
+            <p class="feature-tag">06 · Access &amp; speed</p>
+            <h3>Keyboard, theme and motion</h3>
+            <p><kbd>Enter</kbd> connects, <kbd>F5</kbd> or <kbd>Ctrl</kbd>+<kbd>R</kbd> rescans, <kbd>Ctrl</kbd>+<kbd>M</kbd> mutes and <kbd>Ctrl</kbd>+<kbd>T</kbd> switches the theme. High Contrast and reduced-motion settings are respected.</p>
+          </article>
         </div>
         <div class="shot-grid">
-          <figure class="shot">
+          <figure class="shot" data-reveal>
             <img src="assets/audriva-dark.png" width="809" height="617" alt="Audriva in dark mode: deep-space sky header, Nothing Phone (4a) Pro selected in Audio devices, Connect, Disconnect and Scan buttons, Input gain slider and Mute button." />
             <figcaption><strong>Dark mode.</strong> Stars, constellations and a Sun ↔ Saturn toggle drawn by the app. Theme changes crossfade in 220 ms and reverse mid-transition if clicked again.</figcaption>
           </figure>
-          <figure class="shot">
+          <figure class="shot" data-reveal>
             <img src="assets/audriva-light.png" width="809" height="617" alt="Audriva in light mode: standard Windows controls, Nothing Phone (4a) Pro selected in Audio devices, Input gain slider and Mute button." />
             <figcaption><strong>Light mode.</strong> Standard Windows controls with the same layout. The theme choice is saved between sessions.</figcaption>
           </figure>
@@ -325,21 +394,21 @@
       </div>
     </section>
 
-    <section class="section" id="install" aria-labelledby="install-title">
+    <section class="section opaque section-alt" id="install" aria-labelledby="install-title">
       <div class="wrap">
         <div class="section-head">
-          <p class="section-label">05 — Get Audriva</p>
-          <h2 id="install-title">Download, extract, install.</h2>
+          <p class="section-label"><span>05</span>Get Audriva</p>
+          <h2 id="install-title">Download, extract, <em>install.</em></h2>
           <p>Everything installs for your user account under <code>%LOCALAPPDATA%\Programs\Audriva</code>. No administrator rights are needed.</p>
         </div>
         <div class="install-grid">
-          <article class="install-card install-primary">
+          <article class="install-card install-primary" data-reveal>
             <div class="card-head">
               <h3>Option A — Release zip</h3>
               <span class="tag tag-recommended">Recommended</span>
             </div>
             <ol class="install-steps">
-              <li>Download <code>Audriva-&lt;version&gt;.zip</code> from <a href="https://github.com/6sEvEn-420/Audriva/releases/latest" rel="noopener">Releases</a> and extract it into a folder. It contains the app, its SHA-256 file, the installer and the uninstaller.</li>
+              <li>Download <code>Audriva-&lt;version&gt;.zip</code> from <a href="https://github.com/6sEvEn-420/Audriva/releases/latest" rel="noopener">Releases</a> and extract it into a folder. It holds the app, its SHA-256 file, the installer and the uninstaller.</li>
               <li>In PowerShell, from that folder, run:
                 <div class="command">
                   <pre><code id="cmd-install">Set-ExecutionPolicy -Scope Process Bypass -Force
@@ -349,11 +418,11 @@
               </li>
               <li>Open <strong>Audriva</strong> from the Start Menu, or press <kbd>Win</kbd>+<kbd>R</kbd> and type <code>Audriva</code>.</li>
             </ol>
-            <p class="small">Optional: <code>.\Install-Audriva.ps1 -DesktopShortcut</code> adds a Desktop shortcut, and <code>-StartWithWindows</code> starts Audriva hidden in the tray when you sign in. Check the hash first with <code>Get-FileHash .\Audriva.exe -Algorithm SHA256</code> and compare it with <code>Audriva.exe.sha256</code>.</p>
+            <p class="small">Optional: <code>.\Install-Audriva.ps1 -DesktopShortcut</code> adds a Desktop shortcut, and <code>-StartWithWindows</code> starts Audriva hidden in the tray when you sign in. Check the hash first with <code>Get-FileHash .\Audriva.exe -Algorithm SHA256</code> against <code>Audriva.exe.sha256</code>.</p>
             <p class="small">Audriva is not code-signed yet, so SmartScreen may warn on first run. After the hash matches, choose <strong>More info → Run anyway</strong>. <a href="https://github.com/6sEvEn-420/Audriva/blob/main/README.md#if-windows-shows-a-smartscreen-warning" rel="noopener">SmartScreen steps <span aria-hidden="true">↗</span></a></p>
           </article>
           <div class="install-side">
-            <article class="install-card">
+            <article class="install-card" data-reveal>
               <div class="card-head">
                 <h3>Option B — winget</h3>
                 <span class="tag tag-pending">Pending review</span>
@@ -362,7 +431,7 @@
               <pre><code>winget install Audriva.Audriva</code></pre>
               <p class="small"><a href="https://github.com/microsoft/winget-pkgs/pull/519988" rel="noopener">Follow winget submission #519988 <span aria-hidden="true">↗</span></a></p>
             </article>
-            <article class="install-card">
+            <article class="install-card" data-reveal>
               <div class="card-head">
                 <h3>Option C — Build from source</h3>
                 <span class="tag">.NET 10 SDK</span>
@@ -382,24 +451,24 @@
       </div>
     </section>
 
-    <section class="section section-testers" id="testers" aria-labelledby="testers-title">
+    <section class="section opaque testers-band" id="testers" aria-labelledby="testers-title">
       <div class="wrap testers-grid">
-        <div>
-          <p class="section-label">06 — Testers wanted</p>
-          <h2 id="testers-title">Tested on one laptop, one phone, one adapter.</h2>
+        <div data-reveal>
+          <p class="section-label"><span>06</span>Testers wanted</p>
+          <h2 id="testers-title">Tested on one laptop, <em>one phone, one adapter.</em></h2>
           <p>Audriva works on the setup it was built on. It needs a few more reports before the next person can be sure it will work on theirs. You do not need a Bluetooth adapter to help.</p>
           <div class="hero-actions">
-            <a class="button button-primary" href="https://github.com/6sEvEn-420/Audriva/issues/23" rel="noopener">Join the testers thread <span aria-hidden="true">↗</span></a>
-            <a class="button button-ghost" href="https://github.com/6sEvEn-420/Audriva/blob/main/docs/TESTING.md" rel="noopener">Read testing steps <span aria-hidden="true">↗</span></a>
+            <a class="button button-primary" href="https://github.com/6sEvEn-420/Audriva/issues/23" rel="noopener">Join the testers thread <span class="btn-arrow" aria-hidden="true">↗</span></a>
+            <a class="button button-ghost" href="https://github.com/6sEvEn-420/Audriva/blob/main/docs/TESTING.md" rel="noopener">Read testing steps <span class="btn-arrow" aria-hidden="true">↗</span></a>
           </div>
         </div>
         <div class="tester-options">
-          <article>
+          <article data-reveal>
             <p class="feature-tag">10–15 minutes · No Bluetooth needed</p>
             <h3>Clean Windows VM install</h3>
             <p>Install the release in a fresh Windows 10 or 11 VM and check the hash, installer, Start Menu, tray, theme, Start with Windows and uninstaller.</p>
           </article>
-          <article>
+          <article data-reveal>
             <p class="feature-tag">Needs an A2DP sink adapter and a phone</p>
             <h3>Feature and hardware test</h3>
             <p>Check phone audio mixing, Input gain, Mute, reconnect and tray behaviour on your Windows build, adapter and phone. Use the <a href="https://github.com/6sEvEn-420/Audriva/issues/new?template=test_report.yml" rel="noopener">test report form</a> or <a href="https://github.com/6sEvEn-420/Audriva/issues/new?template=hardware_report.yml" rel="noopener">hardware report form</a>.</p>
@@ -408,11 +477,11 @@
       </div>
     </section>
 
-    <section class="section" id="faq" aria-labelledby="faq-title">
+    <section class="section opaque" id="faq" aria-labelledby="faq-title">
       <div class="wrap faq-wrap">
         <div class="section-head">
-          <p class="section-label">07 — Questions</p>
-          <h2 id="faq-title">Straight answers.</h2>
+          <p class="section-label"><span>07</span>Questions</p>
+          <h2 id="faq-title">Straight <em>answers.</em></h2>
         </div>
         <div class="faq-list">
           <details open>
@@ -447,16 +516,16 @@
       </div>
     </section>
 
-    <section class="final-cta" aria-labelledby="final-title">
+    <section class="final-cta opaque" aria-labelledby="final-title">
       <div class="wrap final-inner">
         <div>
-          <p class="section-label">Ready when you are</p>
-          <h2 id="final-title">Phone audio, mixed into your PC.</h2>
+          <p class="section-label"><span>08</span>Ready when you are</p>
+          <h2 id="final-title">Phone audio, <em>mixed into</em> your PC.</h2>
           <p>Free, open source, and built for Windows 10/11 x64.</p>
         </div>
         <div class="hero-actions">
-          <a class="button button-primary" href="https://github.com/6sEvEn-420/Audriva/releases/latest">Download the latest release <span aria-hidden="true">↓</span></a>
-          <a class="button button-ghost" href="https://github.com/6sEvEn-420/Audriva" rel="noopener">View on GitHub <span aria-hidden="true">↗</span></a>
+          <a class="button button-primary" href="https://github.com/6sEvEn-420/Audriva/releases/latest">Download the latest release <span class="btn-arrow" aria-hidden="true">↓</span></a>
+          <a class="button button-ghost" href="https://github.com/6sEvEn-420/Audriva" rel="noopener">View on GitHub <span class="btn-arrow" aria-hidden="true">↗</span></a>
         </div>
       </div>
     </section>
@@ -480,10 +549,15 @@
       </nav>
     </div>
     <div class="wrap footer-small">
-      <p>This site sets no cookies and uses no analytics, trackers or external scripts. Audriva is a working name. © 2026 Audriva contributors.</p>
+      <div class="footer-meta">
+        <p>No cookies, analytics or third-party requests. Fonts, scripts and 3D code are self-hosted. On desktop the backdrop is ray-traced live in WebGL2; smaller screens and reduced-motion visitors get a still illustration. The windows above it are real HTML. Audriva is a working name. © 2026 Audriva contributors.</p>
+        <button type="button" class="motion-toggle" id="motion-toggle" aria-pressed="false">Pause motion</button>
+      </div>
+      <p class="footer-credit">Built with <a href="https://threejs.org" rel="noopener">Three.js</a> (MIT) and open-source fonts (SIL OFL).</p>
     </div>
   </footer>
 
   <script src="app.js" defer></script>
+  <script type="module" src="scene.js"></script>
 </body>
 </html>

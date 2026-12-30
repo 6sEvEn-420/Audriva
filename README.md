@@ -356,7 +356,7 @@ Audriva/
 ├── .github/
 │   ├── workflows/ci.yml                # CI: build, tests, static QA, publish artifact
 │   ├── workflows/release.yml           # Release: publish and attach assets on a v* tag
-│   ├── workflows/pages.yml             # Pages: deploy the landing page from site/ on pushes to main
+│   ├── workflows/pages.yml             # Pages: deploy the 3D landing page from site/ on pushes to main
 │   ├── workflows/codeql.yml            # CodeQL: security scan of C# code and workflows
 │   ├── dependabot.yml                  # Weekly update PRs for Actions and .NET dependencies
 │   ├── ISSUE_TEMPLATE/                 # Bug report, feature request, hardware report and test report forms
@@ -393,7 +393,7 @@ Audriva/
 │   ├── QA-CHECKLIST.md                 # Manual and hardware release checklist
 │   ├── TESTING.md                      # Clean-VM and feature test steps for volunteers
 │   └── images/                         # Screenshots, 3D overview and social preview banner
-├── site/                                # GitHub Pages landing page (HTML, CSS, JS and assets)
+├── site/                                # 3D GitHub Pages site (WebGL2 stage, self-hosted fonts, assets, Three.js bundle)
 ├── packaging/winget/                   # Winget manifests for the portable package
 ├── Build-Release.ps1                   # Single-file x64 publish script
 ├── Install-Audriva.ps1                 # Per-user Windows installer and registrar

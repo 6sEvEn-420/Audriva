@@ -57,7 +57,7 @@ Merge with rebase to keep one clean commit per PR and preserve the author. If a 
 - Cut a PATCH for fixes, a MINOR for features or user-visible changes, and a MAJOR only at 1.0.
 - Before tagging, run the full [RELEASING.md](../RELEASING.md) checklist and record what was tested on real hardware.
 - After release, upload the social preview if it changed (GitHub Settings → General → Social preview), check the live asset hash, and take a metrics snapshot with `scripts/Get-RepoMetrics.ps1`.
-- The landing page in `site/` deploys to GitHub Pages through `.github/workflows/pages.yml` on pushes to `main` that touch `site/`; review it when install steps, release facts or tester links change.
+- The landing page in `site/` deploys to GitHub Pages through `.github/workflows/pages.yml` on pushes to `main` that touch `site/`. It is a static 3D site: the WebGL2 stage lives in `site/scene.js`, the vendored Three.js bundle in `site/vendor/three.min.js` (rebuild steps are in `site/vendor/README.txt`), and fonts are self-hosted. It must keep working without WebGL, below 1024 px, with JavaScript disabled and under reduced motion. Review it when install steps, release facts or tester links change. See the site section of [QA-CHECKLIST.md](QA-CHECKLIST.md) for the release checks.
 - Take a metrics snapshot weekly and write one line in [METRICS.md](METRICS.md). Review the roadmap monthly.
 
 ## Launch cadence
