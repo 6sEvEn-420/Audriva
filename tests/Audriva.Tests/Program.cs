@@ -23,6 +23,7 @@ internal static class Program
         await RunAsync("set_anc request sends mode and level and parses the reply", TestSetAncAsync);
         await RunAsync("show request returns true only when Eclipse replies ok", TestShowAsync);
         await RunAsync("status request returns null when Eclipse is not running", TestNoServerAsync);
+        await RunAsync("status request gives up when Eclipse accepts it and never replies", TestSilentServerAsync);
         await RunAsync("phone A2DP sink session matches the connected phone", TestMusicSessionMatches);
         await RunAsync("similar phone names do not match another phone's session", TestMusicSessionRejectsSimilarNames);
         await RunAsync("non-A2DP sessions are never treated as phone music", TestMusicSessionRejectsOtherStreams);
@@ -192,6 +193,48 @@ internal static class Program
         var status = TuneBridgeClient.TryGetStatus();
         Assert(status is null, "no server should return null");
         return Task.CompletedTask;
+    }
+
+    private static async Task TestSilentServerAsync()
+    {
+        TuneBridgeClient.PipeName = NewTestPipe();
+        using var server = new NamedPipeServerStream(
+            TuneBridgeClient.PipeName,
+            PipeDirection.InOut,
+            1,
+            PipeTransmissionMode.Byte,
+            PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        using var cts = new CancellationTokenSource(5000);
+        string? request = null;
+
+        var serve = Task.Run(async () =>
+        {
+            try
+            {
+                await server.WaitForConnectionAsync(cts.Token).ConfigureAwait(false);
+                request = await ReadLineAsync(server).ConfigureAwait(false);
+                await Task.Delay(Timeout.Infinite, cts.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // Cancelled below once the client gave up, or after 5 seconds: closing the pipe
+                // then releases a client that would wait forever.
+            }
+            finally
+            {
+                server.Dispose();
+            }
+        });
+
+        var started = DateTime.UtcNow;
+        var status = TuneBridgeClient.TryGetStatus(timeoutMs: 50);
+        var elapsed = DateTime.UtcNow - started;
+        cts.Cancel();
+        await serve;
+
+        Assert(status is null, "a silent Eclipse should give no status");
+        Assert(elapsed < TimeSpan.FromSeconds(2), "the deadline should end the wait for a reply");
+        AssertEq("{\"cmd\":\"status\"}", request, "request line");
     }
 
     private static Task TestMusicSessionMatches()
