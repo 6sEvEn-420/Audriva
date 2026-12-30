@@ -65,7 +65,7 @@ Slider 100% maps to 90% of the Windows capture level. That ceiling leaves headro
 
 An early version allowed `AudioPlaybackConnection.OpenAsync()` to run without a deadline. A stalled Windows call could leave the UI stuck with Disconnect disabled.
 
-I added `TimedOperation.RunAsync`: a linked cancellation token, a hard 12-second deadline, best-effort cancellation of the underlying operation and observation of late faults. On timeout `MainForm` releases the connection and shows `Timed out opening stream. Try reconnecting.` Four unit tests cover timeout, caller cancellation, pre-cancelled calls, exception pass-through and null/empty results.
+I added `TimedOperation.RunAsync`: a linked cancellation token, a hard 12-second deadline, best-effort cancellation of the underlying operation and observation of late faults. On timeout `MainForm` releases the connection and shows `Timed out opening stream. Try reconnecting.` Six unit tests cover the result path, timeout, caller cancellation, pre-cancelled calls, exception pass-through and null results.
 
 ### 3. High-DPI and accessible theme transitions
 
@@ -83,7 +83,7 @@ The repository ships with:
 
 ## Verification
 
-Verified on Windows 11 build 26300, a MediaTek MT7921 Bluetooth adapter and a Nothing Phone (4a) Pro. Tests cover the Eclipse IPC bridge, the phone session matcher, `TimedOperation` and static safety invariants.
+Verified on Windows 11 build 26300, a MediaTek MT7921 Bluetooth adapter and a Nothing Phone (4a) Pro. Tests cover the Eclipse IPC bridge, the phone session matcher, the Input gain ceiling mapping and memory, `TimedOperation` and static safety invariants.
 
 Known limits are documented instead of hidden: only one hardware setup has been tested; Windows 10, USB adapters and other phones are open compatibility checks; the exe is unsigned and SmartScreen warns on first run; ARM64 is not supported.
 
@@ -97,4 +97,4 @@ Known limits are documented instead of hidden: only one hardware setup has been 
 
 ## Next steps
 
-See [ROADMAP.md](../ROADMAP.md) and [LAUNCH.md](LAUNCH.md): more hardware reports, winget review, code signing, a demo clip, and outside contributions on the accessibility and test issues.
+See [ROADMAP.md](../ROADMAP.md) and [LAUNCH.md](LAUNCH.md): more hardware reports, winget review, code signing, a demo clip, and outside contributions on the remaining test and docs issues.

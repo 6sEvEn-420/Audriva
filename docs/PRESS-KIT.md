@@ -67,7 +67,7 @@ Audriva is a Bluetooth audio relay for Windows 10 and 11 (x64). Pair a phone, op
 - **Holding WinRT calls to a deadline.** `OpenAsync` could hang; a small `TimedOperation` helper adds a 12-second deadline, cancellation and late-fault observation.
 - **Accessibility for an owner-drawn slider.** A custom-drawn WinForms slider exposes UI Automation's RangeValue and Value patterns through a raw provider, with no third-party packages.
 - **Zero-dependency Windows utility.** No NuGet packages, no telemetry, no network access, no log files, per-user install, MIT licence.
-- **The site is part of the build.** The landing page runs a real-time ray-traced Saturn backdrop and a 3D relay rig in WebGL2, with a still-image fallback below 1024 px and under reduced-motion settings. Full write-up: [BLOG_POST.md](BLOG_POST.md).
+- **The site is part of the build.** The landing page runs a real-time ray-traced Saturn backdrop and a 3D relay rig in WebGL2, with a still-image fallback below 1024 px and a still frame under reduced-motion settings. Full write-up: [BLOG_POST.md](BLOG_POST.md).
 
 ## Assets
 

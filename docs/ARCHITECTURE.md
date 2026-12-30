@@ -1,6 +1,6 @@
 # Audriva Architecture
 
-Audriva is a .NET 10 Windows Forms desktop app targeting `net10.0-windows10.0.19041.0` (`x64`). It has no third-party packages. A small console test project (`tests/Audriva.Tests`) covers the Eclipse IPC client, the phone session matcher, the optional input gain memory and timed operations.
+Audriva is a .NET 10 Windows Forms desktop app targeting `net10.0-windows10.0.19041.0` (`x64`). It has no third-party packages. A small console test project (`tests/Audriva.Tests`) covers the Eclipse IPC client, the phone session matcher, the Input gain ceiling mapping and optional memory, and timed operations.
 
 ## Component map
 

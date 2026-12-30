@@ -21,11 +21,10 @@ Confirmed reports go into [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). Reliab
 - Keep shipping `Audriva.exe.sha256` and test each minor release on a clean Windows VM ([volunteer steps](docs/TESTING.md), [testers wanted #23](https://github.com/6sEvEn-420/Audriva/issues/23)).
 - Keep the README, social preview and 3D overview image consistent.
 
-### Accessibility and tests
+### Tests and contributor docs
 
-- Give the Input gain slider and status text clear screen-reader names ([#12](https://github.com/6sEvEn-420/Audriva/issues/12)) and expose the slider value ([#18](https://github.com/6sEvEn-420/Audriva/issues/18)).
-- Add cross-file version checks ([#19](https://github.com/6sEvEn-420/Audriva/issues/19)), a stalled Eclipse pipe test ([#20](https://github.com/6sEvEn-420/Audriva/issues/20)) and tests for the Input gain ceiling mapping ([#21](https://github.com/6sEvEn-420/Audriva/issues/21)).
 - Keep good-first documentation and test tasks open for new contributors ([#7](https://github.com/6sEvEn-420/Audriva/issues/7), [#8](https://github.com/6sEvEn-420/Audriva/issues/8), [#10](https://github.com/6sEvEn-420/Audriva/issues/10), [#14](https://github.com/6sEvEn-420/Audriva/issues/14), [#15](https://github.com/6sEvEn-420/Audriva/issues/15), [#16](https://github.com/6sEvEn-420/Audriva/issues/16), [#17](https://github.com/6sEvEn-420/Audriva/issues/17)).
+- Keep the version checks, Eclipse pipe tests and Input gain ceiling tests green as the code changes.
 
 ## Next
 

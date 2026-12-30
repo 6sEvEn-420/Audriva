@@ -73,7 +73,7 @@ The usual alternative is a virtual audio cable, which needs a kernel driver and 
 | Administrator rights | Never | Usually required |
 | Background services | None | One or more |
 | Network access or telemetry | None | Often bundled |
-| Settings on disk | Small per-user registry values | Config files and logs |
+| Settings on disk | Small per-user registry values and one cached tray icon | Config files and logs |
 | License | MIT | Often closed |
 
 **0.7.0** is the latest tagged release. See [CHANGELOG.md](CHANGELOG.md) for the full history and [Releases](https://github.com/6sEvEn-420/Audriva/releases) for ready-to-run binaries. Items under **Unreleased** in the changelog are already on `main` and will be part of the next release.
@@ -341,7 +341,7 @@ dotnet build Audriva.sln -c Release
 .\Test-Quality.ps1
 .\Test-Quality.ps1 -Build
 
-# Unit tests only (Eclipse IPC, session matcher, input gain memory and timed operations; no hardware needed)
+# Unit tests only (Eclipse IPC, session matcher, Input gain mapping and memory, timed operations; no hardware needed)
 dotnet run --project tests\Audriva.Tests -c Release
 
 # Optional cross-platform Python static QA (requires Python 3.9+)
@@ -374,7 +374,10 @@ Audriva/
 │   ├── MainForm.cs                     # UI layout, Bluetooth, tray and theme state
 │   ├── BluetoothSource.cs              # Device list item record
 │   ├── AudioSessionVolumeController.cs # Flat-vtable Core Audio input level and session volume
+│   ├── InputGainMemory.cs              # Opt-in per-phone Input gain storage under HKCU
 │   ├── NotificationIdentity.cs         # Explicit AppUserModelID registration
+│   ├── SliderAutomation.cs             # UI Automation and MSAA provider for the Input gain slider
+│   ├── TimedOperation.cs               # Deadline and cancellation helper for WinRT calls
 │   ├── TuneBridgeClient.cs             # Local pipe client for the companion app
 │   ├── PlanetToggle.cs                 # Sun <-> Saturn morphing toggle
 │   ├── ConstellationHeaderRenderer.cs  # Procedural deep-universe renderer
@@ -382,7 +385,7 @@ Audriva/
 │   ├── CelestialEventController.cs     # Rare celestial events and mascot Easter egg
 │   ├── StudioControls.cs               # Variable fonts, flat slider, status dot and list box
 │   └── TrayMenuRenderer.cs             # Themed tray context-menu renderer
-├── tests/Audriva.Tests/                # Unit tests for Eclipse IPC, session matcher, input gain memory and timed operations
+├── tests/Audriva.Tests/                # Unit tests for Eclipse IPC, session matcher, Input gain mapping and memory, timed operations
 ├── scripts/
 │   └── Get-RepoMetrics.ps1             # Public GitHub metrics snapshot (no in-app telemetry)
 ├── docs/

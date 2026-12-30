@@ -161,7 +161,7 @@ A few constraints shaped the code more than any feature:
 - **No NuGet packages.** Everything is in the .NET 10 desktop runtime and the Windows SDK projections.
 - **One phone at a time.** It is a relay, not a general-purpose mixer.
 
-I also built a new website for it at [6seven-420.github.io/Audriva](https://6seven-420.github.io/Audriva/) with a live WebGL2 stage: an analytically ray-traced ringed planet behind a phone, the Audriva window, a speaker and animated signal ribbons. It has a live Signal lab that uses the same 90% capture mapping described above, plus a poster fallback for phones and reduced-motion settings.
+I also built a new website for it at [6seven-420.github.io/Audriva](https://6seven-420.github.io/Audriva/) with a live WebGL2 stage: an analytically ray-traced ringed planet behind a phone, the Audriva window, a speaker and animated signal ribbons. It has a live Signal lab that uses the same 90% capture mapping described above, plus a poster fallback for phones and a still frame under reduced-motion settings.
 
 ## What is still missing
 

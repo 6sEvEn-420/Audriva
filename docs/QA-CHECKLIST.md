@@ -184,12 +184,12 @@ Do not call a release production-ready until the Windows build, PowerShell tests
 
 ## K. Access, release and launch readiness
 
-- [ ] `main` branch protection requires a pull request and one approving review for non-admin collaborators, with CI and both CodeQL checks required; force pushes and deletions remain disabled.
+- [x] `main` branch protection requires a pull request and one approving review for non-admin collaborators, with CI and both CodeQL checks required; force pushes and deletions remain disabled.
 - [ ] Only the owner account has Admin; Write access is limited to trusted active contributors and unused invites are removed.
 - [ ] Release signing status is recorded. If signed, `Get-AuthenticodeSignature .\Audriva.exe` reports `Valid`; if not, the README and launch notes say the exe is unsigned.
-- [ ] The social preview in GitHub Settings matches the current README visual (1280×640, under 1 MB).
-- [ ] The landing page at <https://6seven-420.github.io/Audriva/> is live, matches the current release, install steps and testers links, and loads with no console errors or horizontal overflow from 320 px to 1920 px. Desktop shows the live WebGL2 stage after first paint; screens under 1024 px, browsers without WebGL and `prefers-reduced-motion` get the poster and 2D scope. The Signal lab controls, FAQ, copy buttons, mobile menu and footer motion pause work, and the page makes no third-party requests.
+- [ ] The social preview in GitHub Settings matches the current live site hero (1280×640, under 1 MB).
+- [ ] The landing page at <https://6seven-420.github.io/Audriva/> is live, matches the current release, install steps and testers links, and loads with no console errors or horizontal overflow from 320 px to 1920 px. Desktop shows the WebGL2 stage after first paint, held as a still frame when `prefers-reduced-motion` is on; screens under 1024 px, Save-Data visitors, browsers without WebGL2 and WebGL failures get the poster and 2D scope. The Signal lab controls, FAQ, copy buttons, mobile menu and footer motion pause work, and the page makes no third-party requests.
 - [ ] The release was tested on a clean Windows VM or PC and the result is written down ([TESTING.md](TESTING.md) Track A; volunteer reports in [#23](https://github.com/6sEvEn-420/Audriva/issues/23)).
-- [ ] A metrics snapshot from `.\scripts\Get-RepoMetrics.ps1` is recorded in [METRICS.md](METRICS.md). No telemetry or analytics were added to the app.
+- [x] A metrics snapshot from `.\scripts\Get-RepoMetrics.ps1` is recorded in [METRICS.md](METRICS.md). No telemetry or analytics were added to the app.
 - [ ] The working name **Audriva** has a recorded trademark/handle check before wide promotion. Similar marks exist in audio/software categories; get legal advice before commercial use.
 - [ ] No launch post goes out until the demo clip, quickstart steps, limits and hardware-report links are ready ([LAUNCH.md](LAUNCH.md)).

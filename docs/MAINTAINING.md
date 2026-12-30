@@ -41,7 +41,7 @@ Use short, labelled comments so the author knows what is required:
 
 Review in this order: correctness, tests/evidence, safety invariants in [ARCHITECTURE.md](ARCHITECTURE.md) and [SECURITY.md](../SECURITY.md), docs, style. For docs-only PRs, check links and wording; do not demand unrelated code changes.
 
-Merge with rebase to keep one clean commit per PR and preserve the author. If a PR changes behavior, make sure its docs/changelog update is included. For contributor PRs from forks, approve the workflow runs when you trust the change is safe to test, then wait for CI and CodeQL before merging.
+Squash-merge to keep one clean commit per PR and preserve the author. If a PR changes behavior, make sure its docs/changelog update is included. For contributor PRs from forks, approve the workflow runs when you trust the change is safe to test, then wait for CI and CodeQL before merging.
 
 ## Access and branch protection
 
