@@ -387,15 +387,17 @@ Audriva/
 │   └── Get-RepoMetrics.ps1             # Public GitHub metrics snapshot (no in-app telemetry)
 ├── docs/
 │   ├── ARCHITECTURE.md                 # System design and Windows integration map
+│   ├── BLOG_POST.md                    # Technical article draft: phone audio without a virtual cable
 │   ├── COMPATIBILITY.md                # Tested phones, adapters, Windows builds and A2DP sink guide
 │   ├── CASE_STUDY.md                   # Portfolio write-up of the problem, architecture and results
 │   ├── LAUNCH.md                       # Launch checklist and ready-to-adapt copy
 │   ├── MAINTAINING.md                  # Triage, review, access and community runbook
 │   ├── METRICS.md                      # North Star proxy and weekly metrics snapshot
 │   ├── POSITIONING.md                  # Product positioning, audience and brand voice
+│   ├── PRESS-KIT.md                    # Boilerplate, brand notes, assets and links for writers
 │   ├── QA-CHECKLIST.md                 # Manual and hardware release checklist
 │   ├── TESTING.md                      # Clean-VM and feature test steps for volunteers
-│   └── images/                         # Screenshots, 3D overview and social preview banner
+│   └── images/                         # Screenshots, 3D overview, website hero, icon and social card
 ├── site/                                # 3D GitHub Pages site (WebGL2 stage, self-hosted fonts, assets, Three.js bundle)
 ├── packaging/winget/                   # Winget manifests for the portable package
 ├── Build-Release.ps1                   # Single-file x64 publish script
@@ -435,7 +437,7 @@ Found a security problem? Report it privately; see [SECURITY.md](SECURITY.md).
 
 ## Contributing
 
-Ideas, bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), follow the [Code of Conduct](CODE_OF_CONDUCT.md), look at [ROADMAP.md](ROADMAP.md) for what is planned, and browse the open [good first issues](https://github.com/6sEvEn-420/Audriva/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). You can also help without writing code by testing a clean VM install or your setup ([docs/TESTING.md](docs/TESTING.md), [testers thread #23](https://github.com/6sEvEn-420/Audriva/issues/23)). People who helped outside code commits are listed in [CONTRIBUTORS.md](CONTRIBUTORS.md).
+Ideas, bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), follow the [Code of Conduct](CODE_OF_CONDUCT.md), look at [ROADMAP.md](ROADMAP.md) for what is planned, and browse the open [good first issues](https://github.com/6sEvEn-420/Audriva/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). You can also help without writing code by testing a clean VM install or your setup ([docs/TESTING.md](docs/TESTING.md), [testers thread #23](https://github.com/6sEvEn-420/Audriva/issues/23)). People who helped outside code commits are listed in [CONTRIBUTORS.md](CONTRIBUTORS.md). Writing about Audriva? Boilerplate, assets and linking guidance are in [docs/PRESS-KIT.md](docs/PRESS-KIT.md); a technical draft lives in [docs/BLOG_POST.md](docs/BLOG_POST.md).
 
 Releases are published by maintainers using [RELEASING.md](RELEASING.md). Product positioning is in [docs/POSITIONING.md](docs/POSITIONING.md), the maintainer runbook is in [docs/MAINTAINING.md](docs/MAINTAINING.md), and the portfolio write-up is [docs/CASE_STUDY.md](docs/CASE_STUDY.md).
 

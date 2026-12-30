@@ -42,8 +42,9 @@ Copy the result into a local notes file or add a row here. Never add telemetry t
 | Date (UTC) | Latest release | Latest downloads | Total downloads | Verified setups | Outside merged PRs | Open good-first | Stars | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-29 | v0.6.2 | 13 | 57 | 1 | 1 | 8 | 1 | Baseline before launch |
+| 2026-12-30 | v0.7.0 | 9 | 73 | 1 | 2 | 7 | 1 | After v0.7.0, 3D site and PR #24; before any launch post |
 
-Fill rows from the script output and confirmed compatibility reports. Record the first snapshot before any launch post so day 1, 7 and 30 changes are easy to compare. The baseline row was taken on 2026-12-29 UTC.
+Fill rows from the script output and confirmed compatibility reports. Record the first snapshot before any launch post so day 1, 7 and 30 changes are easy to compare. The baseline row was taken on 2026-12-29 UTC; the 2026-12-30 row is the first post-0.7.0 snapshot, taken before any launch post. The script also reported 13 open issues, 0 open pull requests, 2 forks and 2 outside authors with merged PRs (Nitjsefnie and sapeya-dev).
 
 ## First 30 days after launch
 
