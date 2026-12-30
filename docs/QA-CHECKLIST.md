@@ -185,7 +185,7 @@ Do not call a release production-ready until the Windows build, PowerShell tests
 ## K. Access, release and launch readiness
 
 - [x] `main` branch protection requires a pull request and one approving review for non-admin collaborators, with CI and both CodeQL checks required; force pushes and deletions remain disabled.
-- [ ] Only the owner account has Admin; Write access is limited to trusted active contributors and unused invites are removed.
+- [x] Only the owner account has Admin; Write access is limited to trusted active contributors and unused invites are removed.
 - [ ] Release signing status is recorded. If signed, `Get-AuthenticodeSignature .\Audriva.exe` reports `Valid`; if not, the README and launch notes say the exe is unsigned.
 - [ ] The social preview in GitHub Settings matches the current live site hero (1280×640, under 1 MB).
 - [ ] The landing page at <https://6seven-420.github.io/Audriva/> is live, matches the current release, install steps and testers links, and loads with no console errors or horizontal overflow from 320 px to 1920 px. Desktop shows the WebGL2 stage after first paint, held as a still frame when `prefers-reduced-motion` is on; screens under 1024 px, Save-Data visitors, browsers without WebGL2 and WebGL failures get the poster and 2D scope. The Signal lab controls, FAQ, copy buttons, mobile menu and footer motion pause work, and the page makes no third-party requests.
