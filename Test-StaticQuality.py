@@ -291,6 +291,29 @@ check("Remember input gain defaults off and clears levels when disabled", all(to
 check("PowerShell test script targets current version", "Version metadata is 0.7.0" in PS_TESTS and "0.7.0" in PS_TESTS and "0.3.4" not in PS_TESTS)
 check("PowerShell QA includes minimalist tray notification check", "Tray notification uses minimalist telemetry wording" in PS_TESTS and "Hidden in the tray." in PS_TESTS)
 
+# Every place that RELEASING.md, step 1, lists for a version bump. Test-Quality.ps1 has the same list.
+version_match = re.search(r"<Version>([^<]+)</Version>", PROJECT_TEXT)
+version = version_match.group(1) if version_match else "(no <Version> in Audriva.csproj)"
+version_places = {
+    "src/Audriva/Audriva.csproj": [f"<AssemblyVersion>{version}.0</AssemblyVersion>", f"<FileVersion>{version}.0</FileVersion>"],
+    "Install-Audriva.ps1": [f"$appVersion = '{version}'"],
+    "README.md": [f"badge/version-{version}-", f"**{version}** is the latest tagged release."],
+    "SECURITY.md": [f"| `{version}` | Yes |", f"| `< {version}` | No |"],
+    "docs/QA-CHECKLIST.md": [f"# Audriva {version} "],
+    ".github/ISSUE_TEMPLATE/bug_report.yml": [f'placeholder: "{version}"'],
+    ".github/ISSUE_TEMPLATE/hardware_report.yml": [f'placeholder: "{version}"'],
+    ".github/ISSUE_TEMPLATE/test_report.yml": [f'placeholder: "{version}"'],
+    "Test-Quality.ps1": [f"'Version metadata is {version}'"],
+    "Test-StaticQuality.py": [f'"Version metadata is {version}"'],
+}
+version_misses = [
+    f"{name} does not contain: {text}"
+    for name, texts in version_places.items()
+    for text in texts
+    if text not in (ROOT / name).read_text(encoding="utf-8")
+]
+check("Version matches across project files and docs", not version_misses, "\n       ".join(version_misses))
+
 # Summary.
 failed = [item for item in checks if not item[1]]
 for name, passed, detail in checks:

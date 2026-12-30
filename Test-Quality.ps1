@@ -149,6 +149,28 @@ Add-Check 'No external NuGet package dependencies' ($packageReferences.Count -eq
 Add-Check 'README identifies the working-name caveat' (Contains $readme 'not undergone formal trademark clearance')
 Add-Check 'README documents independent-volume limitation' (Contains $readme 'remain disabled')
 
+# Every place that RELEASING.md, step 1, lists for a version bump. Test-StaticQuality.py has the same list.
+$version = $project.SelectSingleNode('//PropertyGroup/Version').InnerText
+$versionPlaces = [ordered]@{
+    'src/Audriva/Audriva.csproj' = @("<AssemblyVersion>$version.0</AssemblyVersion>", "<FileVersion>$version.0</FileVersion>")
+    'Install-Audriva.ps1' = @("`$appVersion = '$version'")
+    'README.md' = @("badge/version-$version-", "**$version** is the latest tagged release.")
+    'SECURITY.md' = @("| ``$version`` | Yes |", "| ``< $version`` | No |")
+    'docs/QA-CHECKLIST.md' = @("# Audriva $version ")
+    '.github/ISSUE_TEMPLATE/bug_report.yml' = @("placeholder: ""$version""")
+    '.github/ISSUE_TEMPLATE/hardware_report.yml' = @("placeholder: ""$version""")
+    '.github/ISSUE_TEMPLATE/test_report.yml' = @("placeholder: ""$version""")
+    'Test-Quality.ps1' = @("'Version metadata is $version'")
+    'Test-StaticQuality.py' = @("""Version metadata is $version""")
+}
+$versionMisses = @(foreach ($file in $versionPlaces.Keys) {
+    $text = Get-Content (Join-Path $root $file) -Raw
+    foreach ($expected in $versionPlaces[$file]) {
+        if (-not (Contains $text $expected)) { "$file does not contain: $expected" }
+    }
+})
+Add-Check 'Version matches across project files and docs' ($versionMisses.Count -eq 0) ($versionMisses -join "`n")
+
 & dotnet run --project (Join-Path $root 'tests\Audriva.Tests\Audriva.Tests.csproj') -c Release | Out-Null
 Add-Check 'Unit tests pass' ($LASTEXITCODE -eq 0)
 

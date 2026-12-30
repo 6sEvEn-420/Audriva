@@ -337,7 +337,7 @@ Local commands:
 # Or open Audriva.sln in Visual Studio, or run dotnet build directly
 dotnet build Audriva.sln -c Release
 
-# Run all quality checks: 87 static checks plus the unit tests (reported as check 88)
+# Run all quality checks: 88 static checks plus the unit tests (reported as check 89)
 .\Test-Quality.ps1
 .\Test-Quality.ps1 -Build
 

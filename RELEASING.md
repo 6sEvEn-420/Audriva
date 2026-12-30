@@ -30,7 +30,7 @@ The tag is the version with a `v` in front: version `0.5.0` becomes tag `v0.5.0`
 
 ## Step 1 — Update the version
 
-Change the version everywhere below. They all need to match.
+Change the version everywhere below. They all need to match. `Test-Quality.ps1` and `Test-StaticQuality.py` name each file that does not; `docs/COMPATIBILITY.md` and `packaging/winget/` are not checked.
 
 | File | What to change |
 | --- | --- |
@@ -68,10 +68,10 @@ Run these on Windows with the .NET 10 SDK. All must pass:
 # Build with 0 warnings and 0 errors
 dotnet build Audriva.sln -c Release
 
-# 87 static checks plus the unit tests (reported as check 88), then publish artifacts\win-x64\Audriva.exe and .sha256
+# 88 static checks plus the unit tests (reported as check 89), then publish artifacts\win-x64\Audriva.exe and .sha256
 .\Test-Quality.ps1 -Build
 
-# Cross-platform Python static checks (92 checks, Python 3.9+)
+# Cross-platform Python static checks (93 checks, Python 3.9+)
 python .\Test-StaticQuality.py
 ```
 
@@ -212,8 +212,8 @@ gh release create vX.Y.Z `
 - [ ] Version updated in all files in the table
 - [ ] `CHANGELOG.md` has the `X.Y.Z` section and a fresh `Unreleased` heading
 - [ ] `dotnet build Audriva.sln -c Release` passes with 0 warnings
-- [ ] `.\Test-Quality.ps1 -Build` passes (87 static checks plus the unit tests, reported as 88/88), `Audriva.exe` produced
-- [ ] `python .\Test-StaticQuality.py` passes (92/92)
+- [ ] `.\Test-Quality.ps1 -Build` passes (88 static checks plus the unit tests, reported as 89/89), `Audriva.exe` produced
+- [ ] `python .\Test-StaticQuality.py` passes (93/93)
 - [ ] Hardware checks done or the gap is stated in the commit message
 - [ ] Commit `Release vX.Y.Z` pushed to `main`
 - [ ] Annotated tag `vX.Y.Z` pushed
