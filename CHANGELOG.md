@@ -6,7 +6,7 @@ All notable changes to **Audriva** are documented in this file.
 
 ### Added
 
-- Nothing yet.
+- **Version consistency checks:** both QA scripts now read the version from `src/Audriva/Audriva.csproj` and compare it against every place in the release version table in `RELEASING.md`, naming each file that does not match. Contributed by [@Nitjsefnie](https://github.com/Nitjsefnie) in [PR #24](https://github.com/6sEvEn-420/Audriva/pull/24); closes #19.
 
 ## 0.7.0 — Accessible slider, remembered input gain and the 3D site
 
