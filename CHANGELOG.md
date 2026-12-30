@@ -8,6 +8,7 @@ All notable changes to **Audriva** are documented in this file.
 
 - **Content kit:** [docs/BLOG_POST.md](docs/BLOG_POST.md) is a publish-ready technical article on how Audriva receives and controls phone audio without a virtual cable. [docs/PRESS-KIT.md](docs/PRESS-KIT.md) collects boilerplate, facts, limitations, brand notes, assets and links for writers and list maintainers. Refreshed [docs/images/social-preview.png](docs/images/social-preview.png) and [site/assets/social-preview.png](site/assets/social-preview.png) from the live 3D site, added [docs/images/website-hero.png](docs/images/website-hero.png) and [docs/images/icon-256.png](docs/images/icon-256.png), and recorded a 2026-12-30 snapshot in [docs/METRICS.md](docs/METRICS.md).
 - **Version consistency checks:** both QA scripts now read the version from `src/Audriva/Audriva.csproj` and compare it against every place in the release version table in `RELEASING.md`, naming each file that does not match. Contributed by [@Nitjsefnie](https://github.com/Nitjsefnie) in [PR #24](https://github.com/6sEvEn-420/Audriva/pull/24); closes #19.
+- **Silent Eclipse pipe test:** a new unit test holds a fake Eclipse pipe open without replying and checks that `TuneBridgeClient.TryGetStatus` gives up within its deadline, well before the server lets go, and that the request line was sent. Unit test count is now 18. Contributed by [@Nitjsefnie](https://github.com/Nitjsefnie) in [PR #26](https://github.com/6sEvEn-420/Audriva/pull/26); closes #20.
 
 ## 0.7.0 — Accessible slider, remembered input gain and the 3D site
 
