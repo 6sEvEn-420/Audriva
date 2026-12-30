@@ -15,11 +15,13 @@ Audriva has been confirmed on one laptop, one Bluetooth adapter and one phone. M
 
 1. Record the guest Windows edition, version and build (`Win+R` → `winver`).
 2. Install the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0) if the VM does not have it.
-3. Create a folder for the release files and download these four from [Releases](https://github.com/6sEvEn-420/Audriva/releases/latest):
+3. Create a folder for the release files. Download the `Audriva-<version>.zip` asset from [Releases](https://github.com/6sEvEn-420/Audriva/releases/latest) (for example `Audriva-0.6.2.zip`) and extract it into that folder. It contains:
    - `Audriva.exe`
    - `Audriva.exe.sha256`
    - `Install-Audriva.ps1`
    - `Uninstall-Audriva.ps1`
+
+   The same four files are also attached separately if you want to test that path too.
 4. In PowerShell, in that folder, compare the hash with `Audriva.exe.sha256`:
 
    ```powershell

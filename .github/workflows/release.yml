@@ -100,13 +100,14 @@ jobs:
 
           ---
 
-          **Download:** `Audriva.exe` (needs the .NET 10 Desktop Runtime x64), `Audriva.exe.sha256` for hash checking, `Install-Audriva.ps1` and `Uninstall-Audriva.ps1`. See the README for install steps.
+          **Download:** `Audriva-<version>.zip` has all four files in one download: `Audriva.exe` (needs the .NET 10 Desktop Runtime x64), `Audriva.exe.sha256`, `Install-Audriva.ps1` and `Uninstall-Audriva.ps1`. The same files are also attached individually. See the README for install steps.
           '@
           $notes = (($lines[$start..($end - 1)] -join "`n").TrimEnd()) + "`n" + $footer + "`n"
           $notesPath = Join-Path $PWD 'release-notes.md'
           [System.IO.File]::WriteAllText($notesPath, $notes, [System.Text.UTF8Encoding]::new($false))
 
           gh release create $tag `
+            "artifacts/win-x64/Audriva-${version}.zip" `
             artifacts/win-x64/Audriva.exe `
             artifacts/win-x64/Audriva.exe.sha256 `
             Install-Audriva.ps1 `

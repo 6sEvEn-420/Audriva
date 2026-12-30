@@ -41,10 +41,43 @@ $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant
 $hashFile = Join-Path $output 'Audriva.exe.sha256'
 Set-Content -LiteralPath $hashFile -Value "$hash  Audriva.exe" -Encoding Ascii -NoNewline
 
+$projectText = Get-Content -LiteralPath $project -Raw -Encoding UTF8
+if ($projectText -notmatch '<Version>\s*([^<]+?)\s*</Version>') {
+    throw 'Could not read <Version> from Audriva.csproj.'
+}
+$version = $Matches[1]
+
+$installer = Join-Path $PSScriptRoot 'Install-Audriva.ps1'
+$uninstaller = Join-Path $PSScriptRoot 'Uninstall-Audriva.ps1'
+$zip = Join-Path $output "Audriva-$version.zip"
+$bundleFiles = @($exe, $hashFile, $installer, $uninstaller)
+foreach ($file in $bundleFiles) {
+    if (-not (Test-Path -LiteralPath $file)) {
+        throw "Release bundle is missing a required file: $file"
+    }
+}
+
+Compress-Archive -LiteralPath $bundleFiles -DestinationPath $zip -Force
+
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$expected = @('Audriva.exe', 'Audriva.exe.sha256', 'Install-Audriva.ps1', 'Uninstall-Audriva.ps1')
+$archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
+try {
+    $entries = @($archive.Entries | ForEach-Object { $_.FullName })
+}
+finally {
+    $archive.Dispose()
+}
+$missing = @($expected | Where-Object { $_ -notin $entries })
+if ($missing.Count -gt 0 -or $entries.Count -ne $expected.Count) {
+    throw "Release zip contents are unexpected. Found: $($entries -join ', ')"
+}
+
 Write-Host ''
 Write-Host 'Audriva release build complete:' -ForegroundColor Green
 Write-Host $exe
 Write-Host "SHA-256 : $hash"
 Write-Host "Hashfile: $hashFile"
+Write-Host "Zip     : $zip"
 Write-Host 'Requires the .NET 10 Desktop Runtime (x64).'
 Write-Host 'This release does not create application diagnostic logs.'

@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <sub><a href="https://github.com/6sEvEn-420/Audriva/releases/latest"><strong>Download the latest release</strong></a>, put the four files in one folder, then run <code>.\Install-Audriva.ps1</code>.<br />See <a href="#download-and-install">Download and install</a> for the other options.</sub>
+  <sub><a href="https://github.com/6sEvEn-420/Audriva/releases/latest"><strong>Download the latest release</strong></a>, extract the zip, then run <code>.\Install-Audriva.ps1</code>.<br />See <a href="#download-and-install">Download and install</a> for the other options.</sub>
 </p>
 
 <p align="center">
@@ -144,7 +144,7 @@ Steps for both tracks are in [docs/TESTING.md](docs/TESTING.md). Share results i
 
 ### Option A — Download a release (recommended)
 
-1. Open [Releases](https://github.com/6sEvEn-420/Audriva/releases) and download the latest `Audriva.exe`, `Audriva.exe.sha256`, `Install-Audriva.ps1`, and `Uninstall-Audriva.ps1`. Put the four files in one folder.
+1. Open [Releases](https://github.com/6sEvEn-420/Audriva/releases) and download the `Audriva-<version>.zip` asset (for example `Audriva-0.6.2.zip`). Extract it into a folder. It contains `Audriva.exe`, `Audriva.exe.sha256`, `Install-Audriva.ps1`, and `Uninstall-Audriva.ps1`. If you prefer separate downloads, the same four files are listed under the release's Assets too; put them in one folder.
 2. Check the file hash (optional, but recommended):
    ```powershell
    Get-FileHash .\Audriva.exe -Algorithm SHA256
@@ -246,7 +246,7 @@ Start with the group that matches your symptom.
 | Windows shows **Windows protected your PC** | The file is not code-signed. Check the SHA-256 hash, then click **More info** → **Run anyway**. See [If Windows shows a SmartScreen warning](#if-windows-shows-a-smartscreen-warning). |
 | PowerShell says running scripts is disabled on this system | Run `Set-ExecutionPolicy -Scope Process Bypass -Force` in the same PowerShell window first. It applies only to that window. See step 4 of [Option A](#option-a--download-a-release-recommended). |
 | Installer says Audriva is already running | Right-click the Audriva tray icon → **Quit**, then run `.\Install-Audriva.ps1` again. |
-| Installer says it cannot find `Audriva.exe` | Put `Install-Audriva.ps1` in the same folder as `Audriva.exe`, or pass the path: `.\Install-Audriva.ps1 -SourceExe C:\path\Audriva.exe`. |
+| Installer says it cannot find `Audriva.exe` | Extract the whole zip, or put `Install-Audriva.ps1` in the same folder as `Audriva.exe`. To use a file elsewhere: `.\Install-Audriva.ps1 -SourceExe C:\path\Audriva.exe`. |
 | Launch fails asking for .NET | Install the **.NET 10 Desktop Runtime (x64)** from Microsoft. |
 | `winget install Audriva.Audriva` finds no package | The package is still pending review in [microsoft/winget-pkgs#519988](https://github.com/microsoft/winget-pkgs/pull/519988). Use Option A or Option B until it is merged. See [Option C](#option-c--install-with-winget). |
 
@@ -321,7 +321,7 @@ Yes, under the MIT License. See [Notice and license](#notice-and-license) and [L
 
 ## Building and verification
 
-Continuous integration runs on every push to `main` and every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)). It builds the solution, runs the unit tests and static quality checks, and publishes `Audriva.exe` plus `Audriva.exe.sha256` as build artifacts.
+Continuous integration runs on every push to `main` and every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)). It builds the solution, runs the unit tests and static quality checks, and publishes `Audriva.exe`, `Audriva.exe.sha256` and the one-download `Audriva-<version>.zip` bundle as build artifacts.
 
 CodeQL ([.github/workflows/codeql.yml](.github/workflows/codeql.yml)) scans the C# code and workflow files on pushes to `main`, on pull requests, and weekly. Dependabot ([.github/dependabot.yml](.github/dependabot.yml)) opens weekly pull requests when a GitHub Action or a .NET dependency has a new version.
 

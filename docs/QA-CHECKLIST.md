@@ -124,7 +124,7 @@ The static tests check source structure and safety invariants. They do not compi
 - [ ] Theme preference survives a restart.
 - [ ] Missing or corrupt settings fall back to defaults.
 - [ ] Upgrade keeps settings.
-- [ ] Clean install and clean uninstall both work.
+- [ ] Clean install and clean uninstall both work; `Audriva-<version>.zip` extracts to the four release files and installs from the extracted folder.
 - [ ] Start Menu and desktop shortcuts point at the right executable.
 - [ ] App icon shows correctly in Explorer, Start, taskbar and the notification area.
 - [ ] Run from a folder path containing spaces.

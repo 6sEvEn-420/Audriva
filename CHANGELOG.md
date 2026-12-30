@@ -10,6 +10,7 @@ All notable changes to **Audriva** are documented in this file.
 - **Metrics helper:** `scripts/Get-RepoMetrics.ps1` prints a Markdown or JSON snapshot from public GitHub data: release downloads, stars, forks, issue labels, merged pull requests and outside authors. It adds no telemetry to the app.
 - **README quickstart and FAQ:** a download/install quick-start line above the fold and answers for three common searches: playing phone audio without a virtual audio cable, using a phone as a PC audio source, and whether Audriva is a virtual audio cable.
 - **Tester call and test reports:** [docs/TESTING.md](docs/TESTING.md) gives two volunteer tracks — a clean Windows VM install (10–15 minutes, no Bluetooth needed) and feature/hardware checks. Added a **Test report** issue form, a `testing` label and the pinned [Testers wanted #23](https://github.com/6sEvEn-420/Audriva/issues/23) issue; README, CONTRIBUTING, ROADMAP, COMPATIBILITY and MAINTAINING link to them. No app code changed.
+- **One-click release zip:** every release now ships `Audriva-<version>.zip` with `Audriva.exe`, `Audriva.exe.sha256`, `Install-Audriva.ps1` and `Uninstall-Audriva.ps1` in one download. `Build-Release.ps1` creates and verifies the archive, the CI and Release workflows publish it, and README Option A leads with it. The existing v0.6.2 release also has the zip attached. No app code changed.
 
 ### Changed
 
