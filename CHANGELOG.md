@@ -11,6 +11,10 @@ All notable changes to **Audriva** are documented in this file.
 - **Silent Eclipse pipe test:** a new unit test holds a fake Eclipse pipe open without replying and checks that `TuneBridgeClient.TryGetStatus` gives up within its deadline, well before the server lets go, and that the request line was sent. Unit test count went from 17 to 18. Contributed by [@Nitjsefnie](https://github.com/Nitjsefnie) in [PR #26](https://github.com/6sEvEn-420/Audriva/pull/26); closes #20.
 - **Unit-tested Input gain mapping:** both directions of the 90% capture ceiling moved out of inline code into two small pure methods, `CaptureLevelToGain` and `GainToCaptureLevel`, each covered by a unit test (20 tests in total), and both static QA checks now also look for the calls. Constants and behaviour are unchanged. Contributed by [@Nitjsefnie](https://github.com/Nitjsefnie) in [PR #27](https://github.com/6sEvEn-420/Audriva/pull/27); closes #21.
 
+### Fixed
+
+- **Flaky status test on slow runners:** the unit tests that expect a reply from the fake Eclipse server now pass a 5-second client deadline instead of relying on the short default (150–1500 ms), so a slow first run cannot fail with "Pipe is broken" ([#25](https://github.com/6sEvEn-420/Audriva/issues/25)). No app code changed.
+
 ## 0.7.0 — Accessible slider, remembered input gain and the 3D site
 
 ### Added

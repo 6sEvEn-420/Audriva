@@ -11,6 +11,9 @@ namespace Audriva.Tests;
 /// </summary>
 internal static class Program
 {
+    // Tests that expect a reply are not testing the deadline; give a slow first run room.
+    private const int ReplyTimeoutMs = 5000;
+
     private static int _passed;
     private static int _failed;
 
@@ -128,7 +131,7 @@ internal static class Program
         await RunFakeEclipseAsync(
             "{\"ok\":true,\"connected\":true,\"deviceName\":\"realme Buds Wireless 5 ANC\",\"batteryPercent\":85,\"charging\":false,\"ancMode\":\"NoiseCancellation\",\"ancLevel\":\"Deep\",\"eqPresetId\":2,\"error\":null}",
             req => cmd = req.GetProperty("cmd").GetString(),
-            () => status = TuneBridgeClient.TryGetStatus());
+            () => status = TuneBridgeClient.TryGetStatus(timeoutMs: ReplyTimeoutMs));
 
         AssertEq("status", cmd, "request cmd");
         Assert(status is not null, "status reply should parse");
@@ -157,7 +160,7 @@ internal static class Program
                 mode = req.GetProperty("mode").GetString();
                 level = req.GetProperty("level").GetString();
             },
-            () => status = TuneBridgeClient.TrySetAnc("Transparency", "Light"));
+            () => status = TuneBridgeClient.TrySetAnc("Transparency", "Light", timeoutMs: ReplyTimeoutMs));
 
         AssertEq("set_anc", cmd, "request cmd");
         AssertEq("Transparency", mode, "request mode");
@@ -177,7 +180,7 @@ internal static class Program
         await RunFakeEclipseAsync(
             "{\"ok\":true,\"connected\":false,\"deviceName\":\"\",\"batteryPercent\":null,\"charging\":false,\"ancMode\":\"Unknown\",\"ancLevel\":\"None\",\"eqPresetId\":null,\"error\":null}",
             req => cmd = req.GetProperty("cmd").GetString(),
-            () => shown = TuneBridgeClient.TryShowWindow());
+            () => shown = TuneBridgeClient.TryShowWindow(timeoutMs: ReplyTimeoutMs));
         AssertEq("show", cmd, "request cmd");
         AssertEq(true, shown, "ok=true reply");
 
@@ -185,7 +188,7 @@ internal static class Program
         await RunFakeEclipseAsync(
             "{\"ok\":false,\"connected\":false,\"deviceName\":\"\",\"batteryPercent\":null,\"charging\":false,\"ancMode\":\"Unknown\",\"ancLevel\":\"None\",\"eqPresetId\":null,\"error\":\"Unknown command: show\"}",
             _ => { },
-            () => shown = TuneBridgeClient.TryShowWindow());
+            () => shown = TuneBridgeClient.TryShowWindow(timeoutMs: ReplyTimeoutMs));
         AssertEq(false, shown, "ok=false reply");
     }
 
