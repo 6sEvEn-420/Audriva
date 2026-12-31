@@ -113,7 +113,7 @@ A few things it does not do:
 
 No administrator rights, GPU, or internet connection are needed.
 
-Your Bluetooth adapter has to act as an **A2DP sink**, meaning it can receive audio from the phone, not just send PC audio to a speaker. Many adapters cannot do this. [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) lists the phones, adapters and Windows builds tested so far, and explains how to check your PC before installing.
+Your Bluetooth adapter has to act as an **A2DP sink**, meaning it can receive audio from the phone, not just send PC audio to a speaker. Many adapters cannot do this. [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) lists the phones, adapters and Windows builds tested so far, and explains how to check your PC before installing. The same check with what each result means is on the site: [A2DP sink check](https://6seven-420.github.io/Audriva/#a2dp-check).
 
 ---
 

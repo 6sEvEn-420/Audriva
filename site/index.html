@@ -150,6 +150,7 @@
         <a href="#how-it-works">How it works</a>
         <a href="#lab">Signal lab</a>
         <a href="#app">App</a>
+        <a href="#a2dp-check">A2DP check</a>
         <a href="#install">Install</a>
         <a href="#testers">Testers</a>
         <a href="#faq">FAQ</a>
@@ -170,6 +171,7 @@
         <a href="#how-it-works">How it works</a>
         <a href="#lab">Signal lab</a>
         <a href="#app">The app</a>
+        <a href="#a2dp-check">A2DP check</a>
         <a href="#install">Install</a>
         <a href="#testers">Testers wanted</a>
         <a href="#faq">FAQ</a>
@@ -290,12 +292,8 @@
             </ol>
             <div class="callout panel" data-reveal>
               <p class="panel-title">One hardware check — A2DP sink</p>
-              <p>Your Bluetooth adapter has to receive audio from the phone, not only send PC audio to headphones. Many adapters cannot do this, and no app can change that. Run this in PowerShell to check:</p>
-              <div class="command">
-                <pre><code id="cmd-a2dp">Get-PnpDevice -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -like '*A2DP SNK*' } | Select-Object Status, FriendlyName</code></pre>
-                <button type="button" class="copy-btn" data-copy-target="cmd-a2dp" aria-label="Copy A2DP check command" hidden>Copy</button>
-              </div>
-              <p>An entry with status <code>OK</code> and your phone's name means Windows has the sink service. <a href="https://github.com/6sEvEn-420/Audriva/blob/main/docs/COMPATIBILITY.md#how-to-check-before-you-install" rel="noopener">Check your adapter in the compatibility guide <span aria-hidden="true">↗</span></a></p>
+              <p>Your Bluetooth adapter has to receive audio from the phone, not only send PC audio to headphones. Many adapters cannot do this, and no app can change that.</p>
+              <p><a href="#a2dp-check">Check your adapter before installing <span aria-hidden="true">↓</span></a></p>
             </div>
           </div>
           <aside class="how-stage" aria-label="Live 3D rig status">
@@ -402,10 +400,61 @@
       </div>
     </section>
 
+    <section class="section opaque" id="a2dp-check" aria-labelledby="a2dp-title">
+      <div class="wrap">
+        <div class="section-head split-head">
+          <div>
+            <p class="section-label"><span>05</span>A2DP check</p>
+            <h2 id="a2dp-title">Will your PC <em>receive</em> the audio?</h2>
+          </div>
+          <p>Bluetooth adapters must support <strong>A2DP sink</strong> to receive audio from a phone. Many only send audio out. Check yours before you install — it takes one PowerShell command.</p>
+        </div>
+        <div class="check-grid">
+          <article class="install-card check-card" data-reveal>
+            <div class="card-head">
+              <h3>Run this in PowerShell</h3>
+              <span class="tag">Read-only</span>
+            </div>
+            <ol class="install-steps">
+              <li>Pair your phone in <strong>Settings → Bluetooth &amp; devices</strong> and turn on media audio for it.</li>
+              <li>Run the command:
+                <div class="command">
+                  <pre><code id="cmd-a2dp-check">Get-PnpDevice -ErrorAction SilentlyContinue |
+    Where-Object { $_.FriendlyName -like '*A2DP SNK*' } |
+    Select-Object Status, FriendlyName</code></pre>
+                  <button type="button" class="copy-btn" data-copy-target="cmd-a2dp-check" aria-label="Copy A2DP sink check command" hidden>Copy</button>
+                </div>
+              </li>
+              <li>Compare the output with the three outcomes in this section.</li>
+            </ol>
+            <p class="small">No install and no admin rights: the command only reads the device list Windows already keeps. It changes nothing.</p>
+          </article>
+          <div class="check-results">
+            <article class="check-result check-ok" data-reveal>
+              <p class="feature-tag">Status <code>OK</code> and your phone's name</p>
+              <h3>Your adapter can receive phone audio</h3>
+              <p>Windows has the sink service for that phone. Audriva should list it in <strong>Audio devices</strong> and connect.</p>
+            </article>
+            <article class="check-result" data-reveal>
+              <p class="feature-tag">No entry, or a red status</p>
+              <h3>The adapter or driver has no A2DP sink</h3>
+              <p>Audriva cannot change that. A USB Bluetooth adapter that supports A2DP sink, or a newer driver from the PC maker, may work. The <a href="https://github.com/6sEvEn-420/Audriva/blob/main/docs/COMPATIBILITY.md" rel="noopener">compatibility guide <span aria-hidden="true">↗</span></a> lists the reasons it happens.</p>
+            </article>
+            <article class="check-result" data-reveal>
+              <p class="feature-tag">Entry appears, but the phone is not in Audriva</p>
+              <h3>Check pairing and media audio</h3>
+              <p>Remove the pairing on both devices, pair again, turn media audio on, then click <strong>Scan</strong> in Audriva. Close any earbuds or speaker the phone is already sending audio to.</p>
+            </article>
+          </div>
+        </div>
+        <p class="check-links">Still unsure? Read the <a href="https://github.com/6sEvEn-420/Audriva/blob/main/docs/COMPATIBILITY.md#how-to-check-before-you-install" rel="noopener">full A2DP sink guide <span aria-hidden="true">↗</span></a>, or ask in the <a href="https://github.com/6sEvEn-420/Audriva/issues/23" rel="noopener">testers thread <span aria-hidden="true">↗</span></a> and include what the command printed.</p>
+      </div>
+    </section>
+
     <section class="section opaque section-alt" id="install" aria-labelledby="install-title">
       <div class="wrap">
         <div class="section-head">
-          <p class="section-label"><span>05</span>Get Audriva</p>
+          <p class="section-label"><span>06</span>Get Audriva</p>
           <h2 id="install-title">Download, extract, <em>install.</em></h2>
           <p>Everything installs for your user account under <code>%LOCALAPPDATA%\Programs\Audriva</code>. No administrator rights are needed.</p>
         </div>
@@ -462,7 +511,7 @@
     <section class="section opaque testers-band" id="testers" aria-labelledby="testers-title">
       <div class="wrap testers-grid">
         <div data-reveal>
-          <p class="section-label"><span>06</span>Testers wanted</p>
+          <p class="section-label"><span>07</span>Testers wanted</p>
           <h2 id="testers-title">Tested on one laptop, <em>one phone, one adapter.</em></h2>
           <p>Audriva works on the setup it was built on. It needs a few more reports before the next person can be sure it will work on theirs. You do not need a Bluetooth adapter to help.</p>
           <div class="hero-actions">
@@ -488,7 +537,7 @@
     <section class="section opaque" id="faq" aria-labelledby="faq-title">
       <div class="wrap faq-wrap">
         <div class="section-head">
-          <p class="section-label"><span>07</span>Questions</p>
+          <p class="section-label"><span>08</span>Questions</p>
           <h2 id="faq-title">Straight <em>answers.</em></h2>
         </div>
         <div class="faq-list">
@@ -531,7 +580,7 @@
     <section class="final-cta opaque" aria-labelledby="final-title">
       <div class="wrap final-inner">
         <div>
-          <p class="section-label"><span>08</span>Ready when you are</p>
+          <p class="section-label"><span>09</span>Ready when you are</p>
           <h2 id="final-title">Phone audio, <em>mixed into</em> your PC.</h2>
           <p>Free, open source, and built for Windows 10/11 x64.</p>
         </div>

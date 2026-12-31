@@ -29,7 +29,7 @@ Get-PnpDevice -ErrorAction SilentlyContinue |
     Select-Object Status, FriendlyName
 ```
 
-An `OK` entry with the phone's name means the sink service is present. The full check is in the [compatibility guide](https://github.com/6sEvEn-420/Audriva/blob/main/docs/COMPATIBILITY.md).
+An `OK` entry with the phone's name means the sink service is present. The same check with what each outcome means is on the [site](https://6seven-420.github.io/Audriva/#a2dp-check), and the full check is in the [compatibility guide](https://github.com/6sEvEn-420/Audriva/blob/main/docs/COMPATIBILITY.md).
 
 ## Let Windows do the receiving: AudioPlaybackConnection
 

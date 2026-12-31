@@ -31,6 +31,8 @@ Many Bluetooth adapters only work as a source. They can send PC audio to a speak
 
    An entry with status `OK` and the phone name means Windows has the sink service for that phone.
 
+   The same check, with what each outcome means, is on the [website](https://6seven-420.github.io/Audriva/#a2dp-check).
+
 Common reasons it does not work:
 
 - The Bluetooth adapter is old, or its driver does not include the sink service.
