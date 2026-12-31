@@ -31,6 +31,8 @@ Everyone taking part in this project follows the [Code of Conduct](CODE_OF_CONDU
 - **bug**: something does not work as it should.
 - **enhancement**: a new feature or an improvement to an existing one.
 - **good first issue**: a small task for someone new to the project.
+- **advanced**: a larger task that needs design, careful testing and review; good for experienced contributors. Browse the open [advanced issues](https://github.com/6sEvEn-420/Audriva/issues?q=is%3Aissue+is%3Aopen+label%3Aadvanced).
+- **help wanted**: open tasks the maintainer would like help with, of any size.
 - **needs hardware test**: the change needs checking on a real phone or Bluetooth adapter before it can be closed.
 - **testing**: help verifying installs, UI and features without a code change.
 

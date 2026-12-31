@@ -11,7 +11,7 @@ How issues, pull requests, access and releases are handled. For the release mech
 ## Triage
 
 1. Thank the reporter and ask for anything missing (Windows build, adapter, phone, version).
-2. Add labels: `bug`, `enhancement`, `documentation`, `needs hardware test`, `testing`, `good first issue` or `help wanted`.
+2. Add labels: `bug`, `enhancement`, `documentation`, `needs hardware test`, `testing`, `good first issue`, `help wanted` or `advanced` (larger task that needs design, careful testing and review).
 3. If a report needs hardware, point to the [hardware report form](https://github.com/6sEvEn-420/Audriva/issues/new?template=hardware_report.yml) and the matching open issue (#3, #4, #5). Clean-VM and feature results arrive through the [test report form](https://github.com/6sEvEn-420/Audriva/issues/new?template=test_report.yml) and the pinned [testers issue #23](https://github.com/6sEvEn-420/Audriva/issues/23); confirm them, record clean-VM results in [QA-CHECKLIST.md](QA-CHECKLIST.md), and add testers to [CONTRIBUTORS.md](../CONTRIBUTORS.md) when they want credit.
 4. Reproduce when possible. Move confirmed results into [COMPATIBILITY.md](COMPATIBILITY.md) with edition/build, adapter, phone and Audriva version. Never add a row from an unconfirmed guess.
 
