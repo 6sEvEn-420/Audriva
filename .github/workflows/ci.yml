@@ -40,6 +40,6 @@ jobs:
           name: Audriva-win-x64
           path: |
             artifacts/win-x64/Audriva.exe
-            artifacts/win-x64/Audriva.exe.sha256
+            artifacts/win-x64/*.sha256
             artifacts/win-x64/Audriva-*.zip
           if-no-files-found: error

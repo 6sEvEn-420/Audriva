@@ -144,12 +144,12 @@ Steps for both tracks are in [docs/TESTING.md](docs/TESTING.md). Share results i
 
 ### Option A — Download a release (recommended)
 
-1. Open [Releases](https://github.com/6sEvEn-420/Audriva/releases) and download the `Audriva-<version>.zip` asset (for example `Audriva-0.7.0.zip`). Extract it into a folder. It contains `Audriva.exe`, `Audriva.exe.sha256`, `Install-Audriva.ps1`, and `Uninstall-Audriva.ps1`. If you prefer separate downloads, the same four files are listed under the release's Assets too; put them in one folder.
-2. Check the file hash (optional, but recommended):
+1. Open [Releases](https://github.com/6sEvEn-420/Audriva/releases) and download the `Audriva-<version>.zip` asset (for example `Audriva-0.7.0.zip`). Extract it into a folder. It contains `Audriva.exe`, `Install-Audriva.ps1`, `Uninstall-Audriva.ps1`, and a `.sha256` file for each. If you prefer separate downloads, the same six files are listed under the release's Assets too; put them in one folder.
+2. Check the file hashes (optional, but recommended):
    ```powershell
    Get-FileHash .\Audriva.exe -Algorithm SHA256
    ```
-   The result must match the value in `Audriva.exe.sha256`. Letter case does not matter: `Get-FileHash` prints the hash in uppercase, and the `.sha256` file uses lowercase.
+   The result must match the value in `Audriva.exe.sha256`. Letter case does not matter: `Get-FileHash` prints the hash in uppercase, and the `.sha256` file uses lowercase. The scripts have hash files too: compare `Get-FileHash .\Install-Audriva.ps1 -Algorithm SHA256` with `Install-Audriva.ps1.sha256`, and the same for `Uninstall-Audriva.ps1`.
 3. If you do not have the runtime yet, install [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0).
 4. From the folder with the files, register Audriva with Windows (Start Menu, `Win+R`, Installed apps):
    ```powershell
@@ -247,6 +247,7 @@ Start with the group that matches your symptom.
 | PowerShell says running scripts is disabled on this system | Run `Set-ExecutionPolicy -Scope Process Bypass -Force` in the same PowerShell window first. It applies only to that window. See step 4 of [Option A](#option-a--download-a-release-recommended). |
 | Installer says Audriva is already running | Right-click the Audriva tray icon → **Quit**, then run `.\Install-Audriva.ps1` again. |
 | Installer says it cannot find `Audriva.exe` | Extract the whole zip, or put `Install-Audriva.ps1` in the same folder as `Audriva.exe`. To use a file elsewhere: `.\Install-Audriva.ps1 -SourceExe C:\path\Audriva.exe`. |
+| Installer says `Uninstall-Audriva.ps1` was not found | Extract the whole release zip, or put `Install-Audriva.ps1` and `Uninstall-Audriva.ps1` in the same folder. The installer stops before changing anything. |
 | Launch fails asking for .NET | Install the **.NET 10 Desktop Runtime (x64)** from Microsoft. |
 | `winget install Audriva.Audriva` finds no package | The package is still pending review in [microsoft/winget-pkgs#519988](https://github.com/microsoft/winget-pkgs/pull/519988). Use Option A or Option B until it is merged. See [Option C](#option-c--install-with-winget). |
 
@@ -324,7 +325,7 @@ Yes, under the MIT License. See [Notice and license](#notice-and-license) and [L
 
 ## Building and verification
 
-Continuous integration runs on every push to `main` and every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)). It builds the solution, runs the unit tests and static quality checks, and publishes `Audriva.exe`, `Audriva.exe.sha256` and the one-download `Audriva-<version>.zip` bundle as build artifacts.
+Continuous integration runs on every push to `main` and every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)). It builds the solution, runs the unit tests and static quality checks, and publishes `Audriva.exe`, the `.sha256` files for the exe and both scripts, and the one-download `Audriva-<version>.zip` bundle as build artifacts.
 
 CodeQL ([.github/workflows/codeql.yml](.github/workflows/codeql.yml)) scans the C# code and workflow files on pushes to `main`, on pull requests, and weekly. Dependabot ([.github/dependabot.yml](.github/dependabot.yml)) opens weekly pull requests when a GitHub Action or a .NET dependency has a new version.
 
@@ -432,7 +433,7 @@ For the internal design, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - **No elevated permissions:** runs strictly as `asInvoker`.
 - **Single-instance safety:** uses the `Local\Audriva` mutex and activates the running window on duplicate launches.
 - **No third-party dependencies:** built only on .NET 10, WinForms, WinRT Bluetooth APIs, documented Win32/COM interfaces, and the UI Automation provider interfaces bundled with the .NET Desktop Runtime.
-- **Verifiable releases:** every release ships `Audriva.exe.sha256` for hash checking.
+- **Verifiable releases:** every release ships `.sha256` files for `Audriva.exe` and both PowerShell scripts.
 
 Found a security problem? Report it privately; see [SECURITY.md](SECURITY.md).
 

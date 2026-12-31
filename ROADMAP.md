@@ -18,7 +18,7 @@ Confirmed reports go into [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). Reliab
 
 - Get the winget package through review so `winget install Audriva.Audriva` works.
 - Choose a code-signing path (SignPath Foundation or a certificate) and sign release builds when available.
-- Keep shipping `Audriva.exe.sha256` and test each minor release on a clean Windows VM ([volunteer steps](docs/TESTING.md), [testers wanted #23](https://github.com/6sEvEn-420/Audriva/issues/23)).
+- Keep shipping `.sha256` files for the app and both scripts and test each minor release on a clean Windows VM ([volunteer steps](docs/TESTING.md), [testers wanted #23](https://github.com/6sEvEn-420/Audriva/issues/23)).
 - Keep the README, social preview and 3D overview image consistent.
 
 ### Tests and contributor docs

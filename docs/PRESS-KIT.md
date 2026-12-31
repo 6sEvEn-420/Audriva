@@ -47,7 +47,7 @@ Audriva is a Bluetooth audio relay for Windows 10 and 11 (x64). Pair a phone, op
 
 - **A2DP sink is required.** Many Bluetooth adapters can only send PC audio to headphones; they cannot receive audio from a phone. No app can change that. The [compatibility guide](COMPATIBILITY.md#how-to-check-before-you-install) explains how to check before installing.
 - **One hardware setup confirmed so far:** Windows 11 build 26300, MediaTek MT7921 Bluetooth adapter, Nothing Phone (4a) Pro. Windows 10, USB adapters and other Android phones are open testing requests ([testers thread #23](https://github.com/6sEvEn-420/Audriva/issues/23), [TESTING.md](TESTING.md)).
-- **Unsigned executable.** The release includes `Audriva.exe.sha256`; SmartScreen may warn on first run.
+- **Unsigned executable.** The release includes `.sha256` files for `Audriva.exe` and both PowerShell scripts; SmartScreen may warn on first run.
 - **Windows x64 only.** No ARM64 build. iPhones are not tested and do not normally send audio to a PC as an A2DP source.
 - **One phone at a time.** It is a relay for one phone stream, not a general-purpose audio mixer or router.
 - **Winget is pending.** `winget install Audriva.Audriva` works only after the pull request is merged; the current site says so.

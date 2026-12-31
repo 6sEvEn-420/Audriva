@@ -50,17 +50,25 @@ $version = $Matches[1]
 $installer = Join-Path $PSScriptRoot 'Install-Audriva.ps1'
 $uninstaller = Join-Path $PSScriptRoot 'Uninstall-Audriva.ps1'
 $zip = Join-Path $output "Audriva-$version.zip"
-$bundleFiles = @($exe, $hashFile, $installer, $uninstaller)
-foreach ($file in $bundleFiles) {
+foreach ($file in @($exe, $hashFile, $installer, $uninstaller)) {
     if (-not (Test-Path -LiteralPath $file)) {
         throw "Release bundle is missing a required file: $file"
     }
 }
 
+$installHashFile = Join-Path $output 'Install-Audriva.ps1.sha256'
+$uninstallHashFile = Join-Path $output 'Uninstall-Audriva.ps1.sha256'
+$installHash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+$uninstallHash = (Get-FileHash -LiteralPath $uninstaller -Algorithm SHA256).Hash.ToLowerInvariant()
+Set-Content -LiteralPath $installHashFile -Value "$installHash  Install-Audriva.ps1" -Encoding Ascii -NoNewline
+Set-Content -LiteralPath $uninstallHashFile -Value "$uninstallHash  Uninstall-Audriva.ps1" -Encoding Ascii -NoNewline
+
+$bundleFiles = @($exe, $hashFile, $installer, $installHashFile, $uninstaller, $uninstallHashFile)
+
 Compress-Archive -LiteralPath $bundleFiles -DestinationPath $zip -Force
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$expected = @('Audriva.exe', 'Audriva.exe.sha256', 'Install-Audriva.ps1', 'Uninstall-Audriva.ps1')
+$expected = @('Audriva.exe', 'Audriva.exe.sha256', 'Install-Audriva.ps1', 'Install-Audriva.ps1.sha256', 'Uninstall-Audriva.ps1', 'Uninstall-Audriva.ps1.sha256')
 $archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
 try {
     $entries = @($archive.Entries | ForEach-Object { $_.FullName })
@@ -77,7 +85,7 @@ Write-Host ''
 Write-Host 'Audriva release build complete:' -ForegroundColor Green
 Write-Host $exe
 Write-Host "SHA-256 : $hash"
-Write-Host "Hashfile: $hashFile"
+Write-Host "Hashfiles: $hashFile, $installHashFile, $uninstallHashFile"
 Write-Host "Zip     : $zip"
 Write-Host 'Requires the .NET 10 Desktop Runtime (x64).'
 Write-Host 'This release does not create application diagnostic logs.'

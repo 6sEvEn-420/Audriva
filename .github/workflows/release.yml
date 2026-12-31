@@ -68,6 +68,22 @@ jobs:
       - name: Publish release binary
         run: .\Build-Release.ps1
 
+      - name: Verify release hashes
+        shell: pwsh
+        run: |
+          $pairs = @(
+            @('artifacts/win-x64/Audriva.exe', 'artifacts/win-x64/Audriva.exe.sha256'),
+            @('Install-Audriva.ps1', 'artifacts/win-x64/Install-Audriva.ps1.sha256'),
+            @('Uninstall-Audriva.ps1', 'artifacts/win-x64/Uninstall-Audriva.ps1.sha256')
+          )
+          foreach ($pair in $pairs) {
+            $actual = (Get-FileHash -LiteralPath $pair[0] -Algorithm SHA256).Hash.ToLowerInvariant()
+            $recorded = ((Get-Content -LiteralPath $pair[1] -Raw).Trim() -split '\s+')[0]
+            if ($actual -ne $recorded) {
+              throw "SHA-256 mismatch for $($pair[0])."
+            }
+          }
+
       - name: Create GitHub Release and attach assets
         shell: pwsh
         env:
@@ -100,7 +116,7 @@ jobs:
 
           ---
 
-          **Download:** `Audriva-<version>.zip` has all four files in one download: `Audriva.exe` (needs the .NET 10 Desktop Runtime x64), `Audriva.exe.sha256`, `Install-Audriva.ps1` and `Uninstall-Audriva.ps1`. The same files are also attached individually. See the README for install steps.
+          **Download:** `Audriva-<version>.zip` has all six files in one download: `Audriva.exe` (needs the .NET 10 Desktop Runtime x64), `Audriva.exe.sha256`, `Install-Audriva.ps1`, `Install-Audriva.ps1.sha256`, `Uninstall-Audriva.ps1` and `Uninstall-Audriva.ps1.sha256`. The same files are also attached individually. See the README for install steps.
           '@
           $notes = (($lines[$start..($end - 1)] -join "`n").TrimEnd()) + "`n" + $footer + "`n"
           $notesPath = Join-Path $PWD 'release-notes.md'
@@ -111,7 +127,9 @@ jobs:
             artifacts/win-x64/Audriva.exe `
             artifacts/win-x64/Audriva.exe.sha256 `
             Install-Audriva.ps1 `
+            artifacts/win-x64/Install-Audriva.ps1.sha256 `
             Uninstall-Audriva.ps1 `
+            artifacts/win-x64/Uninstall-Audriva.ps1.sha256 `
             --title "Audriva $version" `
             --notes-file $notesPath `
             --verify-tag

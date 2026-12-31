@@ -9,11 +9,13 @@ Releases come from `main` only. If you are not a maintainer, you can skip this p
 1. Update the version numbers and `CHANGELOG.md` in one commit.
 2. Create an annotated tag named `vX.Y.Z` (for example `v0.5.0`) and push it.
 3. The `Release` workflow ([.github/workflows/release.yml](.github/workflows/release.yml)) runs on any `v*` tag. First it checks that the tag matches `<Version>` in `Audriva.csproj` and `$appVersion` in `Install-Audriva.ps1`. Then it builds, runs `Test-Quality.ps1` and `Test-StaticQuality.py`, publishes with `Build-Release.ps1`, and creates a GitHub Release with the matching `CHANGELOG.md` section as notes and these assets:
-   - `Audriva-X.Y.Z.zip` (all four files below in one archive)
+   - `Audriva-X.Y.Z.zip` (all six files below in one archive)
    - `Audriva.exe`
    - `Audriva.exe.sha256`
    - `Install-Audriva.ps1`
+   - `Install-Audriva.ps1.sha256`
    - `Uninstall-Audriva.ps1`
+   - `Uninstall-Audriva.ps1.sha256`
 4. Check the result on the Releases page.
 
 The `CI` workflow ([.github/workflows/ci.yml](.github/workflows/ci.yml)) should be green on `main` before you tag.
@@ -68,7 +70,7 @@ Run these on Windows with the .NET 10 SDK. All must pass:
 # Build with 0 warnings and 0 errors
 dotnet build Audriva.sln -c Release
 
-# 88 static checks plus the unit tests (reported as check 89), then publish artifacts\win-x64\Audriva.exe and .sha256
+# 88 static checks plus the unit tests (reported as check 89), then publish artifacts\win-x64\Audriva.exe and the three .sha256 files
 .\Test-Quality.ps1 -Build
 
 # Cross-platform Python static checks (93 checks, Python 3.9+)
@@ -127,17 +129,21 @@ Keep the file in UTF-8 without a byte order mark (`Set-Content -Encoding utf8NoB
 Open the [Releases page](https://github.com/6sEvEn-420/Audriva/releases) and confirm:
 
 - Title is `Audriva X.Y.Z`, tag is `vX.Y.Z`, and it is not a draft or pre-release.
-- Assets are `Audriva-X.Y.Z.zip` plus `Audriva.exe`, `Audriva.exe.sha256`, `Install-Audriva.ps1` and `Uninstall-Audriva.ps1`. Extract the zip and confirm it contains exactly those four files at the top level.
+- Assets are `Audriva-X.Y.Z.zip` plus `Audriva.exe`, `Audriva.exe.sha256`, `Install-Audriva.ps1`, `Install-Audriva.ps1.sha256`, `Uninstall-Audriva.ps1` and `Uninstall-Audriva.ps1.sha256`. Extract the zip and confirm it contains exactly those six files at the top level.
 - The notes read correctly.
 
-Then check the hash. Download both assets and compare:
+Then check the hashes. Download the assets and compare:
 
 ```powershell
 Get-FileHash .\Audriva.exe -Algorithm SHA256
 Get-Content .\Audriva.exe.sha256
+Get-FileHash .\Install-Audriva.ps1 -Algorithm SHA256
+Get-Content .\Install-Audriva.ps1.sha256
+Get-FileHash .\Uninstall-Audriva.ps1 -Algorithm SHA256
+Get-Content .\Uninstall-Audriva.ps1.sha256
 ```
 
-Both hashes must match (letter case does not matter). Also install the release on a clean Windows PC or VM once per MINOR version: extract `Audriva-X.Y.Z.zip` to one folder and run `.\Install-Audriva.ps1` (it finds `Audriva.exe` next to it), start Audriva, and connect a phone. Record the VM/PC details and result in the release notes or [docs/QA-CHECKLIST.md](docs/QA-CHECKLIST.md).
+Each hash must match its `.sha256` file (letter case does not matter). Also install the release on a clean Windows PC or VM once per MINOR version: extract `Audriva-X.Y.Z.zip` to one folder and run `.\Install-Audriva.ps1` (it finds `Audriva.exe` next to it), start Audriva, and connect a phone. Record the VM/PC details and result in the release notes or [docs/QA-CHECKLIST.md](docs/QA-CHECKLIST.md).
 
 ## Code signing
 
@@ -194,7 +200,9 @@ gh release create vX.Y.Z `
   artifacts/win-x64/Audriva.exe `
   artifacts/win-x64/Audriva.exe.sha256 `
   Install-Audriva.ps1 `
+  artifacts/win-x64/Install-Audriva.ps1.sha256 `
   Uninstall-Audriva.ps1 `
+  artifacts/win-x64/Uninstall-Audriva.ps1.sha256 `
   --title "Audriva X.Y.Z" `
   --notes-file notes.md `
   --verify-tag
@@ -219,7 +227,7 @@ gh release create vX.Y.Z `
 - [ ] Annotated tag `vX.Y.Z` pushed
 - [ ] `Release` workflow passed (tag matches the project and installer version)
 - [ ] Release notes from the changelog section read correctly
-- [ ] Assets present (`Audriva-X.Y.Z.zip` and the four individual files) and SHA-256 matches the downloaded exe
+- [ ] Assets present (`Audriva-X.Y.Z.zip` and the six individual files) and every `.sha256` file matches its download
 - [ ] Winget manifest for `X.Y.Z` added, validated and submitted to `microsoft/winget-pkgs`
 - [ ] Installer tested on a clean Windows PC or VM, with the result recorded
 - [ ] Signing status checked: signed and verified with `Get-AuthenticodeSignature`, or the unsigned gap stated in the notes

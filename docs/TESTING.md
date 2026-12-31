@@ -19,16 +19,18 @@ Audriva has been confirmed on one laptop, one Bluetooth adapter and one phone. M
    - `Audriva.exe`
    - `Audriva.exe.sha256`
    - `Install-Audriva.ps1`
+   - `Install-Audriva.ps1.sha256`
    - `Uninstall-Audriva.ps1`
+   - `Uninstall-Audriva.ps1.sha256`
 
-   The same four files are also attached separately if you want to test that path too.
+   The same six files are also attached separately if you want to test that path too.
 4. In PowerShell, in that folder, compare the hash with `Audriva.exe.sha256`:
 
    ```powershell
    Get-FileHash .\Audriva.exe -Algorithm SHA256
    ```
 
-   Letter case does not matter.
+   Letter case does not matter. The scripts have their own `.sha256` files too; compare `Install-Audriva.ps1` and `Uninstall-Audriva.ps1` the same way.
 5. Run the installer from the same folder:
 
    ```powershell
