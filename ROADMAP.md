@@ -25,7 +25,7 @@ Confirmed reports go into [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). Reliab
 
 - Keep good-first documentation and test tasks open for new contributors ([#7](https://github.com/6sEvEn-420/Audriva/issues/7), [#8](https://github.com/6sEvEn-420/Audriva/issues/8), [#10](https://github.com/6sEvEn-420/Audriva/issues/10), [#14](https://github.com/6sEvEn-420/Audriva/issues/14), [#15](https://github.com/6sEvEn-420/Audriva/issues/15), [#17](https://github.com/6sEvEn-420/Audriva/issues/17)).
 - Keep the version checks, Eclipse pipe tests and Input gain ceiling tests green as the code changes.
-- Offer larger, higher-impact work under the [advanced label](https://github.com/6sEvEn-420/Audriva/issues?q=is%3Aissue+is%3Aopen+label%3Aadvanced): connection controller refactor (#29), phone stream level meter (#30), default-output change recovery (#31) and the Narrator/NVDA flow (#32).
+- Offer larger, higher-impact work under the [advanced label](https://github.com/6sEvEn-420/Audriva/issues?q=is%3Aissue+is%3Aopen+label%3Aadvanced): connection controller refactor (#29), phone stream level meter (#30), default-output change recovery (#31), Narrator/NVDA flow (#32), power and Bluetooth radio lifecycle (#34), stuck Hands-Free call-mode detection (#35), copyable diagnostics report (#36), UI and accessibility test harness (#37), release provenance and SBOM (#38) and installer integration tests (#39).
 
 ## Next
 
