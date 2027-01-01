@@ -11,12 +11,14 @@ $volumePath = Join-Path $sourceDir 'AudioSessionVolumeController.cs'
 $togglePath = Join-Path $sourceDir 'PlanetToggle.cs'
 $sliderAutomationPath = Join-Path $sourceDir 'SliderAutomation.cs'
 $inputMemoryPath = Join-Path $sourceDir 'InputGainMemory.cs'
+$headsetPath = Join-Path $sourceDir 'HeadsetCallQualityMonitor.cs'
 $main = Get-Content $mainPath -Raw
 $program = Get-Content $programPath -Raw
 $volume = Get-Content $volumePath -Raw
 $toggle = Get-Content $togglePath -Raw
 $sliderAutomation = Get-Content $sliderAutomationPath -Raw
 $inputMemory = Get-Content $inputMemoryPath -Raw
+$headset = if (Test-Path $headsetPath) { Get-Content $headsetPath -Raw } else { '' }
 $project = [xml](Get-Content $projectPath -Raw)
 $manifest = [xml](Get-Content $manifestPath -Raw)
 $readme = Get-Content (Join-Path $root 'README.md') -Raw
@@ -135,6 +137,8 @@ Add-Check 'Status labels and Mute button expose clear accessible names' ((Contai
 Add-Check 'Slider accessibility uses the framework UIA reference without packages' ((Contains $project.OuterXml 'Microsoft.WindowsDesktop.App.WPF') -and (-not (Contains $project.OuterXml '<PackageReference')))
 Add-Check 'Remember input gain is opt-in and stored per phone' ((Contains $main '_rememberInputGain = _inputGainMemory.Enabled') -and (Contains $main 'ToggleRememberInputGain') -and (Contains $main '"Remember input gain per phone"') -and (Contains $main '_activeDeviceGainRestored') -and (Contains $main 'GetSavedPercent(_activeDeviceId)') -and (Contains $main 'SavePercent(_activeDeviceId, level)') -and (Contains $main 'snapshot = snapshot with { Volume = SliderToGain(savedPercent) }') -and (Contains $inputMemory 'RememberInputGain') -and (Contains $inputMemory 'InputGainLevels') -and (Contains $inputMemory 'SHA256.HashData') -and (Contains $inputMemory 'ClearSavedLevels') -and (Contains $inputMemory 'DeleteSubKeyTree'))
 Add-Check 'Remember input gain defaults off and clears levels when disabled' ((Contains $inputMemory 'if (!enabled)') -and (Contains $inputMemory 'if (percent < 0 || percent > 100 || !Enabled)') -and (Contains $inputMemory 'GetSavedPercent') -and (Contains $main 'if (_rememberInputGain && !string.IsNullOrWhiteSpace(_activeDeviceId))'))
+Add-Check 'Headset call-quality warning detects the paired Hands-Free microphone read-only' ((Contains $headset 'NamesReferToSameHeadset') -and (Contains $headset 'Hands-Free') -and (Contains $headset 'IAudioSessionManager2') -and (Contains $headset 'GetProcessId') -and (Contains $headset 'IsSystemSoundsSession') -and (Contains $headset 'Registry.LocalMachine') -and (-not ($headset -match 'SetDefaultEndpoint|SetMasterVolume|SetMute|IAudioEndpointVolume|SetEndpointVisibility')))
+Add-Check 'Headset call-quality warning is shown in the window with an accessible name' ((Contains $main 'Headset microphone in use') -and (Contains $main 'Bluetooth audio is in call quality') -and (Contains $main 'HeadsetCallQualityMonitor.Detect()') -and (Contains $main '_callQualityLabel.AccessibleName = "Audio quality warning"') -and (Contains $main '_callQualityLabel.AccessibleRole = AccessibleRole.Alert') -and (Contains $main '_headsetWarningTimer.Stop()') -and (Contains $main '_headsetWarningTimer.Dispose()'))
 
 $allSource = (Get-ChildItem $sourceDir -Filter '*.cs' | ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
 Add-Check 'No diagnostic logger references' (-not ($allSource -match 'DiagnosticLog|OpenCurrentLog|StreamWriter|FileStream'))

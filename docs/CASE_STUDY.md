@@ -75,7 +75,7 @@ The dark theme draws a procedural sky behind the header and a 220 ms Sun/Saturn 
 
 The repository ships with:
 
-- 93 Python static checks and 89 PowerShell checks (including 21 unit tests: 6 Eclipse IPC tests, 4 phone session matcher tests, 2 input gain ceiling tests, 3 input gain memory tests, 6 `TimedOperation` tests).
+- 96 Python static checks and 91 PowerShell checks (including 24 unit tests: 6 Eclipse IPC tests, 4 phone session matcher tests, 2 input gain ceiling tests, 3 headset call-quality matcher tests, 3 input gain memory tests, 6 `TimedOperation` tests).
 - GitHub Actions for build, test, static QA and release tagging, plus CodeQL and Dependabot.
 - A release workflow that checks the tag against `Audriva.csproj` and `Install-Audriva.ps1`, builds a single-file x64 exe, and attaches SHA-256 files with the install and uninstall scripts.
 - An installer that runs under the user's account, registers Start Menu and Installed apps entries, and cleans up after itself.
@@ -83,7 +83,7 @@ The repository ships with:
 
 ## Verification
 
-Verified on Windows 11 build 26300, a MediaTek MT7921 Bluetooth adapter and a Nothing Phone (4a) Pro. Tests cover the Eclipse IPC bridge, the phone session matcher, the Input gain ceiling mapping and memory, `TimedOperation` and static safety invariants.
+Verified on Windows 11 build 26300, a MediaTek MT7921 Bluetooth adapter and a Nothing Phone (4a) Pro. Tests cover the Eclipse IPC bridge, the phone session matcher, the headset call-quality matcher, the Input gain ceiling mapping and memory, `TimedOperation` and static safety invariants.
 
 Known limits are documented instead of hidden: only one hardware setup has been tested; Windows 10, USB adapters and other phones are open compatibility checks; the exe is unsigned and SmartScreen warns on first run; ARM64 is not supported.
 

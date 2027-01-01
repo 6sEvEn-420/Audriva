@@ -25,6 +25,9 @@ internal sealed class MainForm : Form
     private const int DwmwaColorDefault = unchecked((int)0xFFFFFFFF);
     private const int AudioSessionUnavailableRefreshMs = 5000;
     private const int AudioSessionAvailableRefreshMs = 1500;
+    private const int HeadsetWarningRefreshMs = 2000;
+    private const int CallQualityRow = 2;
+    private const string CallQualityWarningText = "Headset microphone in use — Bluetooth audio is in call quality";
     private const int DevModeClickThreshold = 13;
     private const long DevModeClickWindowMs = 650;
     private static readonly TimeSpan ConnectionOpenTimeout = TimeSpan.FromSeconds(12);
@@ -58,6 +61,7 @@ internal sealed class MainForm : Form
     private readonly Label _phoneVolumeValueLabel = new();
     private readonly Label _statusLabel = new();
     private readonly StatusIndicatorLabel _audioStatusLabel = new();
+    private readonly Label _callQualityLabel = new();
     private readonly ToolTip _toolTip = new();
     private readonly NotifyIcon _trayIcon;
     private readonly ContextMenuStrip _trayMenu = new();
@@ -74,6 +78,7 @@ internal sealed class MainForm : Form
     private readonly AudioSessionVolumeController _audioSessionVolume = new();
     private readonly InputGainMemory _inputGainMemory = new();
     private readonly System.Windows.Forms.Timer _audioSessionTimer = new() { Interval = AudioSessionUnavailableRefreshMs };
+    private readonly System.Windows.Forms.Timer _headsetWarningTimer = new() { Interval = HeadsetWarningRefreshMs };
     private readonly System.Windows.Forms.Timer _themeTransitionTimer = new() { Interval = 16 };
     private readonly Stopwatch _themeTransitionClock = new();
     private const double ThemeTransitionDurationMs = 220;
@@ -133,6 +138,8 @@ internal sealed class MainForm : Form
     private bool _isExiting;
     private bool _darkMode;
     private bool _audioSessionAvailable;
+    private bool _headsetCallQualityActive;
+    private string? _headsetCallQualityApp;
     private bool _phoneMuted;
     private bool _suppressVolumeEvents;
     private int _lastAppliedGainPercent = -1;
@@ -241,6 +248,7 @@ internal sealed class MainForm : Form
         _trayIcon.DoubleClick += (_, _) => RestoreFromTray();
 
         _audioSessionTimer.Tick += (_, _) => RefreshPhoneAudioSession();
+        _headsetWarningTimer.Tick += (_, _) => RefreshHeadsetCallQuality();
         _themeTransitionTimer.Tick += (_, _) => AdvanceThemeTransition();
         Shown += (_, _) =>
         {
@@ -398,6 +406,7 @@ internal sealed class MainForm : Form
         _events?.SuspendImmediately();
         _audioStatusLabel.IsPulsing = false;
         _audioSessionTimer.Stop();
+        _headsetWarningTimer.Stop();
 
         if (_themeTransitionTimer.Enabled)
         {
@@ -431,6 +440,11 @@ internal sealed class MainForm : Form
             RefreshPhoneAudioSession();
             _audioSessionTimer.Start();
             UpdateControls();
+        }
+        if (!_headsetWarningTimer.Enabled)
+        {
+            RefreshHeadsetCallQuality();
+            _headsetWarningTimer.Start();
         }
         ApplyAudioStatusColor();
     }
@@ -475,8 +489,9 @@ internal sealed class MainForm : Form
         {
             _bodyPanel.Padding = new Padding(S(22), 0, S(22), S(22));
             _bodyPanel.RowStyles[1].Height = S(54);
-            _bodyPanel.RowStyles[2].Height = S(38);
-            _bodyPanel.RowStyles[3].Height = S(52);
+            _bodyPanel.RowStyles[CallQualityRow].Height = _headsetCallQualityActive ? S(28) : 0;
+            _bodyPanel.RowStyles[3].Height = S(38);
+            _bodyPanel.RowStyles[4].Height = S(52);
         }
 
         if (_deviceGroup is not null)
@@ -541,7 +556,7 @@ internal sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 4,
+            RowCount = 5,
             Padding = new Padding(22, 0, 22, 22),
             AutoSize = false
         };
@@ -549,6 +564,7 @@ internal sealed class MainForm : Form
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 0));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
 
@@ -621,6 +637,18 @@ internal sealed class MainForm : Form
         buttons.Controls.AddRange([_connectButton, _disconnectButton, _refreshButton]);
         root.Controls.Add(buttons, 0, 1);
 
+        _callQualityLabel.Dock = DockStyle.Fill;
+        _callQualityLabel.Font = _smallFont;
+        _callQualityLabel.TextAlign = ContentAlignment.MiddleLeft;
+        _callQualityLabel.AutoEllipsis = true;
+        _callQualityLabel.Margin = Padding.Empty;
+        _callQualityLabel.Visible = false;
+        _callQualityLabel.Text = CallQualityWarningText;
+        _callQualityLabel.AccessibleName = "Audio quality warning";
+        _callQualityLabel.AccessibleRole = AccessibleRole.Alert;
+        _callQualityLabel.AccessibleDescription = CallQualityWarningText;
+        root.Controls.Add(_callQualityLabel, 0, CallQualityRow);
+
         var statusRow = new BufferedTableLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -642,7 +670,7 @@ internal sealed class MainForm : Form
         _audioStatusLabel.Text = "Standby";
         statusRow.Controls.Add(_statusLabel, 0, 0);
         statusRow.Controls.Add(_audioStatusLabel, 1, 0);
-        root.Controls.Add(statusRow, 0, 2);
+        root.Controls.Add(statusRow, 0, 3);
 
         var lower = new BufferedTableLayoutPanel
         {
@@ -721,7 +749,7 @@ internal sealed class MainForm : Form
         _settingsButton = settingsButton;
         settingsButton.LinkClicked += (_, _) => OpenSoundSettings();
         lower.Controls.Add(settingsButton, 1, 0);
-        root.Controls.Add(lower, 0, 3);
+        root.Controls.Add(lower, 0, 4);
 
         _toolTip.SetToolTip(_themeButton, _darkMode ? "Switch to light mode" : "Switch to dark mode");
         _toolTip.SetToolTip(_phoneVolumeTrackBar,
@@ -1556,6 +1584,10 @@ internal sealed class MainForm : Form
                 break;
             case Label statusLabel when statusLabel == _statusLabel:
                 statusLabel.BackColor = palette.Background;
+                break;
+            case Label callQualityLabel when callQualityLabel == _callQualityLabel:
+                callQualityLabel.BackColor = palette.Background;
+                callQualityLabel.ForeColor = palette.WarningStatus;
                 break;
             case Label:
                 control.ForeColor = palette.Muted;
@@ -2401,6 +2433,53 @@ internal sealed class MainForm : Form
         UpdateControls();
     }
 
+    private void RefreshHeadsetCallQuality()
+    {
+        if (_isExiting || IsDisposed || Disposing)
+            return;
+
+        HeadsetCallQualityMonitor.Snapshot snapshot;
+        try
+        {
+            snapshot = HeadsetCallQualityMonitor.Detect();
+        }
+        catch (Exception)
+        {
+            // The warning is a best-effort hint; an unexpected audio-stack failure stays silent.
+            snapshot = HeadsetCallQualityMonitor.Snapshot.None;
+        }
+
+        ApplyHeadsetCallQuality(snapshot);
+    }
+
+    private void ApplyHeadsetCallQuality(HeadsetCallQualityMonitor.Snapshot snapshot)
+    {
+        var active = snapshot.Active;
+        var appName = active && !string.IsNullOrWhiteSpace(snapshot.AppName) ? snapshot.AppName.Trim() : null;
+        if (_headsetCallQualityActive == active &&
+            string.Equals(_headsetCallQualityApp, appName, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        _headsetCallQualityActive = active;
+        _headsetCallQualityApp = appName;
+
+        var tooltip = active
+            ? (appName is null
+                ? "Another app is holding your Bluetooth headset's microphone, so Windows keeps the headset in Hands-Free call mode. Close that app, choose another microphone for it, or turn off Handsfree Telephony for the headset."
+                : $"{appName} is holding your Bluetooth headset's microphone, so Windows keeps the headset in Hands-Free call mode. Close it, choose another microphone for it, or turn off Handsfree Telephony for the headset.")
+            : string.Empty;
+        _callQualityLabel.AccessibleDescription = active ? $"{CallQualityWarningText}. {tooltip}" : CallQualityWarningText;
+        _toolTip.SetToolTip(_callQualityLabel, tooltip);
+        if (_bodyPanel is not null)
+        {
+            _bodyPanel.RowStyles[CallQualityRow].Height = active ? ScalePx(28) : 0;
+            _bodyPanel.PerformLayout();
+        }
+        _callQualityLabel.Visible = active;
+    }
+
+    private int ScalePx(float pixels) => (int)Math.Round(pixels * (DeviceDpi / 96f));
+
     private void SetToolTipIfChanged(Control control, ref string? lastText, string text)
     {
         if (string.Equals(lastText, text, StringComparison.Ordinal))
@@ -2698,9 +2777,11 @@ internal sealed class MainForm : Form
         _themeTransitionClock.Stop();
         _themeTransitionTimer.Dispose();
         _audioSessionTimer.Stop();
+        _headsetWarningTimer.Stop();
         StopDeviceWatcher();
         DisconnectActiveConnection();
         _audioSessionTimer.Dispose();
+        _headsetWarningTimer.Dispose();
         _audioSessionVolume.Dispose();
         _toolTip.Dispose();
         _trayIcon.Visible = false;

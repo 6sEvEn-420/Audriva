@@ -1,6 +1,6 @@
 # Audriva Architecture
 
-Audriva is a .NET 10 Windows Forms desktop app targeting `net10.0-windows10.0.19041.0` (`x64`). It has no third-party packages. A small console test project (`tests/Audriva.Tests`) covers the Eclipse IPC client, the phone session matcher, the Input gain ceiling mapping and optional memory, and timed operations.
+Audriva is a .NET 10 Windows Forms desktop app targeting `net10.0-windows10.0.19041.0` (`x64`). It has no third-party packages. A small console test project (`tests/Audriva.Tests`) covers the Eclipse IPC client, the phone session matcher, the headset call-quality matcher, the Input gain ceiling mapping and optional memory, and timed operations.
 
 ## Component map
 
@@ -13,6 +13,7 @@ Program.cs
       ├── AudioPlaybackConnection ──► connect, 12s open deadline and confirmation, bounded auto-reconnect (≤5)
       ├── TimedOperation ──► hard timeout/cancellation for OpenAsync, late-fault observation
       ├── AudioSessionVolumeController ──► Core Audio flat-vtable COM (phone A2DP input level/session only)
+      ├── HeadsetCallQualityMonitor ──► read-only Hands-Free microphone check for the call-quality warning
       ├── TuneBridgeClient ──► local pipe to Audriva Eclipse (headset battery, ANC, show)
       ├── ConstellationHeaderPanel / UniverseBodyPanel
       │    ├── ConstellationHeaderRenderer (live gradient + cached straight-alpha bitmap)
@@ -47,12 +48,19 @@ Program.cs
 - `FlatVolumeSlider` answers UI Automation's `WM_GETOBJECT` request with a raw provider implementing `IRawElementProviderSimple`, `IRangeValueProvider` and `IValueProvider`: slider control type, range 0-100, small change 1, large change 10, `N%` / `N% (muted)` value text, `Muted` item status when muted, and help text that states when the control is unavailable. Value, mute, enabled and focus changes raise UI Automation/MSAA notifications. Its MSAA accessible object reports the same role, value and description to older screen readers. The provider uses the `UIAutomationProvider`/`UIAutomationTypes` assemblies from the installed Windows Desktop runtime through a framework reference; no NuGet package or WPF UI is added.
 - Status labels set explicit accessible names (`Connection status: …`, `Audio status: …`); the Mute button exposes `Mute phone stream` / `Unmute phone stream` with a matching description.
 
+### Headset call-quality warning (`HeadsetCallQualityMonitor.cs`)
+
+- Classic Bluetooth headsets share one radio between A2DP stereo playback and the Hands-Free (call) microphone. Windows 11 switches a headset to Hands-Free mode (16 kHz mono) while any app holds its microphone open, and can stay there after the mic is released. Audriva checks for this while its window is visible so users do not blame the phone relay for call-quality sound.
+- Every 2 seconds the read-only monitor resolves the default render endpoint (`Role.Multimedia`), reads the friendly names of the default output and active capture endpoints from the audio-device registry (read-only), and matches a capture endpoint whose name marks it as Hands-Free (`Hands-Free` or `Hands Free`) with the same device name as the output after removing form-factor and profile suffixes (`Hands-Free AG Audio`, `Hands-Free HF Audio`, `Hands-Free`, `Stereo`, `Headset`). The pure name helpers (`NamesReferToSameHeadset`, `IsHandsFreeEndpointName`, `NormalizeHeadsetName`) are unit-tested without hardware.
+- A matched capture endpoint is opened only with `IAudioSessionManager2` to enumerate its sessions (flat COM vtables, same pattern as the phone controller). A non-expired session that is not the system-sounds session (PID 0) and not Audriva means another app is holding the headset microphone; the process name is read for the tooltip. The monitor never opens an audio stream, changes an endpoint, sets volume or mute, or writes anything.
+- The window shows **Headset microphone in use — Bluetooth audio is in call quality** in a dedicated warning row between the buttons and the status line (`AccessibleRole.Alert`, tooltip naming the holding app and the fixes). The row takes no space when clear. The timer runs only while the window is visible and stops when Audriva is hidden to the tray.
+
 ### Theme transitions and tray behaviour
 
 - The dark-mode sky gradient is painted live on each frame and ends on `currentBackground`, so there is no seam at any window size or animation frame.
 - Stars and deep-space objects are cached in a straight-alpha (`Format32bppArgb`) bitmap. Fading it with `ColorMatrix.Matrix33` only changes alpha, which avoids premultiplied RGB darkening.
 - During the 220 ms theme toggle, `ThemeCrossfadeOverlay` blends two offscreen snapshots with the live Sun ↔ Saturn toggle on top. Both bitmaps are disposed when the fade finishes.
-- When hidden to the tray (`!Visible`), `PauseAllWorkForTray()` stops visual timers, pauses the audio-session poll, and calls `ConstellationHeaderRenderer.ReleaseCache()` to free the cached bitmap. Showing the window again resumes the poll while connected.
+- When hidden to the tray (`!Visible`), `PauseAllWorkForTray()` stops visual timers, pauses the audio-session poll and the headset call-quality check, and calls `ConstellationHeaderRenderer.ReleaseCache()` to free the cached bitmap. Showing the window again resumes the checks.
 - High Contrast themes use `SystemColors` instead of the custom palettes and hide the sky and celestial events. With Windows animation effects off, the theme toggle is instant, the status dot does not pulse, and no celestial events run.
 - The Eclipse bridge (`TuneBridgeClient`) uses a local named pipe only. Each tray-menu query has one deadline covering connect, write and read, so a stalled companion app cannot block the UI thread.
 

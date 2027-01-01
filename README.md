@@ -93,6 +93,7 @@ A few things it does not do:
 | --- | --- |
 | Bluetooth relay | Event-driven `DeviceWatcher` discovery and an `AudioPlaybackConnection` lifecycle with a 12-second open deadline and state confirmation. Connect by double-clicking a row or pressing `Enter`. Remembers the last device, with opt-in auto-connect on launch and cancellable auto-reconnect (up to 5 attempts). |
 | Input gain | Controls the phone's hidden "A2DP SNK" capture input level (the device Windows lists as a microphone). Slider 100% maps to 90% of the Windows capture level, leaving headroom that reduces distortion, clipping and static. By default it resets to 100% when a connection starts; the tray option **Remember input gain per phone** restores a saved level per phone instead (off by default, and turning it off deletes the saved levels). The custom flat slider (`FlatVolumeSlider`) is labelled **Input gain**, dims when muted, and exposes a UI Automation slider role with its 0-100 value. If the capture endpoint is unavailable, it falls back to adjusting the phone's Core Audio session volume (`ISimpleAudioVolume`). Output endpoint master volume and other apps are never touched. |
+| Audio-quality warning | While the window is open, checks whether the Windows default output is a Bluetooth headset whose Hands-Free microphone is held open by another app (for example a dictation, voice-chat or browser app). If so, the window shows **Headset microphone in use — Bluetooth audio is in call quality**, and the tooltip names the app and explains how to restore stereo. Read-only: it never opens the microphone, changes devices or touches other apps. |
 | Controls and tray | `Segoe UI Variable` on Windows 11, a 6 px status dot (pulses amber only while connecting or retrying), and a flat owner-drawn device list with an empty state. Status labels and the Mute/Unmute button have explicit screen-reader names. The tray menu follows the app theme and includes quick-connect, `Auto-connect on launch`, `Remember input gain per phone`, `Start with Windows`, and `Check for updates`. With the Audriva Eclipse companion app running, it also shows headset battery and ANC controls over a local pipe. |
 | Deep-universe dark mode | A 55%-height procedural sky (`#05070C` → `#1E1E1E`), 420 stars placed deterministically, 3 constellations (`Cass`, `Cygnus`, `Sagitta`) and distant deep-space objects. Text and controls sit over a readability mask. |
 | Sun ↔ Saturn toggle | 220 ms smoothstep crossfade with interpolated sky gradient and matching Windows 11 title-bar colours. Pressing it again mid-transition reverses from the current state. |
@@ -339,11 +340,11 @@ Local commands:
 # Or open Audriva.sln in Visual Studio, or run dotnet build directly
 dotnet build Audriva.sln -c Release
 
-# Run all quality checks: 88 static checks plus the unit tests (reported as check 89)
+# Run all quality checks: 90 static checks plus the unit tests (reported as check 91)
 .\Test-Quality.ps1
 .\Test-Quality.ps1 -Build
 
-# Unit tests only (Eclipse IPC, session matcher, Input gain mapping and memory, timed operations; no hardware needed)
+# Unit tests only (Eclipse IPC, session matcher, headset call-quality matcher, Input gain mapping and memory, timed operations; no hardware needed)
 dotnet run --project tests\Audriva.Tests -c Release
 
 # Optional cross-platform Python static QA (requires Python 3.9+)
@@ -376,6 +377,7 @@ Audriva/
 │   ├── MainForm.cs                     # UI layout, Bluetooth, tray and theme state
 │   ├── BluetoothSource.cs              # Device list item record
 │   ├── AudioSessionVolumeController.cs # Flat-vtable Core Audio input level and session volume
+│   ├── HeadsetCallQualityMonitor.cs    # Read-only Hands-Free microphone check for the call-quality warning
 │   ├── InputGainMemory.cs              # Opt-in per-phone Input gain storage under HKCU
 │   ├── NotificationIdentity.cs         # Explicit AppUserModelID registration
 │   ├── SliderAutomation.cs             # UI Automation and MSAA provider for the Input gain slider
@@ -387,7 +389,7 @@ Audriva/
 │   ├── CelestialEventController.cs     # Rare celestial events and mascot Easter egg
 │   ├── StudioControls.cs               # Variable fonts, flat slider, status dot and list box
 │   └── TrayMenuRenderer.cs             # Themed tray context-menu renderer
-├── tests/Audriva.Tests/                # Unit tests for Eclipse IPC, session matcher, Input gain mapping and memory, timed operations
+├── tests/Audriva.Tests/                # Unit tests for Eclipse IPC, session and headset matchers, Input gain mapping and memory, timed operations
 ├── scripts/
 │   └── Get-RepoMetrics.ps1             # Public GitHub metrics snapshot (no in-app telemetry)
 ├── docs/
@@ -430,7 +432,7 @@ For the internal design, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Privacy and security
 
-- **Local only:** preferences live under `HKCU\Software\Audriva` (`DarkMode`, `LastDeviceId`, `AutoConnect`, `RememberInputGain`). While **Remember input gain per phone** is on, one percentage per phone is stored under `HKCU\Software\Audriva\InputGainLevels`, named with a SHA-256 hash of the device id; turning the option off deletes that subkey. Audriva also registers its notification identity under `HKCU\Software\Classes\AppUserModelId\Audriva.Audriva`, caches a copy of its own icon at `%LOCALAPPDATA%\Audriva\NotificationIcon.png`, and, only when **Start with Windows** is enabled, writes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Audriva`. It writes no other files and no logs, and no audio or usage data leaves your machine. It also reads the hidden A2DP SNK capture endpoint name from the system audio device registry (read-only) to find the phone's input level.
+- **Local only:** preferences live under `HKCU\Software\Audriva` (`DarkMode`, `LastDeviceId`, `AutoConnect`, `RememberInputGain`). While **Remember input gain per phone** is on, one percentage per phone is stored under `HKCU\Software\Audriva\InputGainLevels`, named with a SHA-256 hash of the device id; turning the option off deletes that subkey. Audriva also registers its notification identity under `HKCU\Software\Classes\AppUserModelId\Audriva.Audriva`, caches a copy of its own icon at `%LOCALAPPDATA%\Audriva\NotificationIcon.png`, and, only when **Start with Windows** is enabled, writes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Audriva`. It writes no other files and no logs, and no audio or usage data leaves your machine. It also reads audio endpoint names from the system audio device registry (read-only) to find the phone's input level and to detect when a headset microphone is holding the default output in call mode.
 - **No elevated permissions:** runs strictly as `asInvoker`.
 - **Single-instance safety:** uses the `Local\Audriva` mutex and activates the running window on duplicate launches.
 - **No third-party dependencies:** built only on .NET 10, WinForms, WinRT Bluetooth APIs, documented Win32/COM interfaces, and the UI Automation provider interfaces bundled with the .NET Desktop Runtime.

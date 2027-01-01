@@ -4,8 +4,8 @@ Audriva is a selected working name and has not undergone formal trademark cleara
 
 ## A. Automated checks in the source tree
 
-- [x] `python Test-StaticQuality.py` passes (93/93).
-- [x] PowerShell static checks plus the unit tests pass with `Test-Quality.ps1` (89/89: 88 static checks and the unit test run, 21 tests).
+- [x] `python Test-StaticQuality.py` passes (96/96).
+- [x] PowerShell static checks plus the unit tests pass with `Test-Quality.ps1` (91/91: 90 static checks and the unit test run, 24 tests).
 - [x] C# delimiter scan passed for all `.cs` files.
 - [x] Project and manifest XML parsed successfully.
 - [x] ICO resource directory and image offsets validated.
@@ -52,6 +52,7 @@ The static tests check source structure and safety invariants. They do not compi
 - [ ] At 100% Input gain (90% raw capture level), phone audio plays without static, distortion or clipping.
 - [ ] Change the phone's volume in the Windows Volume Mixer; Audriva's slider follows it on the next poll.
 - [ ] Mute and unmute while phone audio is playing; only the phone stream is silenced and resumed.
+- [ ] With the default output set to a Bluetooth headset, an app holding the headset microphone shows **Headset microphone in use — Bluetooth audio is in call quality** within a few seconds; the tooltip names the app, and closing that app clears the warning. The warning never changes volume, endpoints or other apps.
 
 ## D. Debugging and fault-injection tests
 

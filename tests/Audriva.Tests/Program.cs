@@ -34,6 +34,9 @@ internal static class Program
         await RunAsync("empty names and surrounding whitespace are handled safely", TestMusicSessionInputHandling);
         await RunAsync("capture level reads as input gain below the 90% ceiling", TestCaptureLevelToGain);
         await RunAsync("input gain never sets the capture level above the 90% ceiling", TestGainToCaptureLevel);
+        await RunAsync("headset call-quality warning matches the paired Hands-Free microphone", TestHeadsetCallQualityMatches);
+        await RunAsync("headset call-quality warning ignores other devices and non-Hands-Free endpoints", TestHeadsetCallQualityRejects);
+        await RunAsync("headset names normalize form factor and Hands-Free suffixes", TestHeadsetCallQualityNormalization);
         await RunAsync("input gain memory stores per-phone percentages when enabled", TestInputGainMemoryRoundTrip);
         await RunAsync("input gain memory validates percentages and ignores bad values", TestInputGainMemoryValidation);
         await RunAsync("input gain memory clears saved levels when disabled", TestInputGainMemoryClearOnDisable);
@@ -406,6 +409,59 @@ internal static class Program
             var actual = map(from);
             Assert(Math.Abs(actual - to) < 0.0001f, $"{label} {from}: expected '{to}', got '{actual}'");
         }
+    }
+
+    private static Task TestHeadsetCallQualityMatches()
+    {
+        Assert(HeadsetCallQualityMonitor.NamesReferToSameHeadset(
+            "Headphones (realme Buds Wireless 5 ANC)",
+            "Headset (realme Buds Wireless 5 ANC Hands-Free)"), "paired headset should match");
+        Assert(HeadsetCallQualityMonitor.NamesReferToSameHeadset(
+            "Headphones (Noah's AirPods Pro)",
+            "Headset (Noah's AirPods Pro Hands-Free)"), "paired AirPods should match");
+        Assert(HeadsetCallQualityMonitor.NamesReferToSameHeadset(
+            "Headset (Pixel Buds Pro 2)",
+            "Headset (Pixel Buds Pro 2 Hands-Free AG Audio)"), "Hands-Free AG Audio suffix should match");
+        Assert(HeadsetCallQualityMonitor.IsHandsFreeEndpointName("Headset (realme Buds Wireless 5 ANC Hands-Free)"),
+            "Hands-Free endpoint should be recognized");
+        Assert(HeadsetCallQualityMonitor.IsHandsFreeEndpointName("Microphone (Nothing Phone (4a) Pro Hands-Free HF Audio)"),
+            "Hands-Free HF Audio endpoint should be recognized");
+        return Task.CompletedTask;
+    }
+
+    private static Task TestHeadsetCallQualityRejects()
+    {
+        Assert(!HeadsetCallQualityMonitor.NamesReferToSameHeadset(
+            "Speakers (Realtek(R) Audio)", "Microphone Array (AMD Audio Device)"),
+            "internal audio devices should not match");
+        Assert(!HeadsetCallQualityMonitor.NamesReferToSameHeadset(
+            "Headphones (Pixel 8)", "Headset (Pixel 8a Hands-Free)"),
+            "similar device names should not match");
+        Assert(!HeadsetCallQualityMonitor.NamesReferToSameHeadset(
+            "Headphones (realme Buds Wireless 5 ANC)", "Microphone (realme Buds Wireless 5 ANC)"),
+            "a non-Hands-Free capture endpoint should not match");
+        Assert(!HeadsetCallQualityMonitor.NamesReferToSameHeadset(
+            "Headphones (X)", "Headset (Y Hands-Free)"),
+            "different headsets should not match");
+        Assert(!HeadsetCallQualityMonitor.IsHandsFreeEndpointName("Microphone Array (AMD Audio Device)"),
+            "ordinary microphones are not Hands-Free endpoints");
+        Assert(!HeadsetCallQualityMonitor.NamesReferToSameHeadset(null, "Headset (X Hands-Free)"),
+            "a missing output name should not match");
+        return Task.CompletedTask;
+    }
+
+    private static Task TestHeadsetCallQualityNormalization()
+    {
+        AssertEq("realme Buds Wireless 5 ANC",
+            HeadsetCallQualityMonitor.NormalizeHeadsetName("Headphones (realme Buds Wireless 5 ANC)"));
+        AssertEq("AirPods Pro",
+            HeadsetCallQualityMonitor.NormalizeHeadsetName("Headset (AirPods Pro Hands-Free AG Audio)"));
+        AssertEq("Pixel Buds",
+            HeadsetCallQualityMonitor.NormalizeHeadsetName("  headset (  Pixel   Buds  Hands-Free ) "));
+        AssertEq("Realtek(R) Audio",
+            HeadsetCallQualityMonitor.NormalizeHeadsetName("Speakers (Realtek(R) Audio)"));
+        AssertEq(string.Empty, HeadsetCallQualityMonitor.NormalizeHeadsetName(null));
+        return Task.CompletedTask;
     }
 
     private static Task TestInputGainMemoryClearOnDisable()
