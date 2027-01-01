@@ -268,6 +268,7 @@ Start with the group that matches your symptom.
 | Connected, but no sound from the PC | Check the Windows default playback device (speakers or headphones), the volume on the phone, and the volume on the PC. Click **Audio settings** in the app to open Windows Sound settings. |
 | Phone audio plays on the phone, not on the PC | Set the Bluetooth audio output on the phone to the PC. On some phones, turn off media audio for other paired devices or disconnect them. |
 | Sound is late or breaks up | Bluetooth audio has some delay. Move the phone closer, keep it in line of sight, and close other apps using Bluetooth audio. A busy 2.4 GHz Wi-Fi network can also cause dropouts. |
+| Phone audio sounds thin, mono or like a phone call | Bluetooth headphones switch to Hands-Free (call) mode while any app uses the headset microphone, which drops all PC output to 16 kHz mono. Close or reconfigure that app (voice chat, dictation, browser), pick another microphone for it, or turn off Handsfree Telephony for the headset in Devices and Printers → the headset's Properties → Services. Reconnect the headset if the sound does not switch back. |
 | Input gain slider and Mute are disabled | Windows has not listed an A2DP capture endpoint or audio session matching this phone name yet. Reconnect the phone and try again, or adjust the volume on the phone or with **Audio settings**. See [Phone volume limitation](#phone-volume-limitation). |
 
 ### App window and tray

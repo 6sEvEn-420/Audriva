@@ -17,6 +17,7 @@ All notable changes to **Audriva** are documented in this file.
 
 ### Fixed
 
+- **Call-quality audio troubleshooting:** the README now explains why phone audio can suddenly sound thin, mono or like a phone call: Bluetooth headphones drop to Hands-Free (call) mode while another app (voice chat, dictation, browser) holds the headset microphone, which limits all PC output to 16 kHz mono. The entry lists the fixes (reconfigure or close that app, pick another microphone, or turn off Handsfree Telephony for the headset) and notes that reconnecting the headset restores stereo. No app code changed.
 - **Flaky status test on slow runners:** the unit tests that expect a reply from the fake Eclipse server now pass a 5-second client deadline instead of relying on the short default (150–1500 ms), so a slow first run cannot fail with "Pipe is broken" ([#25](https://github.com/6sEvEn-420/Audriva/issues/25)). No app code changed.
 - **Docs consistency sweep:** removed closed issues from the roadmap, corrected the case-study test counts, added `InputGainMemory.cs`, `SliderAutomation.cs` and `TimedOperation.cs` to the README project tree, aligned the maintainer guide with squash merges, and corrected the reduced-motion wording on the site and docs (desktop shows a still 3D frame; the poster is for screens under 1024 px and WebGL failures). Also ticked the verified branch-protection and metrics items in the QA checklist. No app code changed.
 
