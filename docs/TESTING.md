@@ -75,7 +75,7 @@ Audriva has been confirmed on one laptop, one Bluetooth adapter and one phone. M
 - [ ] Phone audio and PC audio play at the same time; pausing and resuming on the phone works without restarting Audriva.
 - [ ] **Input gain** starts at 100% and changes only the phone stream. At 100% the hidden Windows `A2DP SNK` input is at 90%; at 50% it is at 45%. The Windows output volume and other apps do not change.
 - [ ] **Mute** / **Unmute** silences and restores only the phone stream.
-- [ ] With a Bluetooth headset as the Windows default output, have another app hold its microphone (for example a dictation or voice-chat app): the window shows **Headset microphone in use — Bluetooth audio is in call quality** within a few seconds, the tooltip names the app, and **How to fix** opens the steps to restore stereo. Close that app: the warning clears. The warning changes no volume, endpoint or other app.
+- [ ] With a Bluetooth headset as the Windows default output, have another app hold its microphone (for example a dictation or voice-chat app): the window shows **Headset microphone in use — Bluetooth audio is in call quality** within a few seconds, the tooltip names the app, and **How to fix** opens the steps to restore stereo in a dialog matching the current light or dark theme. Close that app: the warning clears. The warning changes no volume, endpoint or other app.
 - [ ] Disconnect and reconnect work; closing to the tray keeps the audio playing and stops polling until the window returns.
 - [ ] **Auto-connect on launch** reconnects to the last phone when Audriva starts.
 - [ ] Turning Bluetooth off and on recovers or offers a clear manual retry; reconnect attempts are bounded.

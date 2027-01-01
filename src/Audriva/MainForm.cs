@@ -20,9 +20,12 @@ internal sealed class MainForm : Form
     private const string RunRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const int DwmwaUseImmersiveDarkMode = 20;
     private const int DwmwaUseImmersiveDarkModeLegacy = 19;
+    private const int DwmwaWindowCornerPreference = 33;
+    private const int DwmwaBorderColor = 34;
     private const int DwmwaCaptionColor = 35;
     private const int DwmwaTextColor = 36;
     private const int DwmwaColorDefault = unchecked((int)0xFFFFFFFF);
+    private const int DwmwcpRound = 2;
     private const int AudioSessionUnavailableRefreshMs = 5000;
     private const int AudioSessionAvailableRefreshMs = 1500;
     private const int HeadsetWarningRefreshMs = 2000;
@@ -95,6 +98,7 @@ internal sealed class MainForm : Form
     private int _lastDwmDarkFlag = -1;
     private int _lastCaptionColorRef = int.MinValue;
     private int _lastTextColorRef = int.MinValue;
+    private int _lastBorderColorRef = int.MinValue;
     private ConstellationHeaderPanel? _headerPanel;
     private UniverseBodyPanel? _bodyPanel;
     private CelestialEventController? _events;
@@ -142,6 +146,7 @@ internal sealed class MainForm : Form
     private bool _audioSessionAvailable;
     private bool _headsetCallQualityActive;
     private string? _headsetCallQualityApp;
+    private bool _headsetCallQualityMultiple;
     private bool _phoneMuted;
     private bool _suppressVolumeEvents;
     private int _lastAppliedGainPercent = -1;
@@ -443,11 +448,7 @@ internal sealed class MainForm : Form
             _audioSessionTimer.Start();
             UpdateControls();
         }
-        if (!_headsetWarningTimer.Enabled)
-        {
-            RefreshHeadsetCallQuality();
-            _headsetWarningTimer.Start();
-        }
+        UpdateHeadsetWarningTimerState();
         ApplyAudioStatusColor();
     }
 
@@ -457,6 +458,7 @@ internal sealed class MainForm : Form
         // Freeze celestial animations and rarity cooldown immediately while minimized
         // to the taskbar (without releasing cached sky bitmap unless hidden to tray).
         _events?.SyncLifecycle();
+        UpdateHeadsetWarningTimerState();
         ApplyAudioStatusColor();
     }
 
@@ -1473,15 +1475,10 @@ internal sealed class MainForm : Form
 
             if (build >= 22000)
             {
-                // Blend smoothly between default light chrome and the abyssal sky top (#05070C).
+                // Blend smoothly between light chrome (matching the body) and the abyssal sky top (#05070C).
                 var blendedCaption = Blend(SystemColors.Control, ConstellationHeaderRenderer.SkyTopColor, _currentUniverseOpacity);
-                var defaultChrome = highContrast || (!_darkMode && transitionComplete);
-                var captionColor = defaultChrome
-                    ? DwmwaColorDefault
-                    : ToColorRef(blendedCaption);
-                var textColor = defaultChrome
-                    ? DwmwaColorDefault
-                    : ToColorRef(palette.Foreground);
+                var captionColor = highContrast ? DwmwaColorDefault : ToColorRef(blendedCaption);
+                var textColor = highContrast ? DwmwaColorDefault : ToColorRef(palette.Foreground);
 
                 if (captionColor != _lastCaptionColorRef)
                 {
@@ -1493,6 +1490,16 @@ internal sealed class MainForm : Form
                     _ = DwmSetWindowAttribute(Handle, DwmwaTextColor, ref textColor, sizeof(int));
                     _lastTextColorRef = textColor;
                 }
+
+                var borderColor = highContrast ? DwmwaColorDefault : ToColorRef(palette.Border);
+                if (borderColor != _lastBorderColorRef)
+                {
+                    _ = DwmSetWindowAttribute(Handle, DwmwaBorderColor, ref borderColor, sizeof(int));
+                    _lastBorderColorRef = borderColor;
+                }
+
+                var corners = DwmwcpRound;
+                _ = DwmSetWindowAttribute(Handle, DwmwaWindowCornerPreference, ref corners, sizeof(int));
             }
 
             if (dwmFlagChanged && result >= 0 && transitionComplete)
@@ -2462,6 +2469,22 @@ internal sealed class MainForm : Form
         UpdateControls();
     }
 
+    private void UpdateHeadsetWarningTimerState()
+    {
+        if (_isExiting || IsDisposed || Disposing)
+            return;
+        var shouldRun = Visible && WindowState != FormWindowState.Minimized;
+        if (shouldRun && !_headsetWarningTimer.Enabled)
+        {
+            RefreshHeadsetCallQuality();
+            _headsetWarningTimer.Start();
+        }
+        else if (!shouldRun && _headsetWarningTimer.Enabled)
+        {
+            _headsetWarningTimer.Stop();
+        }
+    }
+
     private void RefreshHeadsetCallQuality()
     {
         if (_isExiting || IsDisposed || Disposing)
@@ -2485,17 +2508,21 @@ internal sealed class MainForm : Form
     {
         var active = snapshot.Active;
         var appName = active && !string.IsNullOrWhiteSpace(snapshot.AppName) ? snapshot.AppName.Trim() : null;
+        var multiple = active && snapshot.Multiple;
         if (_headsetCallQualityActive == active &&
+            _headsetCallQualityMultiple == multiple &&
             string.Equals(_headsetCallQualityApp, appName, StringComparison.OrdinalIgnoreCase))
             return;
 
         _headsetCallQualityActive = active;
         _headsetCallQualityApp = appName;
+        _headsetCallQualityMultiple = multiple;
 
+        var closeClause = appName is null || !multiple
+            ? "Close it or choose another microphone for it"
+            : "Close them or choose another microphone for each";
         var tooltip = active
-            ? (appName is null
-                ? "Another app is holding your Bluetooth headset's microphone, so Windows keeps the headset in Hands-Free call mode. Close that app, choose another microphone for it, or turn off Handsfree Telephony for the headset."
-                : $"{appName} is holding your Bluetooth headset's microphone, so Windows keeps the headset in Hands-Free call mode. Close it, choose another microphone for it, or turn off Handsfree Telephony for the headset.")
+            ? $"{DescribeHeadsetHolder(withOpen: false)}. Windows keeps the headset in Hands-Free call mode until the microphone is released. {closeClause}, or turn off Handsfree Telephony for the headset."
             : string.Empty;
         _callQualityLabel.AccessibleDescription = active ? $"{CallQualityWarningText}. {tooltip}" : CallQualityWarningText;
         _toolTip.SetToolTip(_callQualityLabel, tooltip);
@@ -2508,21 +2535,30 @@ internal sealed class MainForm : Form
             _callQualityRow.Visible = active;
     }
 
+    private string DescribeHeadsetHolder(bool withOpen)
+    {
+        if (string.IsNullOrWhiteSpace(_headsetCallQualityApp))
+            return withOpen
+                ? "Another app is holding your Bluetooth headset's microphone open."
+                : "Another app is holding your Bluetooth headset's microphone";
+        var verb = _headsetCallQualityMultiple ? "are" : "is";
+        return withOpen
+            ? $"{_headsetCallQualityApp} {verb} holding your Bluetooth headset's microphone open."
+            : $"{_headsetCallQualityApp} {verb} holding your Bluetooth headset's microphone";
+    }
+
     private void ShowCallQualityHelp()
     {
-        var holder = string.IsNullOrWhiteSpace(_headsetCallQualityApp)
-            ? "Another app is holding your Bluetooth headset's microphone open."
-            : $"{_headsetCallQualityApp} is holding your Bluetooth headset's microphone open.";
-        var message =
-            $"{CallQualityWarningText}.{Environment.NewLine}{Environment.NewLine}" +
-            "Windows switches a Bluetooth headset to Hands-Free call mode (16 kHz mono) while any app uses its microphone, " +
-            $"so all PC audio sounds like a phone call. {holder}{Environment.NewLine}{Environment.NewLine}" +
-            "To restore full stereo sound:" + Environment.NewLine +
-            "1. Close that app, or choose another microphone in its input settings (built-in or USB)." + Environment.NewLine +
-            "2. Make the built-in microphone the default input in Windows Sound settings." + Environment.NewLine +
-            "3. If you only listen on the headset, turn off Handsfree Telephony for it in Devices and Printers → the headset's Properties → Services." + Environment.NewLine +
-            "4. If the sound does not return to normal, reconnect the headset.";
-        MessageBox.Show(this, message, "Audriva — Audio quality", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        using var dialog = new CallQualityHelpDialog(
+            _currentPalette,
+            _darkMode,
+            _bodyFont,
+            _semiBoldFont,
+            _smallFont,
+            DescribeHeadsetHolder(withOpen: true),
+            OpenSoundSettings,
+            DeviceDpi / 96f);
+        dialog.ShowDialog(this);
     }
 
     private int ScalePx(float pixels) => (int)Math.Round(pixels * (DeviceDpi / 96f));
@@ -2910,22 +2946,6 @@ internal sealed class MainForm : Form
             _readoutFont.Dispose();
         }
     }
-
-    private readonly record struct ThemePalette(
-        Color Background,
-        Color Surface,
-        Color Input,
-        Color Foreground,
-        Color Muted,
-        Color Border,
-        Color ButtonBackground,
-        Color ButtonHover,
-        Color Link,
-        Color ActiveLink,
-        Color NeutralStatus,
-        Color SuccessStatus,
-        Color WarningStatus,
-        Color ErrorStatus);
 
     private enum StatusTone
     {

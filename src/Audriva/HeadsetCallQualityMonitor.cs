@@ -21,6 +21,11 @@ internal static class HeadsetCallQualityMonitor
     private const string CaptureEndpointsKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Capture";
     private const string DeviceTypeValue = "{a45c254e-df1c-4efd-8020-67d146a850e0},2";
     private const string DeviceNameValue = "{b3f8fa53-0004-438e-9003-51a46e139bfc},6";
+    private const int DisplayNameCacheLimit = 64;
+
+    // Version-info reads touch the executable on disk, so cache display names by
+    // path. The cache stays tiny and is cleared if it ever fills up.
+    private static readonly Dictionary<string, string> DisplayNameCache = new(StringComparer.OrdinalIgnoreCase);
 
     private static readonly string[] HeadsetSuffixes =
     [
@@ -32,16 +37,18 @@ internal static class HeadsetCallQualityMonitor
         " Headset"
     ];
 
-    internal readonly record struct Snapshot(bool Active, string? AppName)
+    internal readonly record struct Snapshot(bool Active, string? AppName, bool Multiple = false)
     {
-        public static Snapshot None => new(false, null);
+        public static Snapshot None => new(false, null, false);
     }
 
     /// <summary>
     /// Returns Active when the default output is a Bluetooth headset and its
     /// paired Hands-Free capture endpoint has a non-system session. AppName is
-    /// the holding process name (for example "hex"), or null if it could not
-    /// be resolved.
+    /// the friendly display name of the app holding the microphone (for
+    /// example "Hex"), or a natural-language list if several apps hold it, or
+    /// null if no name could be resolved. It is always read from the PC and
+    /// the current audio sessions, never hard-coded.
     /// </summary>
     public static Snapshot Detect()
     {
@@ -122,7 +129,7 @@ internal static class HeadsetCallQualityMonitor
                                 continue;
 
                             foundHolder = true;
-                            var name = TryGetProcessName(processId);
+                            var name = TryGetProcessDisplayName(processId);
                             if (!string.IsNullOrWhiteSpace(name) &&
                                 !holdingApps.Contains(name, StringComparer.OrdinalIgnoreCase))
                             {
@@ -156,7 +163,10 @@ internal static class HeadsetCallQualityMonitor
 
             if (!foundHolder)
                 return Snapshot.None;
-            return new Snapshot(true, holdingApps.Count == 0 ? null : string.Join(", ", holdingApps));
+            return new Snapshot(
+                true,
+                holdingApps.Count == 0 ? null : FormatAppList(holdingApps),
+                holdingApps.Count > 1);
         }
         catch (Exception ex) when (ex is COMException or InvalidCastException or InvalidComObjectException or
             UnauthorizedAccessException or System.Security.SecurityException or IOException or ObjectDisposedException)
@@ -303,17 +313,97 @@ internal static class HeadsetCallQualityMonitor
         }
     }
 
-    private static string? TryGetProcessName(uint processId)
+    /// <summary>
+    /// Joins display names as "A", "A and B" or "A, B and C". Names are
+    /// trimmed, blanks skipped and duplicates ignored without regard to case.
+    /// </summary>
+    internal static string FormatAppList(IReadOnlyList<string> names)
+    {
+        var clean = new List<string>(names.Count);
+        foreach (var name in names)
+        {
+            var trimmed = name?.Trim();
+            if (!string.IsNullOrEmpty(trimmed) &&
+                !clean.Contains(trimmed, StringComparer.OrdinalIgnoreCase))
+            {
+                clean.Add(trimmed);
+            }
+        }
+        return clean.Count switch
+        {
+            0 => string.Empty,
+            1 => clean[0],
+            2 => $"{clean[0]} and {clean[1]}",
+            _ => string.Join(", ", clean.Take(clean.Count - 1)) + " and " + clean[^1]
+        };
+    }
+
+    private static string? TryGetProcessDisplayName(uint processId)
     {
         try
         {
             using var process = Process.GetProcessById((int)processId);
+            string? path = null;
+            try
+            {
+                path = process.MainModule?.FileName;
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or
+                NotSupportedException or IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                // Fall back to the process name when the executable path is unavailable.
+            }
+
+            if (!string.IsNullOrWhiteSpace(path))
+            {
+                if (TryGetCachedDisplayName(path) is string cached)
+                    return cached;
+
+                string? display = null;
+                try
+                {
+                    var info = FileVersionInfo.GetVersionInfo(path);
+                    display = !string.IsNullOrWhiteSpace(info.FileDescription)
+                        ? info.FileDescription.Trim()
+                        : info.ProductName?.Trim();
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
+                    System.Security.SecurityException or ArgumentException or NotSupportedException)
+                {
+                    // Fall back to the file name below.
+                }
+
+                if (string.IsNullOrWhiteSpace(display))
+                    display = Path.GetFileNameWithoutExtension(path);
+                if (!string.IsNullOrWhiteSpace(display))
+                {
+                    RememberDisplayName(path, display);
+                    return display;
+                }
+            }
+
             var name = process.ProcessName;
             return string.IsNullOrWhiteSpace(name) ? null : name;
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
         {
             return null;
+        }
+    }
+
+    private static string? TryGetCachedDisplayName(string path)
+    {
+        lock (DisplayNameCache)
+            return DisplayNameCache.TryGetValue(path, out var name) ? name : null;
+    }
+
+    private static void RememberDisplayName(string path, string name)
+    {
+        lock (DisplayNameCache)
+        {
+            if (DisplayNameCache.Count >= DisplayNameCacheLimit)
+                DisplayNameCache.Clear();
+            DisplayNameCache[path] = name;
         }
     }
 

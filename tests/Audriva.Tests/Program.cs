@@ -461,6 +461,10 @@ internal static class Program
         AssertEq("Realtek(R) Audio",
             HeadsetCallQualityMonitor.NormalizeHeadsetName("Speakers (Realtek(R) Audio)"));
         AssertEq(string.Empty, HeadsetCallQualityMonitor.NormalizeHeadsetName(null));
+        AssertEq("Hex", HeadsetCallQualityMonitor.FormatAppList(["Hex"]));
+        AssertEq("Hex and Discord", HeadsetCallQualityMonitor.FormatAppList(["Hex", "Discord"]));
+        AssertEq("Hex, Discord and Chrome",
+            HeadsetCallQualityMonitor.FormatAppList(["Hex", " Discord ", "Chrome", "hex", ""]));
         return Task.CompletedTask;
     }
 

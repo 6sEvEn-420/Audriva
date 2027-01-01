@@ -18,7 +18,7 @@ Play audio from your paired phone on your PC, mixed with whatever else is runnin
 
 - **Points of parity (POP):** connects a paired phone, shows clear status, adjusts the phone stream's level, mutes it, and plays through the normal Windows output.
 - **Points of difference (POD):** no virtual driver, no admin rights, no background service, no telemetry, no NuGet packages; native WinRT and Core Audio APIs; small WinForms app; open source.
-- **Reason to believe (RTB):** public source code, MIT license, CI and CodeQL, 96 Python static checks and 91 PowerShell checks (90 static checks plus the unit-test run, covering 24 tests), SHA-256 release hashes, issue tracker and hardware compatibility table.
+- **Reason to believe (RTB):** public source code, MIT license, CI and CodeQL, 98 Python static checks and 91 PowerShell checks (90 static checks plus the unit-test run, covering 24 tests), SHA-256 release hashes, issue tracker and hardware compatibility table.
 
 ## Wedge and category entry points
 
