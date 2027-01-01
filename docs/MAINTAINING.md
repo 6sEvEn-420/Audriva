@@ -68,7 +68,7 @@ Use [LAUNCH.md](LAUNCH.md) when there is a new release and demo clip to share. O
 
 These need accounts, hardware or certificates and cannot be finished by editing the repo:
 
-- Winget moderator review on [PR #519988](https://github.com/microsoft/winget-pkgs/pull/519988).
+- Winget update review on [PR #524561](https://github.com/microsoft/winget-pkgs/pull/524561) (the package itself merged in [#519988](https://github.com/microsoft/winget-pkgs/pull/519988)).
 - Code signing: apply to [SignPath Foundation](https://signpath.org/apply) once the project has a little more public use, or use a certificate. Read [RELEASING.md](../RELEASING.md#code-signing) for the exact checks.
 - Additional hardware reports for #3, #4 and #5.
 - Clean Windows VM install test for each minor release; volunteers are invited in [testers issue #23](https://github.com/6sEvEn-420/Audriva/issues/23) with steps in [TESTING.md](TESTING.md).

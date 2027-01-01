@@ -79,7 +79,7 @@ The repository ships with:
 - GitHub Actions for build, test, static QA and release tagging, plus CodeQL and Dependabot.
 - A release workflow that checks the tag against `Audriva.csproj` and `Install-Audriva.ps1`, builds a single-file x64 exe, and attaches SHA-256 files with the install and uninstall scripts.
 - An installer that runs under the user's account, registers Start Menu and Installed apps entries, and cleans up after itself.
-- A winget manifest submitted to `microsoft/winget-pkgs` (PR pending review when this was written).
+- A winget manifest merged into `microsoft/winget-pkgs` as [PR #519988](https://github.com/microsoft/winget-pkgs/pull/519988), so `winget install Audriva.Audriva` works; the 0.7.0 update is a follow-up PR.
 
 ## Verification
 
@@ -97,4 +97,4 @@ Known limits are documented instead of hidden: only one hardware setup has been 
 
 ## Next steps
 
-See [ROADMAP.md](../ROADMAP.md) and [LAUNCH.md](LAUNCH.md): more hardware reports, winget review, code signing, a demo clip, and outside contributions on the remaining test and docs issues.
+See [ROADMAP.md](../ROADMAP.md) and [LAUNCH.md](LAUNCH.md): more hardware reports, code signing, a demo clip, and outside contributions on the remaining test and docs issues.

@@ -6,7 +6,7 @@ A small, honest launch works better than posting the same link to five networks.
 
 - [ ] Social preview uploaded in GitHub **Settings → General → Social preview** (1280×640, under 1 MB).
 - [ ] Landing page at <https://6seven-420.github.io/Audriva/> is live and matches the current release and README.
-- [ ] Winget status checked; update the README once the package is listed (or say it is pending).
+- [x] Winget status checked; the package is listed and the README and site reflect the 0.7.0 update in review.
 - [ ] Social preview and README show the same visual identity.
 - [ ] A demo clip or GIF is ready. A 30–45 second recording of phone audio mixing with PC audio is more convincing than any paragraph. Show Input gain, Mute and disconnect/reconnect.
 - [ ] Current release assets and SHA-256 verified from a clean download.
@@ -41,7 +41,7 @@ Body:
 >
 > What works today: phone audio mixes with PC output, Input gain controls the phone stream, Mute, tray controls, auto-reconnect, and a dark mode that is probably more elaborate than a utility needs.
 >
-> Limits I want to be clear about: your Bluetooth adapter must support A2DP sink, only one phone at a time is supported, it has only been tested on one Windows 11 laptop and one phone so far, and the exe is not code-signed yet. The winget submission is still pending.
+> Limits I want to be clear about: your Bluetooth adapter must support A2DP sink, only one phone at a time is supported, it has only been tested on one Windows 11 laptop and one phone so far, and the exe is not code-signed yet. The winget package is listed as `Audriva.Audriva`, though 0.7.0 is still in review there.
 >
 > Repo and release: https://github.com/6sEvEn-420/Audriva
 >

@@ -167,7 +167,7 @@ I also built a new website for it at [6seven-420.github.io/Audriva](https://6sev
 
 Audriva is tested on one setup: Windows 11 build 26300, a MediaTek MT7921 Bluetooth adapter and a Nothing Phone (4a) Pro. That is not enough to tell you it will work on your PC. Windows 10, USB Bluetooth adapters and other Android phones are still open compatibility tests.
 
-The executable is also unsigned, so SmartScreen will warn on first run; the SHA-256 file in the release lets you verify it first. A winget manifest has been submitted and is awaiting review. Both of those are trust problems that code alone will not solve.
+The executable is also unsigned, so SmartScreen will warn on first run; the SHA-256 file in the release lets you verify it first. The app is now listed in winget as `Audriva.Audriva`, but code signing is still a trust problem that code alone will not solve.
 
 ## Try it, or help test it
 
