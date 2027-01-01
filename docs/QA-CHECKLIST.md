@@ -52,7 +52,7 @@ The static tests check source structure and safety invariants. They do not compi
 - [ ] At 100% Input gain (90% raw capture level), phone audio plays without static, distortion or clipping.
 - [ ] Change the phone's volume in the Windows Volume Mixer; Audriva's slider follows it on the next poll.
 - [ ] Mute and unmute while phone audio is playing; only the phone stream is silenced and resumed.
-- [ ] With the default output set to a Bluetooth headset, an app holding the headset microphone shows **Headset microphone in use — Bluetooth audio is in call quality** within a few seconds; the tooltip names the app, and closing that app clears the warning. The warning never changes volume, endpoints or other apps.
+- [ ] With the default output set to a Bluetooth headset, an app holding the headset microphone shows **Headset microphone in use — Bluetooth audio is in call quality** within a few seconds; the tooltip names the app, **How to fix** opens the steps, and closing that app clears the warning. The warning never changes volume, endpoints or other apps.
 
 ## D. Debugging and fault-injection tests
 

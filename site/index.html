@@ -546,6 +546,10 @@
             <p>Yes, if your Bluetooth adapter supports A2DP sink. Audriva receives the phone's A2DP audio through Windows' built-in <code>AudioPlaybackConnection</code> API and plays it on your PC's default output alongside PC sound. It installs no virtual audio device and needs no admin rights.</p>
           </details>
           <details>
+            <summary>Why does phone audio sometimes sound thin or like a phone call?</summary>
+            <p>Bluetooth headsets share one radio between stereo playback and their call microphone. While another app holds the headset microphone open — a dictation tool, voice chat or a browser tab — Windows switches the headset to Hands-Free call mode (16 kHz mono) for all PC audio. Audriva shows a warning with a <strong>How to fix</strong> link when that happens. To restore stereo, close or reconfigure that app to use another microphone, set the built-in microphone as the Windows default input, or turn off Handsfree Telephony for the headset in Devices and Printers → its Properties → Services. Reconnect the headset if the sound does not switch back.</p>
+          </details>
+          <details>
             <summary>Is Audriva a virtual audio cable?</summary>
             <p>No. It creates no virtual audio device or kernel driver. Windows handles the Bluetooth A2DP connection, and Audriva controls the matched phone stream through native audio interfaces.</p>
           </details>

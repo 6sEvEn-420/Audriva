@@ -62,6 +62,7 @@ internal sealed class MainForm : Form
     private readonly Label _statusLabel = new();
     private readonly StatusIndicatorLabel _audioStatusLabel = new();
     private readonly Label _callQualityLabel = new();
+    private readonly LinkLabel _callQualityHelpLink = new();
     private readonly ToolTip _toolTip = new();
     private readonly NotifyIcon _trayIcon;
     private readonly ContextMenuStrip _trayMenu = new();
@@ -103,6 +104,7 @@ internal sealed class MainForm : Form
     private BufferedFlowLayoutPanel? _volumePanel;
     private Label? _volumeTitle;
     private BufferedLinkLabel? _settingsButton;
+    private BufferedTableLayoutPanel? _callQualityRow;
     private ThemeCrossfadeOverlay? _crossfadeOverlay;
     private bool _initialSizeApplied;
     private string? _lastDeviceId;
@@ -637,17 +639,37 @@ internal sealed class MainForm : Form
         buttons.Controls.AddRange([_connectButton, _disconnectButton, _refreshButton]);
         root.Controls.Add(buttons, 0, 1);
 
+        var callQualityRow = new BufferedTableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            Margin = Padding.Empty,
+            Visible = false
+        };
+        _callQualityRow = callQualityRow;
+        callQualityRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        callQualityRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         _callQualityLabel.Dock = DockStyle.Fill;
         _callQualityLabel.Font = _smallFont;
         _callQualityLabel.TextAlign = ContentAlignment.MiddleLeft;
         _callQualityLabel.AutoEllipsis = true;
-        _callQualityLabel.Margin = Padding.Empty;
-        _callQualityLabel.Visible = false;
+        _callQualityLabel.Margin = new Padding(0, 0, 8, 0);
         _callQualityLabel.Text = CallQualityWarningText;
         _callQualityLabel.AccessibleName = "Audio quality warning";
         _callQualityLabel.AccessibleRole = AccessibleRole.Alert;
         _callQualityLabel.AccessibleDescription = CallQualityWarningText;
-        root.Controls.Add(_callQualityLabel, 0, CallQualityRow);
+        _callQualityHelpLink.Text = "How to fix";
+        _callQualityHelpLink.Font = _smallFont;
+        _callQualityHelpLink.AutoSize = true;
+        _callQualityHelpLink.Anchor = AnchorStyles.Right;
+        _callQualityHelpLink.Margin = Padding.Empty;
+        _callQualityHelpLink.AccessibleName = "How to fix Bluetooth call-quality audio";
+        _callQualityHelpLink.AccessibleDescription = "Opens the steps to release the headset microphone and restore stereo sound.";
+        _callQualityHelpLink.LinkClicked += (_, _) => ShowCallQualityHelp();
+        callQualityRow.Controls.Add(_callQualityLabel, 0, 0);
+        callQualityRow.Controls.Add(_callQualityHelpLink, 1, 0);
+        root.Controls.Add(callQualityRow, 0, CallQualityRow);
 
         var statusRow = new BufferedTableLayoutPanel
         {
@@ -755,6 +777,7 @@ internal sealed class MainForm : Form
         _toolTip.SetToolTip(_phoneVolumeTrackBar,
             "Controls only the phone's incoming audio stream. Disabled until Windows lists an A2DP audio stream for the phone. Never changes system volume or other apps.");
         _toolTip.SetToolTip(_phoneMuteButton, "Mute or unmute the phone audio stream without changing system volume or other apps.");
+        _toolTip.SetToolTip(_callQualityHelpLink, "Show the steps to release the headset microphone and restore full stereo sound.");
 
         _crossfadeOverlay = new ThemeCrossfadeOverlay();
 
@@ -1552,6 +1575,12 @@ internal sealed class MainForm : Form
                 button.FlatStyle = FlatStyle.Flat;
                 button.FlatAppearance.BorderColor = palette.Border;
                 button.FlatAppearance.MouseOverBackColor = palette.ButtonHover;
+                break;
+            case LinkLabel callQualityLink when callQualityLink == _callQualityHelpLink:
+                callQualityLink.BackColor = palette.Background;
+                callQualityLink.LinkColor = palette.WarningStatus;
+                callQualityLink.ActiveLinkColor = palette.Foreground;
+                callQualityLink.VisitedLinkColor = palette.WarningStatus;
                 break;
             case LinkLabel link:
                 if (link.LinkColor != palette.Link)
@@ -2475,7 +2504,25 @@ internal sealed class MainForm : Form
             _bodyPanel.RowStyles[CallQualityRow].Height = active ? ScalePx(28) : 0;
             _bodyPanel.PerformLayout();
         }
-        _callQualityLabel.Visible = active;
+        if (_callQualityRow is not null)
+            _callQualityRow.Visible = active;
+    }
+
+    private void ShowCallQualityHelp()
+    {
+        var holder = string.IsNullOrWhiteSpace(_headsetCallQualityApp)
+            ? "Another app is holding your Bluetooth headset's microphone open."
+            : $"{_headsetCallQualityApp} is holding your Bluetooth headset's microphone open.";
+        var message =
+            $"{CallQualityWarningText}.{Environment.NewLine}{Environment.NewLine}" +
+            "Windows switches a Bluetooth headset to Hands-Free call mode (16 kHz mono) while any app uses its microphone, " +
+            $"so all PC audio sounds like a phone call. {holder}{Environment.NewLine}{Environment.NewLine}" +
+            "To restore full stereo sound:" + Environment.NewLine +
+            "1. Close that app, or choose another microphone in its input settings (built-in or USB)." + Environment.NewLine +
+            "2. Make the built-in microphone the default input in Windows Sound settings." + Environment.NewLine +
+            "3. If you only listen on the headset, turn off Handsfree Telephony for it in Devices and Printers → the headset's Properties → Services." + Environment.NewLine +
+            "4. If the sound does not return to normal, reconnect the headset.";
+        MessageBox.Show(this, message, "Audriva — Audio quality", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     private int ScalePx(float pixels) => (int)Math.Round(pixels * (DeviceDpi / 96f));
