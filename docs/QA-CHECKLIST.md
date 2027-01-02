@@ -4,8 +4,8 @@ Audriva is a selected working name and has not undergone formal trademark cleara
 
 ## A. Automated checks in the source tree
 
-- [x] `python Test-StaticQuality.py` passes (98/98).
-- [x] PowerShell static checks plus the unit tests pass with `Test-Quality.ps1` (91/91: 90 static checks and the unit test run, 24 tests).
+- [x] `python Test-StaticQuality.py` passes (110/110).
+- [x] PowerShell static checks plus the unit tests pass with `Test-Quality.ps1` (98/98: 97 static checks and the unit test run, 29 tests).
 - [x] C# delimiter scan passed for all `.cs` files.
 - [x] Project and manifest XML parsed successfully.
 - [x] ICO resource directory and image offsets validated.
@@ -52,6 +52,8 @@ The static tests check source structure and safety invariants. They do not compi
 - [ ] At 100% Input gain (90% raw capture level), phone audio plays without static, distortion or clipping.
 - [ ] Change the phone's volume in the Windows Volume Mixer; Audriva's slider follows it on the next poll.
 - [ ] Mute and unmute while phone audio is playing; only the phone stream is silenced and resumed.
+- [ ] Mute the phone before any render session appears (capture-only mute), let the session appear, then unmute; both the render session and the hidden A2DP SNK input are unmuted and sound returns.
+- [ ] While connected, force a Core Audio failure (for example disable the capture endpoint mid-poll); the UI stays responsive, shows an error status instead of the unexpected-error dialog, and recovers after reconnecting.
 - [ ] With the default output set to a Bluetooth headset, an app holding the headset microphone shows **Headset microphone in use — Bluetooth audio is in call quality** within a few seconds; the tooltip names the app, **How to fix** opens the steps in a dialog matching the current light or dark theme (including the title bar) and **Open Sound settings** works, and closing that app clears the warning. The warning never changes volume, endpoints or other apps.
 
 ## D. Debugging and fault-injection tests
@@ -90,6 +92,7 @@ The static tests check source structure and safety invariants. They do not compi
 - [ ] 100%, 125%, 150% and 200% scaling; no clipped or overlapping controls.
 - [ ] Moving the window between monitors with different DPI rescales it correctly.
 - [ ] Minimize and restore from the taskbar; the window comes back normally.
+- [ ] While connected, minimize; audio-session and call-quality polling pause and resume with an immediate refresh on restore.
 - [ ] Close to tray; the tray menu and tray double-click restore the window.
 - [ ] While connected, close to tray; audio-session polling stops and the status dot stops pulsing. Show the window again; polling resumes, and the pulse returns if Audriva is still connecting or retrying.
 - [ ] Drag the **Input gain** slider while connected; the 1.5-second poll does not pull the thumb back under the pointer.
@@ -180,6 +183,7 @@ Do not call a release production-ready until the Windows build, PowerShell tests
 - [ ] Turn off Settings > Accessibility > Visual effects > Animation effects; the theme toggle is instant, the status dot stops pulsing, and no celestial events appear.
 - [ ] With animations on, theme toggle, crossfade and tray notifications behave as before.
 - [x] UI Automation client confirms Input gain is a Slider named `Input gain` (RangeValue 0-100, step 1, page 10; Value pattern as `N%` / `N% (muted)`), reports disabled/read-only and muted `ItemStatus`, updates when changed through `RangeValue.SetValue`, and status/Mute controls expose clear names.
+- [ ] Through UI Automation, set Input gain to the provider's own muted value text (`N% (muted)`) and confirm it is accepted, and confirm MSAA value writes on a disabled slider are ignored.
 - [ ] Manual Narrator or NVDA listening pass confirms the spoken announcements on 0.7.0 (the UI Automation tree and patterns it reads were verified with a UIA client).
 - [ ] With **Remember input gain per phone** off, every new connection starts at 100%. With it on, a changed level is saved per phone, restored after reconnecting and relaunching, and turning the option off clears the saved levels.
 

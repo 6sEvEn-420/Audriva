@@ -75,7 +75,7 @@ The dark theme draws a procedural sky behind the header and a 220 ms Sun/Saturn 
 
 The repository ships with:
 
-- 98 Python static checks and 91 PowerShell checks (including 24 unit tests: 6 Eclipse IPC tests, 4 phone session matcher tests, 2 input gain ceiling tests, 3 headset call-quality matcher tests, 3 input gain memory tests, 6 `TimedOperation` tests).
+- 110 Python static checks and 98 PowerShell checks (including 29 unit tests: 6 Eclipse IPC tests, 4 phone session matcher tests, 2 input gain ceiling tests, 3 headset call-quality matcher tests, 4 input gain memory tests, 1 slider value parser test, 1 Core Audio error mapping test, 8 `TimedOperation` tests).
 - GitHub Actions for build, test, static QA and release tagging, plus CodeQL and Dependabot.
 - A release workflow that checks the tag against `Audriva.csproj` and `Install-Audriva.ps1`, builds a single-file x64 exe, and attaches SHA-256 files with the install and uninstall scripts.
 - An installer that runs under the user's account, registers Start Menu and Installed apps entries, and cleans up after itself.

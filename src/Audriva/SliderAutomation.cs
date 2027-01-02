@@ -17,10 +17,7 @@ namespace Audriva;
 internal sealed partial class FlatVolumeSlider : IRawElementProviderSimple, IRangeValueProvider, IValueProvider
 {
     private const int WmGetObject = 0x003D;
-    private const string DefaultAccessibleName = "Input gain";
     private const string SliderAutomationId = "InputGainSlider";
-    private const string DefaultDescription =
-        "Adjusts the phone's incoming audio level from 0 to 100 percent. Changes only the phone audio stream.";
 
     private IRawElementProviderSimple? _hostProvider;
 
@@ -129,22 +126,31 @@ internal sealed partial class FlatVolumeSlider : IRawElementProviderSimple, IRan
     {
         if (!Enabled)
             throw new ElementNotEnabledException();
-        if (value is null)
-            throw new ArgumentNullException(nameof(value));
+        ArgumentNullException.ThrowIfNull(value);
 
-        var text = value.Trim();
-        if (text.EndsWith("%", StringComparison.Ordinal))
-            text = text[..^1].TrimEnd();
-        // Accept the string this provider returns for a muted stream.
-        if (text.EndsWith("(muted)", StringComparison.OrdinalIgnoreCase))
-            text = text[..^"(muted)".Length].TrimEnd();
-
-        if (!int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var percent))
+        if (!TryParseValueText(value, out var percent))
             throw new ArgumentException("Enter an Input gain percentage from 0 to 100.", nameof(value));
         if (percent < _minimum || percent > _maximum)
             throw new ArgumentOutOfRangeException(nameof(value));
 
         SetValueFromAutomation(percent);
+    }
+
+    internal static bool TryParseValueText(string? value, out int percent)
+    {
+        percent = 0;
+        if (string.IsNullOrWhiteSpace(value))
+            return false;
+
+        var text = value.Trim();
+        // Accept the string this provider returns for a muted stream.
+        const string mutedSuffix = "(muted)";
+        if (text.EndsWith(mutedSuffix, StringComparison.OrdinalIgnoreCase))
+            text = text[..^mutedSuffix.Length].TrimEnd();
+        if (text.EndsWith('%'))
+            text = text[..^1].TrimEnd();
+
+        return int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out percent);
     }
 
     private void SetValueFromAutomation(int percent)
@@ -168,7 +174,7 @@ internal sealed partial class FlatVolumeSlider : IRawElementProviderSimple, IRan
     private string CurrentItemStatus => _muted ? "Muted" : string.Empty;
 
     private string ResolveAccessibleName() =>
-        string.IsNullOrWhiteSpace(AccessibleName) ? DefaultAccessibleName : AccessibleName!;
+        string.IsNullOrWhiteSpace(AccessibleName) ? InputGainAccessibleName : AccessibleName!;
 
     private string FormatValueText() => FormatValueText(_value, _muted);
 
@@ -184,7 +190,7 @@ internal sealed partial class FlatVolumeSlider : IRawElementProviderSimple, IRan
     {
         var description = AccessibleDescription;
         if (string.IsNullOrWhiteSpace(description))
-            description = DefaultDescription;
+            description = InputGainAccessibleDescription;
 
         var builder = new StringBuilder(description!.Trim());
         if (muted)
@@ -320,6 +326,8 @@ internal sealed partial class FlatVolumeSlider : IRawElementProviderSimple, IRan
             get => _owner.Value.ToString(CultureInfo.InvariantCulture);
             set
             {
+                if (!_owner.Enabled)
+                    return;
                 if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var percent))
                     _owner.Value = percent;
             }

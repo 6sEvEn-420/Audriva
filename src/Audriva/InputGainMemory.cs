@@ -27,25 +27,21 @@ internal sealed class InputGainMemory
     {
         _settingsPath = settingsPath;
         _levelsPath = $@"{settingsPath}\{LevelsSubKeyName}";
-    }
-
-    public bool Enabled
-    {
-        get
+        try
         {
-            try
-            {
-                return Registry.GetValue($@"HKEY_CURRENT_USER\{_settingsPath}", RememberValueName, 0) is int value && value == 1;
-            }
-            catch (Exception)
-            {
-                return false;
-            }
+            Enabled = Registry.GetValue($@"HKEY_CURRENT_USER\{_settingsPath}", RememberValueName, 0) is int value && value == 1;
+        }
+        catch (Exception)
+        {
+            Enabled = false;
         }
     }
 
+    public bool Enabled { get; private set; }
+
     public void SetEnabled(bool enabled)
     {
+        Enabled = enabled;
         try
         {
             using var key = Registry.CurrentUser.CreateSubKey(_settingsPath, writable: true);

@@ -1,5 +1,4 @@
 using System.Drawing;
-using System.Runtime.InteropServices;
 
 namespace Audriva;
 
@@ -10,18 +9,6 @@ namespace Audriva;
 /// </summary>
 internal sealed class CallQualityHelpDialog : Form
 {
-    private const int DwmwaUseImmersiveDarkMode = 20;
-    private const int DwmwaUseImmersiveDarkModeLegacy = 19;
-    private const int DwmwaWindowCornerPreference = 33;
-    private const int DwmwaBorderColor = 34;
-    private const int DwmwaCaptionColor = 35;
-    private const int DwmwaTextColor = 36;
-    private const int DwmwcpRound = 2;
-
-    [DllImport("dwmapi.dll", PreserveSig = true)]
-    private static extern int DwmSetWindowAttribute(
-        IntPtr hwnd, int attribute, ref int attributeValue, int attributeSize);
-
     private static readonly string[] Steps =
     [
         "Close that app, or choose another microphone in its input settings (built-in or USB).",
@@ -209,36 +196,8 @@ internal sealed class CallQualityHelpDialog : Form
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
-        ApplyTitleBarTheme();
+        WindowChrome.ApplyForPalette(Handle, _palette, _darkMode, SystemInformation.HighContrast);
     }
-
-    private void ApplyTitleBarTheme()
-    {
-        var highContrast = SystemInformation.HighContrast;
-        var dark = _darkMode && !highContrast;
-        var build = Environment.OSVersion.Version.Build;
-        var enabled = dark ? 1 : 0;
-        var result = DwmSetWindowAttribute(Handle, DwmwaUseImmersiveDarkMode, ref enabled, sizeof(int));
-        if (result < 0 && build is >= 18985 and < 22000)
-            _ = DwmSetWindowAttribute(Handle, DwmwaUseImmersiveDarkModeLegacy, ref enabled, sizeof(int));
-
-        if (highContrast || build < 22000)
-            return;
-
-        // Match the native caption, close-button area and 1 px window border to
-        // the same palette as the dialog body in both light and dark themes.
-        var captionColor = ToColorRef(_palette.Background);
-        var textColor = ToColorRef(_palette.Foreground);
-        var borderColor = ToColorRef(_palette.Border);
-        var corners = DwmwcpRound;
-        _ = DwmSetWindowAttribute(Handle, DwmwaCaptionColor, ref captionColor, sizeof(int));
-        _ = DwmSetWindowAttribute(Handle, DwmwaTextColor, ref textColor, sizeof(int));
-        _ = DwmSetWindowAttribute(Handle, DwmwaBorderColor, ref borderColor, sizeof(int));
-        _ = DwmSetWindowAttribute(Handle, DwmwaWindowCornerPreference, ref corners, sizeof(int));
-    }
-
-    private static int ToColorRef(Color color) =>
-        color.R | (color.G << 8) | (color.B << 16);
 
     protected override void Dispose(bool disposing)
     {

@@ -18,14 +18,6 @@ internal sealed class MainForm : Form
     private const string ReleasesUrl = "https://github.com/6sEvEn-420/Audriva/releases";
     private const string ThemeRegistryPath = @"Software\Audriva";
     private const string RunRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const int DwmwaUseImmersiveDarkMode = 20;
-    private const int DwmwaUseImmersiveDarkModeLegacy = 19;
-    private const int DwmwaWindowCornerPreference = 33;
-    private const int DwmwaBorderColor = 34;
-    private const int DwmwaCaptionColor = 35;
-    private const int DwmwaTextColor = 36;
-    private const int DwmwaColorDefault = unchecked((int)0xFFFFFFFF);
-    private const int DwmwcpRound = 2;
     private const int AudioSessionUnavailableRefreshMs = 5000;
     private const int AudioSessionAvailableRefreshMs = 1500;
     private const int HeadsetWarningRefreshMs = 2000;
@@ -37,10 +29,6 @@ internal sealed class MainForm : Form
 
     private const int WmSetRedraw = 0x000B;
     private const uint SpiGetClientAreaAnimation = 0x1042;
-
-    [DllImport("dwmapi.dll", PreserveSig = true)]
-    private static extern int DwmSetWindowAttribute(
-        IntPtr hwnd, int attribute, ref int attributeValue, int attributeSize);
 
     [DllImport("user32.dll")]
     private static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam);
@@ -442,12 +430,7 @@ internal sealed class MainForm : Form
         }
 
         _events?.SyncLifecycle();
-        if (_isLive && _activeConnection is not null && !_audioSessionTimer.Enabled)
-        {
-            RefreshPhoneAudioSession();
-            _audioSessionTimer.Start();
-            UpdateControls();
-        }
+        UpdateAudioPollingState();
         UpdateHeadsetWarningTimerState();
         ApplyAudioStatusColor();
     }
@@ -458,6 +441,7 @@ internal sealed class MainForm : Form
         // Freeze celestial animations and rarity cooldown immediately while minimized
         // to the taskbar (without releasing cached sky bitmap unless hidden to tray).
         _events?.SyncLifecycle();
+        UpdateAudioPollingState();
         UpdateHeadsetWarningTimerState();
         ApplyAudioStatusColor();
     }
@@ -738,10 +722,10 @@ internal sealed class MainForm : Form
         _phoneVolumeTrackBar.LargeChange = 10;
         _phoneVolumeTrackBar.Margin = new Padding(0, 0, 4, 0);
         _phoneVolumeTrackBar.Enabled = false;
-        _phoneVolumeTrackBar.AccessibleName = "Input gain";
-        _phoneVolumeTrackBar.AccessibleDescription =
-            "Adjusts the phone's incoming audio level from 0 to 100 percent. Changes only the phone audio stream.";
+        _phoneVolumeTrackBar.AccessibleName = FlatVolumeSlider.InputGainAccessibleName;
+        _phoneVolumeTrackBar.AccessibleDescription = FlatVolumeSlider.InputGainAccessibleDescription;
         _phoneVolumeTrackBar.ValueChanged += (_, _) => OnPhoneVolumeChanged();
+        _phoneVolumeTrackBar.DragCompleted += (_, _) => SaveCurrentInputGain();
         volumePanel.Controls.Add(_phoneVolumeTrackBar);
 
         _phoneVolumeValueLabel.Text = "—";
@@ -817,37 +801,23 @@ internal sealed class MainForm : Form
         return (Icon)SystemIcons.Application.Clone();
     }
 
-    private static bool LoadDarkModePreference()
+    private static int ReadThemeDword(string name)
     {
         try
         {
-            var value = Registry.GetValue($@"HKEY_CURRENT_USER\{ThemeRegistryPath}", "DarkMode", 0);
-            return value is int setting && setting == 1;
+            return Registry.GetValue($@"HKEY_CURRENT_USER\{ThemeRegistryPath}", name, 0) is int value ? value : 0;
         }
         catch (Exception)
         {
-            return false;
+            return 0;
         }
     }
 
-    private static void SaveDarkModePreference(bool enabled)
+    private static string? ReadThemeString(string name)
     {
         try
         {
-            using var key = Registry.CurrentUser.CreateSubKey(ThemeRegistryPath, writable: true);
-            key?.SetValue("DarkMode", enabled ? 1 : 0, RegistryValueKind.DWord);
-        }
-        catch (Exception)
-        {
-            // Theme persistence is optional; a registry issue must not affect audio bridging.
-        }
-    }
-
-    private static string? LoadLastDeviceId()
-    {
-        try
-        {
-            return Registry.GetValue($@"HKEY_CURRENT_USER\{ThemeRegistryPath}", "LastDeviceId", null) as string;
+            return Registry.GetValue($@"HKEY_CURRENT_USER\{ThemeRegistryPath}", name, null) as string;
         }
         catch (Exception)
         {
@@ -855,44 +825,25 @@ internal sealed class MainForm : Form
         }
     }
 
-    private static void SaveLastDeviceId(string deviceId)
+    private static void WriteThemeValue(string name, object value, RegistryValueKind kind)
     {
         try
         {
             using var key = Registry.CurrentUser.CreateSubKey(ThemeRegistryPath, writable: true);
-            key?.SetValue("LastDeviceId", deviceId, RegistryValueKind.String);
+            key?.SetValue(name, value, kind);
         }
         catch (Exception)
         {
-            // Last-device recall is optional; a registry issue must not affect audio bridging.
+            // Optional preferences: a registry issue must not affect audio bridging.
         }
     }
 
-    private static bool LoadAutoConnectPreference()
-    {
-        try
-        {
-            var value = Registry.GetValue($@"HKEY_CURRENT_USER\{ThemeRegistryPath}", "AutoConnect", 0);
-            return value is int setting && setting == 1;
-        }
-        catch (Exception)
-        {
-            return false;
-        }
-    }
-
-    private static void SaveAutoConnectPreference(bool enabled)
-    {
-        try
-        {
-            using var key = Registry.CurrentUser.CreateSubKey(ThemeRegistryPath, writable: true);
-            key?.SetValue("AutoConnect", enabled ? 1 : 0, RegistryValueKind.DWord);
-        }
-        catch (Exception)
-        {
-            // Auto-connect persistence is optional; a registry issue must not affect audio bridging.
-        }
-    }
+    private static bool LoadDarkModePreference() => ReadThemeDword("DarkMode") == 1;
+    private static void SaveDarkModePreference(bool enabled) => WriteThemeValue("DarkMode", enabled ? 1 : 0, RegistryValueKind.DWord);
+    private static string? LoadLastDeviceId() => ReadThemeString("LastDeviceId");
+    private static void SaveLastDeviceId(string deviceId) => WriteThemeValue("LastDeviceId", deviceId, RegistryValueKind.String);
+    private static bool LoadAutoConnectPreference() => ReadThemeDword("AutoConnect") == 1;
+    private static void SaveAutoConnectPreference(bool enabled) => WriteThemeValue("AutoConnect", enabled ? 1 : 0, RegistryValueKind.DWord);
 
     private static bool IsStartWithWindowsEnabled()
     {
@@ -1385,38 +1336,25 @@ internal sealed class MainForm : Form
             ActiveLink: darkMode ? Color.FromArgb(184, 210, 230) : Color.FromArgb(36, 62, 92),
             NeutralStatus: darkMode ? Color.FromArgb(225, 225, 225) : SystemColors.ControlText,
             SuccessStatus: darkMode ? Color.FromArgb(196, 210, 224) : Color.FromArgb(37, 42, 50),
-            WarningStatus: darkMode ? Color.FromArgb(224, 184, 112) : Color.FromArgb(164, 110, 18),
+            WarningStatus: darkMode ? Color.FromArgb(224, 184, 112) : Color.FromArgb(143, 93, 14),
             ErrorStatus: darkMode ? Color.FromArgb(228, 134, 134) : Color.Firebrick);
     }
 
     private static ThemePalette InterpolatePalette(ThemePalette from, ThemePalette to, double amount) => new(
-        Background: Blend(from.Background, to.Background, amount),
-        Surface: Blend(from.Surface, to.Surface, amount),
-        Input: Blend(from.Input, to.Input, amount),
-        Foreground: Blend(from.Foreground, to.Foreground, amount),
-        Muted: Blend(from.Muted, to.Muted, amount),
-        Border: Blend(from.Border, to.Border, amount),
-        ButtonBackground: Blend(from.ButtonBackground, to.ButtonBackground, amount),
-        ButtonHover: Blend(from.ButtonHover, to.ButtonHover, amount),
-        Link: Blend(from.Link, to.Link, amount),
-        ActiveLink: Blend(from.ActiveLink, to.ActiveLink, amount),
-        NeutralStatus: Blend(from.NeutralStatus, to.NeutralStatus, amount),
-        SuccessStatus: Blend(from.SuccessStatus, to.SuccessStatus, amount),
-        WarningStatus: Blend(from.WarningStatus, to.WarningStatus, amount),
-        ErrorStatus: Blend(from.ErrorStatus, to.ErrorStatus, amount));
-
-    private static Color Blend(Color from, Color to, double amount)
-    {
-        amount = Math.Clamp(amount, 0d, 1d);
-        static int Channel(int start, int finish, double t) =>
-            (int)Math.Round(start + ((finish - start) * t));
-
-        return Color.FromArgb(
-            Channel(from.A, to.A, amount),
-            Channel(from.R, to.R, amount),
-            Channel(from.G, to.G, amount),
-            Channel(from.B, to.B, amount));
-    }
+        Background: ColorMix.Blend(from.Background, to.Background, amount),
+        Surface: ColorMix.Blend(from.Surface, to.Surface, amount),
+        Input: ColorMix.Blend(from.Input, to.Input, amount),
+        Foreground: ColorMix.Blend(from.Foreground, to.Foreground, amount),
+        Muted: ColorMix.Blend(from.Muted, to.Muted, amount),
+        Border: ColorMix.Blend(from.Border, to.Border, amount),
+        ButtonBackground: ColorMix.Blend(from.ButtonBackground, to.ButtonBackground, amount),
+        ButtonHover: ColorMix.Blend(from.ButtonHover, to.ButtonHover, amount),
+        Link: ColorMix.Blend(from.Link, to.Link, amount),
+        ActiveLink: ColorMix.Blend(from.ActiveLink, to.ActiveLink, amount),
+        NeutralStatus: ColorMix.Blend(from.NeutralStatus, to.NeutralStatus, amount),
+        SuccessStatus: ColorMix.Blend(from.SuccessStatus, to.SuccessStatus, amount),
+        WarningStatus: ColorMix.Blend(from.WarningStatus, to.WarningStatus, amount),
+        ErrorStatus: ColorMix.Blend(from.ErrorStatus, to.ErrorStatus, amount));
 
     protected override void SetVisibleCore(bool value)
     {
@@ -1462,44 +1400,39 @@ internal sealed class MainForm : Form
             var dwmFlagChanged = enabled != _lastDwmDarkFlag;
             if (dwmFlagChanged)
             {
-                result = DwmSetWindowAttribute(
-                    Handle, DwmwaUseImmersiveDarkMode, ref enabled, sizeof(int));
+                result = WindowChrome.SetAttribute(Handle, WindowChrome.UseImmersiveDarkMode, enabled);
 
                 if (result < 0 && build >= 18985 && build < 22000)
-                {
-                    result = DwmSetWindowAttribute(
-                        Handle, DwmwaUseImmersiveDarkModeLegacy, ref enabled, sizeof(int));
-                }
+                    result = WindowChrome.SetAttribute(Handle, WindowChrome.UseImmersiveDarkModeLegacy, enabled);
                 _lastDwmDarkFlag = enabled;
             }
 
             if (build >= 22000)
             {
                 // Blend smoothly between light chrome (matching the body) and the abyssal sky top (#05070C).
-                var blendedCaption = Blend(SystemColors.Control, ConstellationHeaderRenderer.SkyTopColor, _currentUniverseOpacity);
-                var captionColor = highContrast ? DwmwaColorDefault : ToColorRef(blendedCaption);
-                var textColor = highContrast ? DwmwaColorDefault : ToColorRef(palette.Foreground);
+                var blendedCaption = ColorMix.Blend(SystemColors.Control, ConstellationHeaderRenderer.SkyTopColor, _currentUniverseOpacity);
+                var captionColor = highContrast ? WindowChrome.ColorDefault : WindowChrome.ToColorRef(blendedCaption);
+                var textColor = highContrast ? WindowChrome.ColorDefault : WindowChrome.ToColorRef(palette.Foreground);
 
                 if (captionColor != _lastCaptionColorRef)
                 {
-                    _ = DwmSetWindowAttribute(Handle, DwmwaCaptionColor, ref captionColor, sizeof(int));
+                    _ = WindowChrome.SetAttribute(Handle, WindowChrome.CaptionColor, captionColor);
                     _lastCaptionColorRef = captionColor;
                 }
                 if (textColor != _lastTextColorRef)
                 {
-                    _ = DwmSetWindowAttribute(Handle, DwmwaTextColor, ref textColor, sizeof(int));
+                    _ = WindowChrome.SetAttribute(Handle, WindowChrome.TextColor, textColor);
                     _lastTextColorRef = textColor;
                 }
 
-                var borderColor = highContrast ? DwmwaColorDefault : ToColorRef(palette.Border);
+                var borderColor = highContrast ? WindowChrome.ColorDefault : WindowChrome.ToColorRef(palette.Border);
                 if (borderColor != _lastBorderColorRef)
                 {
-                    _ = DwmSetWindowAttribute(Handle, DwmwaBorderColor, ref borderColor, sizeof(int));
+                    _ = WindowChrome.SetAttribute(Handle, WindowChrome.BorderColor, borderColor);
                     _lastBorderColorRef = borderColor;
                 }
 
-                var corners = DwmwcpRound;
-                _ = DwmSetWindowAttribute(Handle, DwmwaWindowCornerPreference, ref corners, sizeof(int));
+                _ = WindowChrome.SetAttribute(Handle, WindowChrome.WindowCornerPreference, WindowChrome.CornerRound);
             }
 
             if (dwmFlagChanged && result >= 0 && transitionComplete)
@@ -1509,9 +1442,6 @@ internal sealed class MainForm : Form
         catch (EntryPointNotFoundException) { /* Older Windows versions may not export this API. */ }
         catch (Exception) { /* Native title-bar theming is best-effort. */ }
     }
-
-    private static int ToColorRef(Color color) =>
-        color.R | (color.G << 8) | (color.B << 16);
 
     private void ApplyThemeToControl(Control control, ThemePalette palette)
     {
@@ -2115,7 +2045,20 @@ internal sealed class MainForm : Form
             _activeDeviceGainRestored = false;
             candidate = null;
 
-            await connection.StartAsync();
+            try
+            {
+                await TimedOperation.RunAsync(
+                    token => connection.StartAsync().AsTask(token),
+                    ConnectionOpenTimeout,
+                    cancellationToken);
+            }
+            catch (TimeoutException)
+            {
+                if (ReferenceEquals(connection, _activeConnection))
+                    DisconnectActiveConnection("Timed out connecting. Try reconnecting.", StatusTone.Warning);
+                return;
+            }
+
             cancellationToken.ThrowIfCancellationRequested();
             if (!ReferenceEquals(connection, _activeConnection))
                 return;
@@ -2208,7 +2151,7 @@ internal sealed class MainForm : Form
 
             if (ReferenceEquals(_openedSignal, openedSignal))
             {
-                _openedSignal?.TrySetCanceled();
+                _openedSignal?.TrySetCanceled(cancellationToken);
                 _openedSignal = null;
             }
             _connecting = false;
@@ -2294,9 +2237,7 @@ internal sealed class MainForm : Form
         SetAudioStatus("Live");
         _trayIcon.Text = TruncateTrayText($"Audriva — {deviceName}");
         _audioSessionTimer.Stop();
-        RefreshPhoneAudioSession();
-        if (_activeConnection is not null)
-            _audioSessionTimer.Start();
+        UpdateAudioPollingState();
     }
 
     private bool IsConnectionOpen(AudioPlaybackConnection connection) =>
@@ -2469,6 +2410,24 @@ internal sealed class MainForm : Form
         UpdateControls();
     }
 
+    private void UpdateAudioPollingState()
+    {
+        if (_isExiting || IsDisposed || Disposing)
+            return;
+        var shouldRun = Visible && WindowState != FormWindowState.Minimized &&
+            _isLive && _activeConnection is not null;
+        if (shouldRun && !_audioSessionTimer.Enabled)
+        {
+            RefreshPhoneAudioSession();
+            _audioSessionTimer.Start();
+            UpdateControls();
+        }
+        else if (!shouldRun && _audioSessionTimer.Enabled)
+        {
+            _audioSessionTimer.Stop();
+        }
+    }
+
     private void UpdateHeadsetWarningTimerState()
     {
         if (_isExiting || IsDisposed || Disposing)
@@ -2594,9 +2553,9 @@ internal sealed class MainForm : Form
     private void OnPhoneVolumeChanged()
     {
         var level = _phoneVolumeTrackBar.Value;
-        _phoneVolumeValueLabel.Text = $"{level}%";
         if (_suppressVolumeEvents || !_audioSessionAvailable || _activeConnection is null)
             return;
+        _phoneVolumeValueLabel.Text = $"{level}%";
 
         if (level != _lastAppliedGainPercent)
         {
@@ -2621,8 +2580,19 @@ internal sealed class MainForm : Form
             ApplyVolumeReadoutColor();
         }
 
-        if (_rememberInputGain && !string.IsNullOrWhiteSpace(_activeDeviceId))
-            _inputGainMemory.SavePercent(_activeDeviceId, level);
+        if (!_phoneVolumeTrackBar.IsDragging)
+            SaveCurrentInputGain();
+    }
+
+    private void SaveCurrentInputGain()
+    {
+        if (!_rememberInputGain || !_audioSessionAvailable || _activeConnection is null ||
+            string.IsNullOrWhiteSpace(_activeDeviceId))
+        {
+            return;
+        }
+        var level = _phoneVolumeTrackBar.Value;
+        _inputGainMemory.SavePercent(_activeDeviceId, level);
     }
 
     private void UpdateMuteButtonState()
@@ -2797,6 +2767,7 @@ internal sealed class MainForm : Form
             _trayNoticeShown = true;
             _trayIcon.BalloonTipTitle = AppTitle;
             _trayIcon.BalloonTipText = "Hidden in the tray.";
+            _trayIcon.BalloonTipIcon = ToolTipIcon.None;
             _trayIcon.ShowBalloonTip(1800);
         }
     }

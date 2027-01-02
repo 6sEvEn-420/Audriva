@@ -40,12 +40,17 @@ internal static class Program
         await RunAsync("input gain memory stores per-phone percentages when enabled", TestInputGainMemoryRoundTrip);
         await RunAsync("input gain memory validates percentages and ignores bad values", TestInputGainMemoryValidation);
         await RunAsync("input gain memory clears saved levels when disabled", TestInputGainMemoryClearOnDisable);
+        await RunAsync("input gain memory loads the enabled preference from the registry", TestInputGainMemoryReloadsEnabled);
+        await RunAsync("slider value text parses percent and muted forms", TestSliderValueTextParsing);
+        await RunAsync("core audio check reports failure as COMException", TestCoreAudioCheck);
         await RunAsync("timed operation returns the result when it finishes in time", TestTimedOperationResult);
         await RunAsync("timed operation times out when the task never finishes", TestTimedOperationTimeout);
         await RunAsync("timed operation stops waiting when cancelled", TestTimedOperationCancellation);
         await RunAsync("timed operation does not start for an already cancelled token", TestTimedOperationAlreadyCancelled);
         await RunAsync("timed operation passes through an exception from the task", TestTimedOperationFault);
         await RunAsync("timed operation returns a null result when the task finishes in time", TestTimedOperationNullResult);
+        await RunAsync("timed operation waits for a task operation with a deadline", TestTimedOperationTaskOverload);
+        await RunAsync("timed operation deadline applies to a task operation", TestTimedOperationTaskOverloadTimeout);
 
         Console.WriteLine();
         Console.WriteLine($"Results: {_passed} passed, {_failed} failed.");
@@ -476,11 +481,13 @@ internal static class Program
             Assert(memory.SavePercent("phone-A", 45), "save A");
             Assert(memory.SavePercent("phone-B", 80), "save B");
             var levelsPath = $@"{settingsPath}\{InputGainMemory.LevelsSubKeyName}";
-            Assert(Microsoft.Win32.Registry.CurrentUser.OpenSubKey(levelsPath, writable: false) is not null, "levels key exists");
+            using (var levelsKey = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(levelsPath, writable: false))
+                Assert(levelsKey is not null, "levels key exists");
 
             memory.SetEnabled(false);
             Assert(!memory.Enabled, "preference should persist after disabling");
-            Assert(Microsoft.Win32.Registry.CurrentUser.OpenSubKey(levelsPath, writable: false) is null, "levels key removed");
+            using (var missingKey = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(levelsPath, writable: false))
+                Assert(missingKey is null, "levels key removed");
             AssertEq<int?>(null, memory.GetSavedPercent("phone-A"), "phone A cleared");
             AssertEq<int?>(null, memory.GetSavedPercent("phone-B"), "phone B cleared");
             Assert(!memory.SavePercent("phone-A", 60), "saving is refused after disabling");
@@ -488,6 +495,57 @@ internal static class Program
             memory.SetEnabled(true);
             AssertEq<int?>(null, memory.GetSavedPercent("phone-A"), "re-enabling starts from a clean slate");
         });
+        return Task.CompletedTask;
+    }
+
+    private static Task TestInputGainMemoryReloadsEnabled()
+    {
+        WithTestInputGainMemory((memory, settingsPath) =>
+        {
+            memory.SetEnabled(true);
+            Assert(memory.SavePercent("phone-A", 62), "save before reload");
+
+            var reloaded = new InputGainMemory(settingsPath);
+            Assert(reloaded.Enabled, "enabled preference should load from the registry");
+            AssertEq<int?>(62, reloaded.GetSavedPercent("phone-A"), "saved level survives reload");
+
+            reloaded.SetEnabled(false);
+            Assert(!new InputGainMemory(settingsPath).Enabled, "disabled preference should persist");
+            AssertEq<int?>(null, reloaded.GetSavedPercent("phone-A"), "disabling clears saved levels");
+        });
+        return Task.CompletedTask;
+    }
+
+    private static Task TestSliderValueTextParsing()
+    {
+        Assert(FlatVolumeSlider.TryParseValueText("50%", out var percent) && percent == 50, "percent form");
+        Assert(FlatVolumeSlider.TryParseValueText("50% (muted)", out percent) && percent == 50, "muted percent form");
+        Assert(FlatVolumeSlider.TryParseValueText(" 50 (MUTED) ", out percent) && percent == 50, "muted integer form");
+        Assert(FlatVolumeSlider.TryParseValueText("  75 ", out percent) && percent == 75, "plain integer form");
+        Assert(FlatVolumeSlider.TryParseValueText("50 %", out percent) && percent == 50, "spaced percent sign");
+        Assert(!FlatVolumeSlider.TryParseValueText(null, out _), "null rejected");
+        Assert(!FlatVolumeSlider.TryParseValueText("  ", out _), "blank rejected");
+        Assert(!FlatVolumeSlider.TryParseValueText("loud", out _), "words rejected");
+        Assert(!FlatVolumeSlider.TryParseValueText("50.5", out _), "fraction rejected");
+        return Task.CompletedTask;
+    }
+
+    private static Task TestCoreAudioCheck()
+    {
+        AudioSessionVolumeController.Check(0);
+        foreach (var result in new[] { unchecked((int)0x80070005), unchecked((int)0x80070057), unchecked((int)0x88890004) })
+        {
+            try
+            {
+                AudioSessionVolumeController.Check(result);
+                Assert(false, $"HRESULT 0x{result:X8} should throw");
+            }
+            catch (System.Runtime.InteropServices.COMException ex)
+            {
+                AssertEq(result, ex.ErrorCode, "COMException HRESULT");
+                Assert(ex.Message.Contains($"0x{result:X8}", StringComparison.OrdinalIgnoreCase), "message includes HRESULT");
+            }
+        }
         return Task.CompletedTask;
     }
 
@@ -603,5 +661,38 @@ internal static class Program
             TimeSpan.FromSeconds(1),
             CancellationToken.None);
         AssertEq("", empty, "empty result");
+    }
+
+    private static async Task TestTimedOperationTaskOverload()
+    {
+        var ran = false;
+        await TimedOperation.RunAsync(
+            _ =>
+            {
+                ran = true;
+                return Task.CompletedTask;
+            },
+            TimeSpan.FromSeconds(1),
+            CancellationToken.None);
+        Assert(ran, "task operation should run");
+    }
+
+    private static async Task TestTimedOperationTaskOverloadTimeout()
+    {
+        var never = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = DateTime.UtcNow;
+        var timedOut = false;
+
+        try
+        {
+            await TimedOperation.RunAsync(_ => never.Task, TimeSpan.FromMilliseconds(40), CancellationToken.None);
+        }
+        catch (TimeoutException)
+        {
+            timedOut = true;
+        }
+
+        Assert(timedOut, "a task operation that never finishes should raise TimeoutException");
+        Assert(DateTime.UtcNow - started < TimeSpan.FromSeconds(2), "timeout should not wait for the stuck task");
     }
 }

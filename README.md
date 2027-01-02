@@ -83,7 +83,7 @@ A few things it does not do:
 - No virtual audio drivers, admin rights, background services, or NuGet packages.
 - No telemetry, no network access, and no log files.
 - Light mode keeps the standard WinForms look. Dark mode draws a procedural night sky behind the header, with stars, constellations and the occasional celestial event.
-- When the window is hidden to the tray, visual timers stop, audio-session polling pauses, and the cached sky bitmap is released.
+- When the window is hidden to the tray or minimized, audio-session and call-quality polling pause; hiding to the tray also stops visual timers and releases the cached sky bitmap.
 
 ---
 
@@ -228,7 +228,7 @@ If PowerShell blocks the installer script because running scripts is disabled, u
 4. Select your device in **Audio devices** and click **Connect** (or press `Enter` / double-click the row).
 5. Play media on your phone. It mixes automatically with PC and game audio.
 6. **Keyboard shortcuts:** `Enter` connects, `F5` / `Ctrl+R` rescans, `Ctrl+M` toggles mute, `Ctrl+T` switches between light and dark mode.
-7. **Minimize** keeps Audriva on the taskbar. **Close (`×`)** hides it to the tray (`Hidden in the tray.`) and pauses visual timers, audio-session polling and caches. Polling resumes when you show the window again.
+7. **Minimize** keeps Audriva on the taskbar and pauses audio-session and call-quality polling. **Close (`×`)** hides it to the tray (`Hidden in the tray.`) and pauses the same checks, visual timers and caches. Polling resumes when you show or restore the window.
 
 Right-click the tray icon to quick-connect, disconnect, toggle **Auto-connect on launch** or **Start with Windows** (it starts hidden in the tray), open **Check for updates** to visit the Releases page, or quit. When the **Audriva Eclipse** companion app is running with a headset connected, the same menu shows the headset name and battery, an ANC mode submenu (Off, Transparency, ANC Light / Medium / Deep / Smart), and **Open Audriva Eclipse**.
 
@@ -345,11 +345,11 @@ Local commands:
 # Or open Audriva.sln in Visual Studio, or run dotnet build directly
 dotnet build Audriva.sln -c Release
 
-# Run all quality checks: 90 static checks plus the unit tests (reported as check 91)
+# Run all quality checks: 97 static checks plus the unit tests (reported as check 98)
 .\Test-Quality.ps1
 .\Test-Quality.ps1 -Build
 
-# Unit tests only (Eclipse IPC, session matcher, headset call-quality matcher, Input gain mapping and memory, timed operations; no hardware needed)
+# Unit tests only (Eclipse IPC, session matcher, headset call-quality matcher, Input gain mapping and memory, slider value parsing, Core Audio error mapping, timed operations; 29 tests, no hardware needed)
 dotnet run --project tests\Audriva.Tests -c Release
 
 # Optional cross-platform Python static QA (requires Python 3.9+)
@@ -382,9 +382,12 @@ Audriva/
 │   ├── MainForm.cs                     # UI layout, Bluetooth, tray and theme state
 │   ├── BluetoothSource.cs              # Device list item record
 │   ├── AudioSessionVolumeController.cs # Flat-vtable Core Audio input level and session volume
+│   ├── AudioComInterop.cs              # Shared Core Audio COM interfaces and safe release helper
 │   ├── HeadsetCallQualityMonitor.cs    # Read-only Hands-Free microphone check for the call-quality warning
 │   ├── CallQualityHelpDialog.cs        # Themed How to fix dialog matching the app's light or dark theme
 │   ├── ThemePalette.cs                 # Shared light, dark and High Contrast palette record
+│   ├── WindowChrome.cs                 # Shared DWM title bar, border and corner theming
+│   ├── ColorMix.cs                     # Shared RGB/ARGB color blending helper
 │   ├── InputGainMemory.cs              # Opt-in per-phone Input gain storage under HKCU
 │   ├── NotificationIdentity.cs         # Explicit AppUserModelID registration
 │   ├── SliderAutomation.cs             # UI Automation and MSAA provider for the Input gain slider

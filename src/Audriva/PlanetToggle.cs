@@ -198,8 +198,8 @@ internal sealed class PlanetToggle : Control
         float r = 6.0f + (1.7f * (float)t);
 
         Color sunColor = darkMode ? DarkSun : LightSun;
-        Color bodyTop = Blend(LightSunCore, darkMode ? DarkBodyTop : LightBodyTop, t);
-        Color bodyBottom = Blend(sunColor, darkMode ? DarkBodyBottom : LightBodyBottom, t);
+        Color bodyTop = ColorMix.Blend(LightSunCore, darkMode ? DarkBodyTop : LightBodyTop, t);
+        Color bodyBottom = ColorMix.Blend(sunColor, darkMode ? DarkBodyBottom : LightBodyBottom, t);
         Color bandColor = darkMode ? DarkBand : LightBand;
         Color outerRingColor = darkMode ? DarkOuterRing : LightOuterRing;
         Color innerRingColor = darkMode ? DarkInnerRing : LightOuterRing;
@@ -224,7 +224,7 @@ internal sealed class PlanetToggle : Control
         if (rayLen > 0.14f)
         {
             Color rayColor = Color.FromArgb((int)Math.Round(255 * Math.Clamp(1.0 - (t * 1.15), 0d, 1d)),
-                Blend(sunColor, bodyTop, 0.25));
+                ColorMix.Blend(sunColor, bodyTop, 0.25));
             using var pen = new Pen(rayColor, 1.85f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
             for (int i = 0; i < 8; i++)
             {
@@ -292,18 +292,6 @@ internal sealed class PlanetToggle : Control
         }
 
         g.Restore(saturnState);
-    }
-
-    private static Color Blend(Color from, Color to, double amount)
-    {
-        amount = Math.Clamp(amount, 0d, 1d);
-        static int Channel(int start, int finish, double t) =>
-            (int)Math.Round(start + ((finish - start) * t));
-        return Color.FromArgb(
-            Channel(from.A, to.A, amount),
-            Channel(from.R, to.R, amount),
-            Channel(from.G, to.G, amount),
-            Channel(from.B, to.B, amount));
     }
 
     private static GraphicsPath RoundedRect(RectangleF bounds, float radius)

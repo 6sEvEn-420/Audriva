@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Security;
 using Microsoft.Win32;
+using static Audriva.AudioCom;
 
 namespace Audriva;
 
@@ -40,10 +41,7 @@ internal sealed class AudioSessionVolumeController : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (!string.Equals(_phoneName, phoneName, StringComparison.Ordinal))
-        {
             ReleaseCaptureVolume();
-            _captureInitialized = false;
-        }
         _phoneName = phoneName;
         return Scan();
     }
@@ -191,7 +189,7 @@ internal sealed class AudioSessionVolumeController : IDisposable
             return activated as IAudioCaptureVolume
                 ?? throw new InvalidCastException("The capture device did not expose its volume interface.");
         }
-        catch (Exception ex) when (ex is COMException or InvalidCastException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception ex) when (ex is COMException or InvalidCastException)
         {
             return null;
         }
@@ -228,7 +226,6 @@ internal sealed class AudioSessionVolumeController : IDisposable
             devices = enumeratedDevices;
             Check(devices.GetCount(out var deviceCount));
 
-            var activeCount = 0;
             var candidates = new List<SessionCandidate>();
 
             for (var deviceIndex = 0; deviceIndex < deviceCount; deviceIndex++)
@@ -287,8 +284,6 @@ internal sealed class AudioSessionVolumeController : IDisposable
 
                             _sessions.Add(session2);
                             retained = true;
-                            if (state == AudioSessionState.Active)
-                                activeCount++;
                             candidates.Add(new SessionCandidate(currentVolume, currentMute, state == AudioSessionState.Active));
                         }
                         catch (COMException ex)
@@ -350,10 +345,8 @@ internal sealed class AudioSessionVolumeController : IDisposable
 
             return new AudioSessionSnapshot(
                 Available: true,
-                StreamActive: activeCount > 0,
                 Volume: Math.Clamp(captureReady ? captureLevel : primary.Volume, 0f, 1f),
-                Muted: candidates.Count > 0 ? primary.Muted : captureMuted,
-                SessionCount: candidates.Count + (captureReady ? 1 : 0),
+                Muted: (captureReady && captureMuted) || (candidates.Count > 0 && primary.Muted),
                 Error: null);
         }
         catch (Exception ex)
@@ -433,15 +426,19 @@ internal sealed class AudioSessionVolumeController : IDisposable
             Check(simpleVolume.SetMute(muted, ref eventContext));
         }
 
-        if (ApplyToSessions(ApplyMute))
-            return true;
-        if (SetCaptureMuted(muted))
+        // Keep render sessions and the capture endpoint in sync so a mute set while
+        // only one exists is cleared once the other appears.
+        var applied = ApplyToSessions(ApplyMute);
+        var captureApplied = SetCaptureMuted(muted);
+        if (applied || captureApplied)
             return true;
         if (string.IsNullOrWhiteSpace(_phoneName))
             return false;
 
         Scan();
-        return ApplyToSessions(ApplyMute) || SetCaptureMuted(muted);
+        applied = ApplyToSessions(ApplyMute);
+        captureApplied = SetCaptureMuted(muted);
+        return applied || captureApplied;
     }
 
     private bool SetCaptureLevel(float gain)
@@ -498,7 +495,6 @@ internal sealed class AudioSessionVolumeController : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         _phoneName = null;
-        _captureInitialized = false;
         ReleaseCaptureVolume();
         ReleaseSessions();
     }
@@ -508,6 +504,7 @@ internal sealed class AudioSessionVolumeController : IDisposable
         ReleaseComObject(_captureVolume);
         _captureVolume = null;
         _captureEndpointId = null;
+        _captureInitialized = false;
     }
 
     private void ReleaseSessions()
@@ -517,10 +514,10 @@ internal sealed class AudioSessionVolumeController : IDisposable
         _sessions.Clear();
     }
 
-    private static void Check(int result)
+    internal static void Check(int result)
     {
         if (result < 0)
-            Marshal.ThrowExceptionForHR(result);
+            throw new COMException($"Core Audio HRESULT 0x{result:X8}", result);
     }
 
     private static string FormatError(Exception exception)
@@ -529,16 +526,6 @@ internal sealed class AudioSessionVolumeController : IDisposable
             ? exception.GetType().Name
             : exception.Message.Replace('\r', ' ').Replace('\n', ' ');
         return $"{exception.GetType().Name}: {message} (0x{exception.HResult:X8})";
-    }
-
-    private static void ReleaseComObject(object? value)
-    {
-        if (value is not null && Marshal.IsComObject(value))
-        {
-            try { Marshal.ReleaseComObject(value); }
-            catch (InvalidComObjectException) { }
-            catch (COMException) { }
-        }
     }
 
     public void Dispose()
@@ -554,168 +541,11 @@ internal sealed class AudioSessionVolumeController : IDisposable
 
     internal readonly record struct AudioSessionSnapshot(
         bool Available,
-        bool StreamActive,
         float Volume,
         bool Muted,
-        int SessionCount,
         string? Error)
     {
-        public static AudioSessionSnapshot Unavailable => new(false, false, 1f, false, 0, null);
-        public static AudioSessionSnapshot Failed(string error) => new(false, false, 1f, false, 0, error);
-    }
-
-    private enum DataFlow { Render, Capture, All }
-    private enum Role { Console, Multimedia, Communications }
-    private enum AudioSessionState { Active, Inactive, Expired }
-
-    [Flags]
-    private enum ClassContext : uint
-    {
-        InProcessServer = 0x1,
-        InProcessHandler = 0x2,
-        LocalServer = 0x4,
-        RemoteServer = 0x10,
-        All = InProcessServer | InProcessHandler | LocalServer | RemoteServer
-    }
-
-    [ComImport]
-    [Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
-    private class MMDeviceEnumeratorComObject { }
-
-    [ComImport]
-    [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IMMDeviceEnumerator
-    {
-        [PreserveSig] int EnumAudioEndpoints(DataFlow dataFlow, uint stateMask, out IMMDeviceCollection devices);
-        [PreserveSig] int GetDefaultAudioEndpoint(DataFlow dataFlow, Role role, out IMMDevice endpoint);
-        [PreserveSig] int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IMMDevice device);
-        [PreserveSig] int RegisterEndpointNotificationCallback(IntPtr client);
-        [PreserveSig] int UnregisterEndpointNotificationCallback(IntPtr client);
-    }
-
-    [ComImport]
-    [Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IMMDeviceCollection
-    {
-        [PreserveSig] int GetCount(out int count);
-        [PreserveSig] int Item(int index, out IMMDevice device);
-    }
-
-    [ComImport]
-    [Guid("D666063F-1587-4E43-81F1-B948E807363F")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IMMDevice
-    {
-        [PreserveSig]
-        int Activate(ref Guid interfaceId, ClassContext classContext, IntPtr activationParams,
-            [MarshalAs(UnmanagedType.IUnknown)] out object activatedInterface);
-        [PreserveSig] int OpenPropertyStore(uint accessMode, out IntPtr properties);
-        [PreserveSig] int GetId(out IntPtr id);
-        [PreserveSig] int GetState(out uint state);
-    }
-
-    // IMPORTANT: Do not model these COM interfaces with managed interface
-    // inheritance. The .NET COM importer does not reliably lay inherited
-    // members into a derived IUnknown vtable. Redeclare every base member in
-    // native order before the version-2 additions.
-    [ComImport]
-    [Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IAudioSessionManager2
-    {
-        // IAudioSessionManager (base) vtable slots 3-4.
-        [PreserveSig] int GetAudioSessionControl(ref Guid sessionGuid, uint streamFlags, out IntPtr sessionControl);
-        [PreserveSig] int GetSimpleAudioVolume(ref Guid sessionGuid, uint streamFlags, out IntPtr audioVolume);
-
-        // IAudioSessionManager2 vtable slots 5-9.
-        [PreserveSig] int GetSessionEnumerator(out IAudioSessionEnumerator sessionEnumerator);
-        [PreserveSig] int RegisterSessionNotification(IntPtr notification);
-        [PreserveSig] int UnregisterSessionNotification(IntPtr notification);
-        [PreserveSig] int RegisterDuckNotification([MarshalAs(UnmanagedType.LPWStr)] string sessionId, IntPtr notification);
-        [PreserveSig] int UnregisterDuckNotification(IntPtr notification);
-    }
-
-    [ComImport]
-    [Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IAudioSessionEnumerator
-    {
-        [PreserveSig] int GetCount(out int sessionCount);
-        [PreserveSig] int GetSession(int index, out IAudioSessionControl session);
-    }
-
-    [ComImport]
-    [Guid("F4B1A599-7266-4319-A8CA-E70ACB11E8CD")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IAudioSessionControl
-    {
-        [PreserveSig] int GetState(out AudioSessionState state);
-        [PreserveSig] int GetDisplayName(out IntPtr displayName);
-        [PreserveSig] int SetDisplayName([MarshalAs(UnmanagedType.LPWStr)] string displayName, ref Guid eventContext);
-        [PreserveSig] int GetIconPath(out IntPtr iconPath);
-        [PreserveSig] int SetIconPath([MarshalAs(UnmanagedType.LPWStr)] string iconPath, ref Guid eventContext);
-        [PreserveSig] int GetGroupingParam(out Guid groupingId);
-        [PreserveSig] int SetGroupingParam(ref Guid groupingId, ref Guid eventContext);
-        [PreserveSig] int RegisterAudioSessionNotification(IntPtr notification);
-        [PreserveSig] int UnregisterAudioSessionNotification(IntPtr notification);
-    }
-
-    [ComImport]
-    [Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IAudioSessionControl2
-    {
-        // IAudioSessionControl (base) vtable slots 3-11.
-        [PreserveSig] int GetState(out AudioSessionState state);
-        [PreserveSig] int GetDisplayName(out IntPtr displayName);
-        [PreserveSig] int SetDisplayName([MarshalAs(UnmanagedType.LPWStr)] string displayName, ref Guid eventContext);
-        [PreserveSig] int GetIconPath(out IntPtr iconPath);
-        [PreserveSig] int SetIconPath([MarshalAs(UnmanagedType.LPWStr)] string iconPath, ref Guid eventContext);
-        [PreserveSig] int GetGroupingParam(out Guid groupingId);
-        [PreserveSig] int SetGroupingParam(ref Guid groupingId, ref Guid eventContext);
-        [PreserveSig] int RegisterAudioSessionNotification(IntPtr notification);
-        [PreserveSig] int UnregisterAudioSessionNotification(IntPtr notification);
-
-        // IAudioSessionControl2 vtable slots 12-16.
-        [PreserveSig] int GetSessionIdentifier(out IntPtr sessionIdentifier);
-        [PreserveSig] int GetSessionInstanceIdentifier(out IntPtr sessionInstanceIdentifier);
-        [PreserveSig] int GetProcessId(out uint processId);
-        [PreserveSig] int IsSystemSoundsSession();
-        [PreserveSig] int SetDuckingPreference([MarshalAs(UnmanagedType.Bool)] bool optOut);
-    }
-
-    [ComImport]
-    [Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface ISimpleAudioVolume
-    {
-        [PreserveSig] int SetMasterVolume(float level, ref Guid eventContext);
-        [PreserveSig] int GetMasterVolume(out float level);
-        [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool muted, ref Guid eventContext);
-        [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool muted);
-    }
-
-    // Volume interface for the hidden A2DP SNK capture device only. This is the
-    // phone's input level, not the output endpoint master volume.
-    [ComImport]
-    [Guid("5CDF2C82-841E-4546-9722-0CF74078229A")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IAudioCaptureVolume
-    {
-        [PreserveSig] int RegisterControlChangeNotify(IntPtr notify);
-        [PreserveSig] int UnregisterControlChangeNotify(IntPtr notify);
-        [PreserveSig] int GetChannelCount(out uint count);
-        [PreserveSig] int SetMasterVolumeLevel(float levelDb, ref Guid eventContext);
-        [PreserveSig] int SetMasterVolumeLevelScalar(float level, ref Guid eventContext);
-        [PreserveSig] int GetMasterVolumeLevel(out float levelDb);
-        [PreserveSig] int GetMasterVolumeLevelScalar(out float level);
-        [PreserveSig] int SetChannelVolumeLevel(uint channel, float levelDb, ref Guid eventContext);
-        [PreserveSig] int SetChannelVolumeLevelScalar(uint channel, float level, ref Guid eventContext);
-        [PreserveSig] int GetChannelVolumeLevel(uint channel, out float levelDb);
-        [PreserveSig] int GetChannelVolumeLevelScalar(uint channel, out float level);
-        [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool muted, ref Guid eventContext);
-        [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool muted);
+        public static AudioSessionSnapshot Unavailable => new(false, 1f, false, null);
+        public static AudioSessionSnapshot Failed(string error) => new(false, 1f, false, error);
     }
 }

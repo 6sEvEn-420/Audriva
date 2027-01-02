@@ -298,10 +298,10 @@ internal static class ConstellationHeaderRenderer
         //   - c4 == Blend(light, darkSurface, u) == currentBackground
         //   - the gap between c3 and c4 shrinks as u approaches 1
         Color lightBase = SystemColors.Control;
-        Color c0 = BlendColor(lightBase, SkyTopColor, universeOpacity);
-        Color c1 = BlendColor(lightBase, SkyStop1, universeOpacity);
-        Color c2 = BlendColor(lightBase, SkyStop2, universeOpacity);
-        Color c3 = BlendColor(lightBase, SkyStop3, universeOpacity);
+        Color c0 = ColorMix.Blend(lightBase, SkyTopColor, universeOpacity);
+        Color c1 = ColorMix.Blend(lightBase, SkyStop1, universeOpacity);
+        Color c2 = ColorMix.Blend(lightBase, SkyStop2, universeOpacity);
+        Color c3 = ColorMix.Blend(lightBase, SkyStop3, universeOpacity);
         Color c4 = currentBackground;
 
         float yTop = -sliceTop;
@@ -322,16 +322,6 @@ internal static class ConstellationHeaderRenderer
         };
 
         g.FillRectangle(skyBrush, 0, Math.Max(0, (int)Math.Floor(yTop)), fullWidth, (int)Math.Ceiling(yBottom));
-    }
-
-    private static Color BlendColor(Color from, Color to, float t)
-    {
-        t = Math.Clamp(t, 0f, 1f);
-        return Color.FromArgb(
-            255,
-            (int)Math.Round(from.R + ((to.R - from.R) * t)),
-            (int)Math.Round(from.G + ((to.G - from.G) * t)),
-            (int)Math.Round(from.B + ((to.B - from.B) * t)));
     }
 
     private static void EnsureCache(

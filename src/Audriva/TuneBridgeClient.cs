@@ -35,7 +35,7 @@ internal static class TuneBridgeClient
         SendJson("{\"cmd\":\"status\"}", timeoutMs);
 
     public static HeadsetStatus? TrySetAnc(string mode, string level = "None", int timeoutMs = 1500) =>
-        SendJson($"{{\"cmd\":\"set_anc\",\"mode\":\"{mode}\",\"level\":\"{level}\"}}", timeoutMs);
+        SendJson(JsonSerializer.Serialize(new { cmd = "set_anc", mode, level }, JsonOptions), timeoutMs);
 
     public static bool TryShowWindow(int timeoutMs = 200) =>
         SendJson("{\"cmd\":\"show\"}", timeoutMs)?.Ok == true;

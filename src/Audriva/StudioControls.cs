@@ -72,6 +72,10 @@ internal static class StudioFonts
 /// </summary>
 internal sealed partial class FlatVolumeSlider : Control
 {
+    internal const string InputGainAccessibleName = "Input gain";
+    internal const string InputGainAccessibleDescription =
+        "Adjusts the phone's incoming audio level from 0 to 100 percent. Changes only the phone audio stream.";
+
     private int _minimum;
     private int _maximum = 100;
     private int _value = 100;
@@ -90,6 +94,7 @@ internal sealed partial class FlatVolumeSlider : Control
     private Color _focusRingColor = Color.FromArgb(148, 163, 184);
 
     public event EventHandler? ValueChanged;
+    internal event EventHandler? DragCompleted;
 
     public FlatVolumeSlider()
     {
@@ -101,8 +106,8 @@ internal sealed partial class FlatVolumeSlider : Control
                  ControlStyles.SupportsTransparentBackColor, true);
         TabStop = true;
         AccessibleRole = AccessibleRole.Slider;
-        AccessibleName = "Input gain";
-        AccessibleDescription = "Adjusts the phone's incoming audio level from 0 to 100 percent. Changes only the phone audio stream.";
+        AccessibleName = InputGainAccessibleName;
+        AccessibleDescription = InputGainAccessibleDescription;
         Cursor = Cursors.Hand;
         Size = new System.Drawing.Size(112, 30);
     }
@@ -203,9 +208,9 @@ internal sealed partial class FlatVolumeSlider : Control
         Cursor = Enabled ? Cursors.Hand : Cursors.Default;
         if (!Enabled)
         {
+            EndDrag(releaseCapture: false);
             if (Capture)
                 Capture = false;
-            _dragging = false;
             _hovered = false;
         }
         Invalidate();
@@ -252,23 +257,25 @@ internal sealed partial class FlatVolumeSlider : Control
     protected override void OnMouseUp(MouseEventArgs e)
     {
         base.OnMouseUp(e);
-        if (_dragging)
-        {
-            _dragging = false;
-            if (Capture)
-                Capture = false;
-            Invalidate();
-        }
+        EndDrag(releaseCapture: true);
     }
 
     protected override void OnMouseCaptureChanged(EventArgs e)
     {
         base.OnMouseCaptureChanged(e);
-        if (!Capture && _dragging)
-        {
-            _dragging = false;
-            Invalidate();
-        }
+        if (!Capture)
+            EndDrag(releaseCapture: false);
+    }
+
+    private void EndDrag(bool releaseCapture)
+    {
+        if (!_dragging)
+            return;
+        _dragging = false;
+        if (releaseCapture && Capture)
+            Capture = false;
+        Invalidate();
+        DragCompleted?.Invoke(this, EventArgs.Empty);
     }
 
     protected override void OnMouseWheel(MouseEventArgs e)

@@ -6,14 +6,29 @@ namespace Audriva;
 /// </summary>
 internal static class TimedOperation
 {
+    public static Task RunAsync(
+        Func<CancellationToken, Task> operation,
+        TimeSpan timeout,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        return RunAsync(
+            async token =>
+            {
+                await operation(token).ConfigureAwait(false);
+                return true;
+            },
+            timeout,
+            cancellationToken);
+    }
+
     public static async Task<T> RunAsync<T>(
         Func<CancellationToken, Task<T>> operation,
         TimeSpan timeout,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(operation);
-        if (timeout <= TimeSpan.Zero)
-            throw new ArgumentOutOfRangeException(nameof(timeout));
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(timeout, TimeSpan.Zero);
         cancellationToken.ThrowIfCancellationRequested();
 
         using var operationCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
