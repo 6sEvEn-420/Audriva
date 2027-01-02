@@ -16,7 +16,7 @@ Confirmed reports go into [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). Reliab
 
 ### Make install and trust easier
 
-- Keep the winget package current: `Audriva.Audriva` has been listed since [PR #519988](https://github.com/microsoft/winget-pkgs/pull/519988) merged on 1 January 2027; the [0.7.0 update](https://github.com/microsoft/winget-pkgs/pull/524561) is in review.
+- Keep the winget package current: `Audriva.Audriva` is live in winget at 0.6.2 after [PR #519988](https://github.com/microsoft/winget-pkgs/pull/519988) merged on 1 January 2027; the [0.7.0 update](https://github.com/microsoft/winget-pkgs/pull/524561) is in validation.
 - Choose a code-signing path (SignPath Foundation or a certificate) and sign release builds when available.
 - Keep shipping `.sha256` files for the app and both scripts and test each minor release on a clean Windows VM ([volunteer steps](docs/TESTING.md), [testers wanted #23](https://github.com/6sEvEn-420/Audriva/issues/23)).
 - Keep the README, social preview and 3D overview image consistent.

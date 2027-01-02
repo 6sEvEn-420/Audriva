@@ -30,7 +30,7 @@ Audriva is a Bluetooth audio relay for Windows 10 and 11 (x64). Pair a phone, op
 | Releases | <https://github.com/6sEvEn-420/Audriva/releases/latest> |
 | Issues and test reports | <https://github.com/6sEvEn-420/Audriva/issues> |
 | Maker | Independent project by [@6sEvEn-420](https://github.com/6sEvEn-420). Contributors are credited in [CONTRIBUTORS.md](../CONTRIBUTORS.md). |
-| Signing / packaging | `Audriva.exe` is not code-signed (SmartScreen may warn). The app is listed in winget as `Audriva.Audriva` (0.6.2; a 0.7.0 update is in review). |
+| Signing / packaging | `Audriva.exe` is not code-signed (SmartScreen may warn). The app is live in winget as `Audriva.Audriva` (0.6.2 in the public index; a 0.7.0 update is in validation). |
 
 ## What it does
 
@@ -50,7 +50,7 @@ Audriva is a Bluetooth audio relay for Windows 10 and 11 (x64). Pair a phone, op
 - **Unsigned executable.** The release includes `.sha256` files for `Audriva.exe` and both PowerShell scripts; SmartScreen may warn on first run.
 - **Windows x64 only.** No ARM64 build. iPhones are not tested and do not normally send audio to a PC as an A2DP source.
 - **One phone at a time.** It is a relay for one phone stream, not a general-purpose audio mixer or router.
-- **Winget version lag.** `winget install Audriva.Audriva` is listed, but the current manifest installs 0.6.2 while the 0.7.0 update is in review; winget's public index can also take a short while to show a newly merged package. The site and README say so.
+- **Winget version lag.** `winget install Audriva.Audriva` currently installs 0.6.2 from winget's public index while the 0.7.0 update is in validation; the site and README say so.
 - **Manual spoken-output pass pending.** The slider's accessibility was verified with UI Automation clients; a manual Narrator/NVDA read-through is still listed on the QA checklist for volunteers.
 
 ## What's new in 0.7.0

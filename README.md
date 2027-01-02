@@ -192,13 +192,13 @@ After installation:
 
 ### Option C — Install with winget
 
-Audriva is listed in `winget-pkgs` as `Audriva.Audriva`: [microsoft/winget-pkgs#519988](https://github.com/microsoft/winget-pkgs/pull/519988) merged on 1 January 2027 with the 0.6.2 manifest. Install with:
+Audriva is listed in `winget-pkgs` as `Audriva.Audriva`: [microsoft/winget-pkgs#519988](https://github.com/microsoft/winget-pkgs/pull/519988) merged on 1 January 2027 with the 0.6.2 manifest, and winget now serves 0.6.2. Install with:
 
 ```powershell
 winget install Audriva.Audriva
 ```
 
-The 0.7.0 manifest lives in [packaging/winget](packaging/winget/manifests/a/Audriva/Audriva/0.7.0) and is submitted as [microsoft/winget-pkgs#524561](https://github.com/microsoft/winget-pkgs/pull/524561). Until that update merges, winget installs 0.6.2; use Option A or Option B for 0.7.0. If winget reports no package found, its public index may not have picked up the merge yet; run `winget source update` and try again, or use Option A or Option B.
+The 0.7.0 manifest lives in [packaging/winget](packaging/winget/manifests/a/Audriva/Audriva/0.7.0) and is submitted as [microsoft/winget-pkgs#524561](https://github.com/microsoft/winget-pkgs/pull/524561). Until that update merges, winget installs 0.6.2; use Option A or Option B for 0.7.0. If winget reports no package found, run `winget source update` and try again, or use Option A or Option B.
 
 The winget package is a portable install of `Audriva.exe` and depends on the .NET 10 Desktop Runtime. It does not create Start Menu or Installed apps entries; use Option A or Option B if you want those.
 
@@ -252,7 +252,7 @@ Start with the group that matches your symptom.
 | Installer says it cannot find `Audriva.exe` | Extract the whole zip, or put `Install-Audriva.ps1` in the same folder as `Audriva.exe`. To use a file elsewhere: `.\Install-Audriva.ps1 -SourceExe C:\path\Audriva.exe`. |
 | Installer says `Uninstall-Audriva.ps1` was not found | Extract the whole release zip, or put `Install-Audriva.ps1` and `Uninstall-Audriva.ps1` in the same folder. The installer stops before changing anything. |
 | Launch fails asking for .NET | Install the **.NET 10 Desktop Runtime (x64)** from Microsoft. |
-| `winget install Audriva.Audriva` finds no package | The package is merged into winget-pkgs, but winget's public index can take a while to include a new manifest. Run `winget source update` and try again, or use Option A or Option B for now. Until the [0.7.0 update](https://github.com/microsoft/winget-pkgs/pull/524561) is listed, winget installs 0.6.2. See [Option C](#option-c--install-with-winget). |
+| `winget install Audriva.Audriva` finds no package | Run `winget source update` and try again; the package is in winget's public index as 0.6.2. Until the [0.7.0 update](https://github.com/microsoft/winget-pkgs/pull/524561) is listed, winget installs 0.6.2. See [Option C](#option-c--install-with-winget). |
 
 ### Phone does not appear or does not connect
 

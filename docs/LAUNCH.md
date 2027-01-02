@@ -6,7 +6,7 @@ A small, honest launch works better than posting the same link to five networks.
 
 - [ ] Social preview uploaded in GitHub **Settings → General → Social preview** (1280×640, under 1 MB).
 - [ ] Landing page at <https://6seven-420.github.io/Audriva/> is live and matches the current release and README.
-- [x] Winget status checked; the package is listed and the README and site reflect the 0.7.0 update in review.
+- [x] Winget status checked; the package is live in winget's public index as 0.6.2, and the README and site reflect the 0.7.0 update in validation.
 - [ ] Social preview and README show the same visual identity.
 - [ ] A demo clip or GIF is ready. A 30–45 second recording of phone audio mixing with PC audio is more convincing than any paragraph. Show Input gain, Mute and disconnect/reconnect.
 - [ ] Current release assets and SHA-256 verified from a clean download.
