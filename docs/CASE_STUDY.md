@@ -75,8 +75,8 @@ The dark theme draws a procedural sky behind the header and a 220 ms Sun/Saturn 
 
 The repository ships with:
 
-- 110 Python static checks and 98 PowerShell checks (including 29 unit tests: 6 Eclipse IPC tests, 4 phone session matcher tests, 2 input gain ceiling tests, 3 headset call-quality matcher tests, 4 input gain memory tests, 1 slider value parser test, 1 Core Audio error mapping test, 8 `TimedOperation` tests).
-- GitHub Actions for build, test, static QA and release tagging, plus CodeQL and Dependabot.
+- 112 Python static checks and 100 PowerShell checks (including 29 unit tests: 6 Eclipse IPC tests, 4 phone session matcher tests, 2 input gain ceiling tests, 3 headset call-quality matcher tests, 4 input gain memory tests, 1 slider value parser test, 1 Core Audio error mapping test, 8 `TimedOperation` tests), plus 31 installer integration checks in `Test-Installer.ps1` run in an isolated temp folder and disposable registry root.
+- GitHub Actions for build, test, static QA, installer integration tests and release tagging, plus CodeQL and Dependabot.
 - A release workflow that checks the tag against `Audriva.csproj` and `Install-Audriva.ps1`, builds a single-file x64 exe, and attaches SHA-256 files with the install and uninstall scripts.
 - An installer that runs under the user's account, registers Start Menu and Installed apps entries, and cleans up after itself.
 - A winget manifest merged into `microsoft/winget-pkgs` as [PR #519988](https://github.com/microsoft/winget-pkgs/pull/519988), so `winget install Audriva.Audriva` works and the public index now serves 0.6.2; the 0.7.0 update is a follow-up PR.

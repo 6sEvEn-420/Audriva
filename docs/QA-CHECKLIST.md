@@ -11,7 +11,7 @@ Audriva is a selected working name and has not undergone formal trademark cleara
 - [x] Project and manifest XML parsed successfully.
 - [x] ICO resource directory and image offsets validated.
 - [x] Single-file x64 publish and SHA-256 generation verified in the CI build.
-- [x] CI builds, tests, runs the static checks and uploads the release artifacts; the Release workflow publishes them on a `v*` tag.
+- [x] CI builds, tests, runs the static checks and installer integration tests, and uploads the release artifacts; the Release workflow publishes them on a `v*` tag.
 - [ ] Run `Test-Quality.ps1` on both Windows PowerShell 5.1 and PowerShell 7.
 - [x] `dotnet build Audriva.sln -c Release` passes with 0 warnings and 0 errors on the .NET 10 SDK.
 - [x] `artifacts\win-x64\Audriva.exe` launches.

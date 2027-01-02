@@ -332,7 +332,7 @@ Yes, under the MIT License. See [Notice and license](#notice-and-license) and [L
 
 ## Building and verification
 
-Continuous integration runs on every push to `main` and every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)). It builds the solution, runs the unit tests and static quality checks, and publishes `Audriva.exe`, the `.sha256` files for the exe and both scripts, and the one-download `Audriva-<version>.zip` bundle as build artifacts.
+Continuous integration runs on every push to `main` and every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)). It builds the solution, runs the unit tests, static quality checks and isolated installer integration tests, and publishes `Audriva.exe`, the `.sha256` files for the exe and both scripts, and the one-download `Audriva-<version>.zip` bundle as build artifacts.
 
 CodeQL ([.github/workflows/codeql.yml](.github/workflows/codeql.yml)) scans the C# code and workflow files on pushes to `main`, on pull requests, and weekly. Dependabot ([.github/dependabot.yml](.github/dependabot.yml)) opens weekly pull requests when a GitHub Action or a .NET dependency has a new version.
 

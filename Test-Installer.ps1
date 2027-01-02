@@ -144,9 +144,11 @@ function Invoke-IsolatedScript {
     }
 
     $proc = [System.Diagnostics.Process]::Start($psi)
+    # Drain stderr while reading stdout so a large error output cannot fill the pipe and deadlock.
+    $stderrTask = $proc.StandardError.ReadToEndAsync()
     $stdout = $proc.StandardOutput.ReadToEnd()
-    $stderr = $proc.StandardError.ReadToEnd()
     $proc.WaitForExit()
+    $stderr = $stderrTask.GetAwaiter().GetResult()
 
     return [pscustomobject]@{
         ExitCode = $proc.ExitCode
