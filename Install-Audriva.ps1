@@ -31,11 +31,12 @@ $appVersion = '0.7.0'
 $publisher = 'Audriva Project'
 $appUserModelId = 'Audriva.Audriva'
 $installDir = Join-Path $env:LOCALAPPDATA 'Programs\Audriva'
-$uninstallRegPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Audriva'
-$appPathsRegPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\App Paths\Audriva.exe'
-$applicationsRegPath = 'HKCU:\Software\Classes\Applications\Audriva.exe'
-$runRegPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-$aumidRegPath = "HKCU:\Software\Classes\AppUserModelId\$appUserModelId"
+$regRoot = if ($env:AUDRIVA_TEST_REGISTRY_PREFIX) { $env:AUDRIVA_TEST_REGISTRY_PREFIX } else { 'HKCU:\Software' }
+$uninstallRegPath = "$regRoot\Microsoft\Windows\CurrentVersion\Uninstall\Audriva"
+$appPathsRegPath = "$regRoot\Microsoft\Windows\CurrentVersion\App Paths\Audriva.exe"
+$applicationsRegPath = "$regRoot\Classes\Applications\Audriva.exe"
+$runRegPath = "$regRoot\Microsoft\Windows\CurrentVersion\Run"
+$aumidRegPath = "$regRoot\Classes\AppUserModelId\$appUserModelId"
 
 $root = $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($SourceExe)) {
@@ -180,7 +181,8 @@ catch {
 }
 
 if ($DesktopShortcut) {
-    $desktopLnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Audriva.lnk'
+    $desktopDir = if ($env:AUDRIVA_TEST_DESKTOP_DIR) { $env:AUDRIVA_TEST_DESKTOP_DIR } else { [Environment]::GetFolderPath('Desktop') }
+    $desktopLnk = Join-Path $desktopDir 'Audriva.lnk'
     $dLnk = $shell.CreateShortcut($desktopLnk)
     $dLnk.TargetPath = $installedExe
     $dLnk.WorkingDirectory = $installDir

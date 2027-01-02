@@ -331,6 +331,22 @@ version_misses = [
 ]
 check("Version matches across project files and docs", not version_misses, "\n       ".join(version_misses))
 
+INSTALLER_SCRIPT = (ROOT / "Install-Audriva.ps1").read_text(encoding="utf-8")
+UNINSTALLER_SCRIPT = (ROOT / "Uninstall-Audriva.ps1").read_text(encoding="utf-8")
+BOTH_INSTALL_SCRIPTS = INSTALLER_SCRIPT + "\n" + UNINSTALLER_SCRIPT
+check(
+    "Install and uninstall scripts do not require admin rights or write HKLM",
+    not re.search(r"#Requires\s+-RunAsAdministrator|-Verb\s+RunAs|\bHKLM:", BOTH_INSTALL_SCRIPTS, re.IGNORECASE)
+    and "else { 'HKCU:\\Software' }" in INSTALLER_SCRIPT
+    and "else { 'HKCU:\\Software' }" in UNINSTALLER_SCRIPT,
+)
+INSTALLER_TESTS_PATH = ROOT / "Test-Installer.ps1"
+check(
+    "Installer integration test script exists without Pester or HKLM access",
+    INSTALLER_TESTS_PATH.exists()
+    and not re.search(r"Invoke-Pester|\bHKLM:", INSTALLER_TESTS_PATH.read_text(encoding="utf-8"), re.IGNORECASE),
+)
+
 # Summary.
 failed = [item for item in checks if not item[1]]
 for name, passed, detail in checks:

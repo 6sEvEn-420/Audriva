@@ -12,6 +12,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+$regRoot = if ($env:AUDRIVA_TEST_REGISTRY_PREFIX) { $env:AUDRIVA_TEST_REGISTRY_PREFIX } else { 'HKCU:\Software' }
 $appName = 'Audriva'
 $installDir = Join-Path $env:LOCALAPPDATA 'Programs\Audriva'
 $installedExe = Join-Path $installDir 'Audriva.exe'
@@ -27,7 +28,8 @@ if ($running) {
 
 # Remove shortcuts.
 $startMenuLnk = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Audriva.lnk'
-$desktopLnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Audriva.lnk'
+$desktopDir = if ($env:AUDRIVA_TEST_DESKTOP_DIR) { $env:AUDRIVA_TEST_DESKTOP_DIR } else { [Environment]::GetFolderPath('Desktop') }
+$desktopLnk = Join-Path $desktopDir 'Audriva.lnk'
 foreach ($lnk in @($startMenuLnk, $desktopLnk)) {
     if (Test-Path -LiteralPath $lnk) {
         Remove-Item -LiteralPath $lnk -Force
@@ -36,23 +38,24 @@ foreach ($lnk in @($startMenuLnk, $desktopLnk)) {
 
 # Remove Windows registry registrations.
 foreach ($key in @(
-    'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Audriva',
-    'HKCU:\Software\Microsoft\Windows\CurrentVersion\App Paths\Audriva.exe',
-    'HKCU:\Software\Classes\Applications\Audriva.exe',
-    'HKCU:\Software\Classes\AppUserModelId\Audriva.Audriva'
+    "$regRoot\Microsoft\Windows\CurrentVersion\Uninstall\Audriva",
+    "$regRoot\Microsoft\Windows\CurrentVersion\App Paths\Audriva.exe",
+    "$regRoot\Classes\Applications\Audriva.exe",
+    "$regRoot\Classes\AppUserModelId\Audriva.Audriva"
 )) {
     if (Test-Path -LiteralPath $key) {
         Remove-Item -LiteralPath $key -Recurse -Force
     }
 }
 
-$runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$runKey = "$regRoot\Microsoft\Windows\CurrentVersion\Run"
 if (Get-ItemProperty -Path $runKey -Name $appName -ErrorAction SilentlyContinue) {
     Remove-ItemProperty -Path $runKey -Name $appName -Force
 }
 
-if ($RemoveSettings -and (Test-Path -LiteralPath 'HKCU:\Software\Audriva')) {
-    Remove-Item -LiteralPath 'HKCU:\Software\Audriva' -Recurse -Force
+$settingsKey = "$regRoot\Audriva"
+if ($RemoveSettings -and (Test-Path -LiteralPath $settingsKey)) {
+    Remove-Item -LiteralPath $settingsKey -Recurse -Force
 }
 
 # Remove the notification icon cache, then the cache folder if nothing else is in it.

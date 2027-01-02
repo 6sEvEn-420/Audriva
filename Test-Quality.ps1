@@ -190,6 +190,12 @@ $versionMisses = @(foreach ($file in $versionPlaces.Keys) {
 })
 Add-Check 'Version matches across project files and docs' ($versionMisses.Count -eq 0) ($versionMisses -join "`n")
 
+$installerScript = Get-Content (Join-Path $root 'Install-Audriva.ps1') -Raw
+$uninstallerScript = Get-Content (Join-Path $root 'Uninstall-Audriva.ps1') -Raw
+$bothScripts = $installerScript + "`n" + $uninstallerScript
+Add-Check 'Install and uninstall scripts do not require admin rights or write HKLM' ((-not ($bothScripts -match '#Requires\s+-RunAsAdministrator|-Verb\s+RunAs|\bHKLM:')) -and (Contains $installerScript "else { 'HKCU:\Software' }") -and (Contains $uninstallerScript "else { 'HKCU:\Software' }"))
+Add-Check 'Installer integration test script exists without Pester or HKLM access' ((Test-Path (Join-Path $root 'Test-Installer.ps1')) -and (-not ((Get-Content (Join-Path $root 'Test-Installer.ps1') -Raw) -match 'Invoke-Pester|\bHKLM:')))
+
 & dotnet run --project (Join-Path $root 'tests\Audriva.Tests\Audriva.Tests.csproj') -c Release | Out-Null
 Add-Check 'Unit tests pass' ($LASTEXITCODE -eq 0)
 
