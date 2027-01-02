@@ -75,6 +75,21 @@ public static class ShortcutAppIdReader
     [DllImport("ole32.dll")]
     private static extern int PropVariantClear(ref PROPVARIANT pvar);
 
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern int GetLongPathName(string shortPath, System.Text.StringBuilder longPath, int longPathLength);
+
+    public static string ToLongPath(string path)
+    {
+        var sb = new System.Text.StringBuilder(1024);
+        int len = GetLongPathName(path, sb, sb.Capacity);
+        if (len > sb.Capacity)
+        {
+            sb = new System.Text.StringBuilder(len + 1);
+            len = GetLongPathName(path, sb, sb.Capacity);
+        }
+        return len > 0 ? sb.ToString() : path;
+    }
+
     public static string GetAppUserModelId(string linkPath)
     {
         var link = (IPersistFile)new ShellLink();
@@ -202,7 +217,10 @@ function New-SandboxEnv {
 }
 
 $runId = [Guid]::NewGuid().ToString('N').Substring(0, 12)
-$tempRoot = Join-Path $env:TEMP "AudrivaInstallerTest_$runId"
+# Expand 8.3 short paths (e.g. C:\Users\RUNNER~1\... on GitHub Actions) so comparisons match
+# the long paths WScript.Shell persists in .lnk TargetPath.
+$longTempBase = [ShortcutAppIdReader]::ToLongPath($env:TEMP)
+$tempRoot = Join-Path $longTempBase "AudrivaInstallerTest_$runId"
 $testRegBase = "HKCU:\Software\AudrivaInstallerTest_$runId"
 $shell = New-Object -ComObject WScript.Shell
 $startedProcs = [System.Collections.Generic.List[System.Diagnostics.Process]]::new()
