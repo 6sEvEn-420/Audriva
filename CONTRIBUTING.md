@@ -54,9 +54,12 @@ dotnet build Audriva.sln -c Release
 # Publish single-file x64 release binary to artifacts\win-x64\Audriva.exe
 .\Build-Release.ps1
 
-# Run all quality checks: 97 static checks plus the unit tests (reported as check 98)
+# Run all quality checks: 99 static checks plus the unit tests (reported as check 100)
 .\Test-Quality.ps1
 .\Test-Quality.ps1 -Build
+
+# Run automated install, upgrade, safety and uninstall tests (31 checks, isolated sandbox)
+.\Test-Installer.ps1
 
 # Optional Python cross-platform static checks (Python 3.9+)
 python .\Test-StaticQuality.py
@@ -75,7 +78,7 @@ Maintainers: release steps are in [RELEASING.md](RELEASING.md).
 Before submitting changes:
 
 - Build with 0 warnings and 0 errors.
-- Make sure `.\Test-Quality.ps1` passes without weakening or skipping existing checks.
+- Make sure `.\Test-Quality.ps1` and `.\Test-Installer.ps1` pass without weakening or skipping existing checks.
 - Work through the relevant items in [docs/QA-CHECKLIST.md](docs/QA-CHECKLIST.md) on real Bluetooth hardware for audio or connection changes.
 - Follow `.editorconfig` and keep diffs small and focused.
 

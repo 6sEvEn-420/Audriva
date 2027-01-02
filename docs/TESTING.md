@@ -7,6 +7,8 @@ Audriva has been confirmed on one laptop, one Bluetooth adapter and one phone. M
 - **Hardware results:** [hardware report form](https://github.com/6sEvEn-420/Audriva/issues/new?template=hardware_report.yml) (also see [#3](https://github.com/6sEvEn-420/Audriva/issues/3), [#4](https://github.com/6sEvEn-420/Audriva/issues/4), [#5](https://github.com/6sEvEn-420/Audriva/issues/5))
 - **Time:** about 10–15 minutes per track, not counting the Windows ISO download or VM creation.
 
+> Automated coverage: `.\Test-Installer.ps1` runs fresh install, upgrade (preserving `HKCU\Software\Audriva` settings), safety checks (missing uninstaller, running installed copy, paths with spaces) and uninstall (with and without `-RemoveSettings`) in an isolated temp folder and disposable `HKCU` registry root in CI. Track A below still verifies the real SmartScreen prompt, Explorer/Start/taskbar UI and signed/unsigned download experience on a clean Windows VM.
+
 ## Track A — Clean Windows VM install (no Bluetooth needed)
 
 **What this covers:** a first-time download and install on a fresh Windows 10 (version 2004 or newer, x64) or Windows 11 (x64) machine with no earlier Audriva or .NET 10 Desktop Runtime.

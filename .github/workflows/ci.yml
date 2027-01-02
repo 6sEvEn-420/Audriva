@@ -28,6 +28,9 @@ jobs:
       - name: Run quality checks (static QA + IPC tests)
         run: .\Test-Quality.ps1
 
+      - name: Run installer integration tests
+        run: .\Test-Installer.ps1
+
       - name: Run Python static checks
         run: python Test-StaticQuality.py
 

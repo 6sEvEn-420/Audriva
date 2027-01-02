@@ -345,9 +345,12 @@ Local commands:
 # Or open Audriva.sln in Visual Studio, or run dotnet build directly
 dotnet build Audriva.sln -c Release
 
-# Run all quality checks: 97 static checks plus the unit tests (reported as check 98)
+# Run all quality checks: 99 static checks plus the unit tests (reported as check 100)
 .\Test-Quality.ps1
 .\Test-Quality.ps1 -Build
+
+# Run automated install, upgrade, safety and uninstall tests (31 checks, isolated sandbox)
+.\Test-Installer.ps1
 
 # Unit tests only (Eclipse IPC, session matcher, headset call-quality matcher, Input gain mapping and memory, slider value parsing, Core Audio error mapping, timed operations; 29 tests, no hardware needed)
 dotnet run --project tests\Audriva.Tests -c Release
@@ -420,6 +423,7 @@ Audriva/
 ├── Build-Release.ps1                   # Single-file x64 publish script
 ├── Install-Audriva.ps1                 # Per-user Windows installer and registrar
 ├── Uninstall-Audriva.ps1               # Clean Windows uninstaller
+├── Test-Installer.ps1                  # Isolated install, upgrade, safety and uninstall tests
 ├── Test-Quality.ps1                    # PowerShell quality suite (static checks + unit tests)
 ├── Test-StaticQuality.py               # Cross-platform Python static QA suite
 ├── .editorconfig                       # C# formatting and style rules
